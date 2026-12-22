@@ -56,6 +56,10 @@ nav .createbtn{flex:0 0 58px}
 .feedinfo{position:absolute;left:12px;right:84px;bottom:18px;z-index:4;text-shadow:0 1px 5px #000}
 .feedinfo h3{margin:6px 0}.feedinfo p{margin:4px 0}
 .rail{position:absolute;right:8px;bottom:22px;z-index:5;display:flex;flex-direction:column;align-items:center;gap:16px}
+.giftsheet{position:fixed;inset:0;z-index:60;background:rgba(5,0,18,.55);display:flex;align-items:flex-end;justify-content:center}
+.giftpanel{width:100%;max-width:560px;max-height:72dvh;overflow:auto;background:linear-gradient(180deg,#2a0a52,#16042e);border:1px solid rgba(255,213,79,.4);border-radius:22px 22px 0 0;padding:14px}
+.giftgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.giftbtn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:16px}
 .rail button{background:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;text-shadow:0 1px 4px #000}
 .rail .ricon{font-size:34px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
 .avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#fff;border:2px solid #fff;position:relative;flex:0 0 auto;overflow:hidden;background:#241638}
@@ -591,7 +595,7 @@ function railHtml(kind,id,author,likeCount,commentCount,points,liked){
  ${author.id!==me.id&&!following?`<span class="followplus" onclick="event.stopPropagation();followUser(${author.id},true)">+</span>`:''}</span></button>
  <button onclick="railLike('${kind}',${id},this)"><span class="ricon">${liked?'❤️':'🤍'}</span><span>${likeCount}</span></button>
  <button onclick="${kind==='post'?`openPost(${id})`:`openStream(${id})`}"><span class="ricon">💬</span><span>${commentCount}</span></button>
- ${kind==='stream'?`<button onclick="openStream(${id})"><span class="ricon">🎁</span><span>Gifts</span></button>`:''}
+ ${kind==='stream'?`<button onclick="openStream(${id})"><span class="ricon">🎁</span><span>Gifts</span></button>`:`<button onclick="openCreatorGift(${author.id},${id})"><span class="ricon">🎁</span><span>Gift</span></button>`}
  <button onclick="shareLink('${kind==='post'?'/?post='+id:'/?stream='+id}','Glow Live')"><span class="ricon">↗️</span><span>Share</span></button>
  <span class="small" data-points-for="${kind}-${id}" style="font-weight:800;color:#ffd54f">⭐ ${points||0} pts</span></div>`}
 async function railLike(kind,id,btn){
@@ -599,6 +603,19 @@ async function railLike(kind,id,btn){
   btn.querySelector('.ricon').textContent=d.liked?'❤️':'🤍';btn.querySelectorAll('span')[1].textContent=d.likeCount;
   if(d.liked)spawnHearts(btn.closest('.feeditem'));}
  else{await api('POST','/api/like',{streamId:id});spawnHearts(btn.closest('.feeditem')||document.querySelector('.liveroom'))}}
+function openCreatorGift(userId,postId){
+ if(userId===me.id){alert('This is your own post');return}
+ const old=document.getElementById('giftsheet');if(old)old.remove();
+ const sheet=document.createElement('div');sheet.id='giftsheet';sheet.className='giftsheet';
+ sheet.innerHTML=`<div class="giftpanel"><div class="row"><h3 style="margin:4px 0">🎁 Send a gift</h3>
+ <button class="ghost smallbtn" style="flex:0 0 auto" onclick="document.getElementById('giftsheet').remove()">✕</button></div>
+ <p class="small">Host gets 60% · Glow Live owner 40% · Your coins: ${me.coins}</p>
+ <div class="giftgrid">${S.gifts.map(g=>`<button class="giftbtn" onclick="sendCreatorGift(${userId},${postId},'${g.id}')"><span style="font-size:30px">${g.emoji}</span><span>${esc(g.name)}</span><span class="small">${g.coins} coins</span></button>`).join('')}</div></div>`;
+ document.body.appendChild(sheet)}
+async function sendCreatorGift(userId,postId,giftId){try{
+ const d=await api('POST','/api/gift',{targetUserId:userId,postId,giftId});
+ const sheet=document.getElementById('giftsheet');if(sheet)sheet.remove();
+ await refresh();alert('Gift sent! Host gets 60% 💎 Your coins: '+d.coins)}catch(e){alert(e.message)}}
 async function followUser(id,stay){try{const d=await api('POST','/api/follow',{userId:id});
  if(d.requested)alert('Follow request sent (private account)');
  await refresh();if(!stay)home();else home()}catch(e){alert(e.message)}}
