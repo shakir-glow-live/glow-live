@@ -100,43 +100,56 @@ body.livemode{overflow:hidden;height:100dvh}
 .livestage .shield{border-radius:0;z-index:6}
 .liveui{position:relative;z-index:7;display:flex;flex-direction:column;height:100%;min-height:0;pointer-events:none}
 .liveui button,.liveui input,.liveui .giftstrip,.liveui .livechat{pointer-events:auto}
-.livetop{display:flex;align-items:flex-start;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 10px 8px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
+/* Frosted glass: options sit on both sides of the camera, blurred and
+   semi-transparent so they do not disturb the live picture. */
+.glass,.livetop,.side-rail button,.livechat div span,.giftstrip .gift,.livecontrols input,.livecontrols button,.beautypanel,.pkpanel,.pkside button,.lockedbox,.pkbattle{background:rgba(18,8,38,.34);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass,.livetop,.side-rail button,.livechat div span,.giftstrip .gift,.livecontrols input,.livecontrols button,.beautypanel,.pkpanel,.pkside button,.lockedbox,.pkbattle{background:rgba(18,8,38,.62)}}
+.side-rail{position:absolute;top:50%;transform:translateY(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
+.side-rail.left{left:8px}.side-rail.right{right:8px}
+.side-rail button{width:50px;min-height:50px;margin:0;padding:5px 2px;border-radius:999px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:18px;line-height:1.1;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.side-rail button .slabel{font-size:9px;font-weight:700;letter-spacing:.02em;opacity:.95;max-width:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-rail button .scount{font-size:10px;font-weight:800}
+.side-rail button.endlive{background:rgba(190,10,45,.55);border-color:rgba(255,120,150,.65)}
+.side-rail button.goldside{background:rgba(150,100,0,.45);border-color:rgba(255,213,79,.6)}
+@media (max-height:560px){.side-rail{gap:6px}.side-rail button{width:42px;min-height:42px;font-size:15px}}
+.side-rail .zoomlabel{font-size:11px;font-weight:800;color:#fff;background:rgba(18,8,38,.34);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2px 7px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.livetop{display:flex;align-items:center;gap:8px;margin:calc(8px + env(safe-area-inset-top)) 10px 0;padding:7px 10px;border-radius:18px}
 .livetop .hostinfo{flex:1;min-width:0;font-size:14px;line-height:1.35;text-shadow:0 1px 4px #000;overflow-wrap:anywhere}
 .livetop .hostinfo .small{color:#e6d5ff}
 .livetop button{flex:0 0 auto;margin:0;padding:8px 13px;font-size:13px}
 .livespacer{flex:1;min-height:0}
-.liverail{position:absolute;right:8px;bottom:150px;z-index:8}
-.lockedbox{margin:0 14px 8px;background:rgba(20,8,38,.88);border:1px solid #8e2de2;border-radius:16px;padding:14px;text-align:center;pointer-events:auto}
-.livechat{max-height:24dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 76px 4px 10px;scrollbar-width:none}
+.liverail{position:absolute;right:8px;bottom:150px;z-index:8}/* legacy, live room now uses .side-rail */
+.lockedbox{margin:0 70px 8px;border-radius:16px;padding:14px;text-align:center;pointer-events:auto}
+.livechat{max-height:20dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 70px;scrollbar-width:none;pointer-events:auto}
 .livechat::-webkit-scrollbar{display:none}
 .livechat div{margin:4px 0;font-size:13px;line-height:1.35;text-shadow:0 1px 4px #000;overflow-wrap:anywhere}
-.livechat div span{background:rgba(0,0,0,.35);border-radius:10px;padding:3px 8px;display:inline-block}
-.giftlabel{padding:2px 12px 0;font-size:12px;font-weight:700;text-shadow:0 1px 4px #000}
-.giftstrip{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 10px;scrollbar-width:none}
+.livechat div span{border-radius:10px;padding:3px 8px;display:inline-block}
+.giftlabel{padding:2px 70px 0;font-size:12px;font-weight:700;text-shadow:0 1px 4px #000;text-align:center}
+.giftstrip{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 70px;scrollbar-width:none}
 .giftstrip::-webkit-scrollbar{display:none}
-.giftstrip .gift{flex:0 0 auto;min-width:58px;margin:0;padding:6px 4px;font-size:11px;line-height:1.3;background:rgba(36,16,64,.88)}
+.giftstrip .gift{flex:0 0 auto;min-width:58px;margin:0;padding:6px 4px;font-size:11px;line-height:1.3;border-radius:14px;color:#fff}
 .hostbar{display:flex;gap:6px;padding:0 10px 6px;flex-wrap:wrap;pointer-events:auto}
 .hostbar button{flex:1;min-width:64px;margin:0;padding:8px 5px;font-size:12px}
-.beautypanel{margin:0 10px 6px;background:rgba(20,8,38,.92);border:1px solid #4a2a7a;border-radius:16px;padding:10px;pointer-events:auto}
-.livecontrols{display:flex;align-items:center;gap:6px;padding:6px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(0,0,0,.6),transparent)}
-.livecontrols input{flex:1 1 auto;min-width:0;width:auto;margin:0;padding:11px 14px;border-radius:999px;font-size:16px;background:rgba(18,8,38,.88)}
+.beautypanel{margin:0 70px 6px;border-radius:16px;padding:10px;pointer-events:auto;max-height:38dvh;overflow-y:auto}
+.livecontrols{display:flex;align-items:center;gap:6px;padding:6px 10px calc(10px + env(safe-area-inset-bottom))}
+.livecontrols input{flex:1 1 auto;min-width:0;width:auto;margin:0;padding:11px 14px;border-radius:999px;font-size:16px;color:#fff}
 .livecontrols .sendbtn{flex:0 0 auto;margin:0;padding:11px 16px;font-size:15px}
 .livecontrols .likebtn{flex:0 0 auto;width:46px;height:46px;margin:0;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center}
 .stage.preview{aspect-ratio:9/14;max-height:52dvh;margin:0 auto;width:min(100%,calc(52dvh * 9 / 14))}
 .stage.preview video{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center}
 .livestage video,.stage.preview video{transform-origin:center}
-body.smooth .rail .ricon{filter:none}body.smooth .livechat div,body.smooth .hostinfo{text-shadow:none}body.smooth .gifteffect{font-size:72px}body.smooth .wm{opacity:.14;font-size:13px}
+body.smooth .glass,body.smooth .livetop,body.smooth .side-rail button,body.smooth .livechat div span,body.smooth .giftstrip .gift,body.smooth .livecontrols input,body.smooth .livecontrols button,body.smooth .beautypanel,body.smooth .pkpanel,body.smooth .pkside button,body.smooth .lockedbox,body.smooth .pkbattle{backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}body.smooth .rail .ricon{filter:none}body.smooth .livechat div,body.smooth .hostinfo{text-shadow:none}body.smooth .gifteffect{font-size:72px}body.smooth .wm{opacity:.14;font-size:13px}
 .zoombar{display:flex;align-items:center;gap:8px;padding:6px 10px;pointer-events:auto}
 .zoombar button{flex:0 0 auto;width:42px;height:42px;margin:0;padding:0;font-size:22px;border-radius:50%}
 .zoombar input[type=range]{flex:1;min-width:0;margin:0;padding:0;accent-color:#ff2e63}
 .zoombar .zoomlabel{flex:0 0 52px;text-align:center;font-weight:800;font-size:13px;text-shadow:0 1px 4px #000}
 .hostbar .zoombar{flex:1 1 100%;padding:2px 0}
 .hostbar .swipehint{flex:1 1 100%;margin:0}
-.liveui,.feedinfo,.rail{transition:opacity .25s ease}
-.liveroom.ui-hidden .liveui{opacity:0;pointer-events:none!important}
-.liveroom.ui-hidden .liveui *{pointer-events:none!important}
+.liveui,.feedinfo,.rail,.pkfinish,.gifteffect{transition:opacity .25s ease}
+.liveroom.ui-hidden .liveui,.liveroom.ui-hidden .pkfinish,.liveroom.ui-hidden .gifteffect{opacity:0;pointer-events:none!important}
+.liveroom.ui-hidden .liveui *,.liveroom.ui-hidden .pkfinish *{pointer-events:none!important}
 .feeditem.ui-hidden .feedinfo,.feeditem.ui-hidden .rail{opacity:0;pointer-events:none}
-.showhint{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;pointer-events:none;display:none;white-space:nowrap}
+.showhint{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:13;background:rgba(18,8,38,.4);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;pointer-events:none;display:none;white-space:nowrap}
 .liveroom.ui-hidden .showhint,.feeditem.ui-hidden .showhint{display:block}
 .swipehint{font-size:11px;color:#e6d5ff;opacity:.9}
 .photopick{display:flex;align-items:center;gap:14px;margin:10px 0}
@@ -159,7 +172,7 @@ textarea#pbio{resize:vertical;min-height:64px}
 .pkstage .pkavatar .avatar{width:84px;height:84px;font-size:34px}
 .pkname{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-weight:800;font-size:13px;text-shadow:0 1px 5px #000;z-index:4;padding:0 4px}
 .pkbadge{background:linear-gradient(90deg,#ff2e63,#a100f2);padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px}
-.pkbattle{margin:4px 10px 0;background:rgba(10,4,24,.72);border:1px solid #6a3db5;border-radius:14px;padding:8px 10px;pointer-events:auto}
+.pkbattle{margin:6px 70px 0;border-radius:14px;padding:8px 10px;pointer-events:auto}
 .pkbattle .pkscores{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800}
 .pkbattle .pkscores .side{flex:1;min-width:0;overflow-wrap:anywhere}
 .pkbattle .pkscores .side.right{text-align:right}
@@ -167,10 +180,10 @@ textarea#pbio{resize:vertical;min-height:64px}
 .pkbar{display:flex;height:14px;border-radius:999px;overflow:hidden;margin-top:6px;background:#241638}
 .pkbar .a{background:linear-gradient(90deg,#25f4ee,#0091ff);transition:width .5s}
 .pkbar .b{background:linear-gradient(90deg,#ff7b00,#fe2c55);transition:width .5s}
-.pkpanel{margin:6px 10px;background:rgba(20,8,38,.94);border:1px solid #8e2de2;border-radius:16px;padding:12px;pointer-events:auto;max-height:44dvh;overflow-y:auto}
+.pkpanel{margin:6px 70px;border-radius:16px;padding:12px;pointer-events:auto;max-height:44dvh;overflow-y:auto}
 .pkpanel h3{margin:4px 0}
-.pkside{display:flex;gap:6px;margin:0 10px 4px;pointer-events:auto}
-.pkside button{flex:1;margin:0;padding:9px 6px;font-size:13px;opacity:.65}
+.pkside{display:flex;gap:6px;margin:0 70px 4px;pointer-events:auto}
+.pkside button{flex:1;margin:0;padding:9px 6px;font-size:13px;opacity:.75;color:#fff;border-radius:14px}
 .pkside button.chosen{opacity:1;outline:2px solid #ffd54f}
 .pkfinish{position:absolute;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);pointer-events:auto}
 .pkfinish .box{background:rgba(20,8,38,.95);border:2px solid #ffd54f;border-radius:20px;padding:22px;text-align:center;margin:16px;max-width:420px}
@@ -316,7 +329,7 @@ function liveFeedItem(s){return `<div class="feeditem" data-kind="stream" data-i
  <h3>@${esc(s.host.username)}</h3><p>${esc(s.title)}</p>
  <p class="small">${s.mode==='premium'?'👑 Premium · entry '+s.entryCoins+' coins':'🌐 Public live'} · Double tap = ❤️ + ⭐ point</p>
  <button onclick="openStream(${s.id})">Watch live</button>
- <p class="swipehint">Swipe left to hide options · swipe right or tap to show them</p></div>
+ <p class="swipehint">Swipe left to hide options and chat · swipe right or tap to show them</p></div>
  ${railHtml('stream',s.id,s.host,s.likes,0,s.points,false)}<div class="showhint">Tap to show options</div></div>`}
 function postFeedItem(p){const media=p.type==='video'
  ?`<video class="media" src="${p.dataUrl}" autoplay muted loop playsinline onclick="this.muted=!this.muted"></video>`
@@ -324,7 +337,7 @@ function postFeedItem(p){const media=p.type==='video'
  return `<div class="feeditem" data-kind="post" data-id="${p.id}">${media}
  <div class="feedinfo"><h3>@${esc(p.author.username)}</h3><p>${esc(p.caption||'')}</p>
  <p class="small">Double tap = ❤️ + ⭐ point · Points are not money</p>
- <p class="swipehint">Swipe left to hide options · swipe right or tap to show them</p></div>
+ <p class="swipehint">Swipe left to hide options and chat · swipe right or tap to show them</p></div>
  ${railHtml('post',p.id,p.author,p.likeCount,p.comments.length,p.points,p.liked)}<div class="showhint">Tap to show options</div></div>`}
 // ---------- Discover / search ----------
 async function discover(){await refresh();
@@ -646,7 +659,7 @@ function zoomControls(){return `<div class="zoombar" aria-label="Camera zoom">
  <input class="zoomslider" type="range" min="${camZoomMin}" max="${camZoomMax}" step="0.1" value="${camZoom}" oninput="setZoom(this.value)" aria-label="Zoom">
  <button class="ghost" onclick="zoomStep(0.5)" aria-label="Zoom in">+</button>
  <span class="zoomlabel">${camZoom.toFixed(1)}x</span></div>
- <p class="small swipehint" style="text-align:center;margin:2px 0">🔍 Pinch or use + / − to zoom · Swipe left to hide options, swipe right or tap to show them</p>`}
+ <p class="small swipehint" style="text-align:center;margin:2px 0">🔍 Pinch or use + / − to zoom · Swipe left to hide options and chat, swipe right or tap to show them</p>`}
 function attachPinch(el){if(!el||el.dataset.pinch)return;el.dataset.pinch='1';
  let startDist=0,startZoom=1;
  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -660,7 +673,7 @@ function attachPinch(el){if(!el||el.dataset.pinch)return;el.dataset.pinch='1';
 function attachSwipeHide(el,room,onToggle){if(!el||el.dataset.swipe)return;el.dataset.swipe='1';
  let sx=0,sy=0,st=0,ignore=false;
  el.addEventListener('touchstart',e=>{if(e.touches.length!==1){ignore=true;return}
-  ignore=!!e.target.closest('button,input,textarea,select,a,.giftstrip,.livechat,.zoombar,.beautypanel');
+  ignore=!!e.target.closest('button,input,textarea,select,a,.giftstrip,.livechat,.zoombar,.beautypanel,.side-rail,.livetop,.livecontrols,.pkpanel,.pkside,.lockedbox,.pkfinish,.pkbattle');
   sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()},{passive:true});
  el.addEventListener('touchend',e=>{if(ignore||!e.changedTouches.length)return;
   const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
@@ -684,7 +697,7 @@ function golive(){document.body.classList.remove('feedmode');app.innerHTML=`<div
 <input id="title" placeholder="Live title — what is your live about?">
 <div class="row"><select id="mode"><option value="public">🌐 Public Live</option><option value="premium">👑 Premium Live</option></select>
 <input id="entry" type="number" value="100" placeholder="Entry coins"></div>
-<p class="small">⚔️ After going live, tap <b>PK Battle</b> to invite another live host or find a random opponent — 5-minute split-screen coin battle.<br>
+<p class="small">⚔️ After going live, tap <b>PK Battle</b> to invite another live host or find a random opponent — 5-minute split-screen coin battle. PK as many times as you like, no limit.<br>🕐 Live as long as you like — there is no live time limit. Only each PK battle is 5 minutes; after it ends your live continues and you can PK again.<br>
 👑 Premium: only viewers who pay the entry coins or send a gift of that value can watch.<br>
 🔒 Privacy protected · watermark on. The screenshot button cannot be fully blocked in a web app.<br>
 ⭐ When viewers double-tap, you earn points (popularity only, not money).</p>
@@ -726,10 +739,13 @@ async function previewCam(){try{
   await setupZoom();attachPinch(v.parentElement);v.play&&v.play().catch(()=>{})}}
 catch(e){const m=document.getElementById('cammsg');if(m)m.textContent='Camera/microphone permission denied. Tap Allow in your browser, or check site settings. You can still go live without a camera (profile stage).'}}
 async function flipCamera(){facing=facing==='user'?'environment':'user';await previewCam()}
+function sideBtnLabel(btn,icon,label){if(!btn)return;
+ if(btn.closest&&btn.closest('.side-rail'))btn.innerHTML=icon+'<span class="slabel">'+label+'</span>';
+ else btn.textContent=icon+' '+label}
 function toggleMic(btn){micOn=!micOn;if(localStream)localStream.getAudioTracks().forEach(tr=>tr.enabled=micOn);
- if(btn)btn.textContent=micOn?'🎙️ Mic on':'🔇 Mic off'}
+ sideBtnLabel(btn,micOn?'🎙️':'🔇',micOn?'Mic on':'Mic off');if(btn)btn.title=micOn?'Mute microphone':'Unmute microphone'}
 function toggleCam(btn){camOn=!camOn;if(localStream)localStream.getVideoTracks().forEach(tr=>tr.enabled=camOn);
- if(btn)btn.textContent=camOn?'📷 Camera on':'🚫 Camera off'}
+ sideBtnLabel(btn,camOn?'📷':'🚫',camOn?'Camera':'Cam off');if(btn)btn.title=camOn?'Turn camera off':'Turn camera on'}
 async function startLive(){const d=await api('POST','/api/stream/start',{title:title.value,mode:mode.value,entryCoins:+entry.value});openStream(d.stream.id,true)}
 
 // ---------- PK battle (two hosts, split screen, 5-minute coin battle) ----------
@@ -771,7 +787,7 @@ function pkPanelHtml(pk,pkState,roomStreamId){
  const waiting=pkState&&pkState.waiting;
  const hosts=(pkState&&pkState.liveHosts)||[];
  return `<div class="pkpanel"><h3>⚔️ PK Battle — 5 minutes</h3>
- <p class="small">Two live hosts, one split screen. Viewers send gifts to either host; most gift coins wins. Host 60% / owner 40% still applies. Only viewer gifts count — hosts cannot gift in their own PK.</p>
+ <p class="small">Two live hosts, one split screen. Viewers send gifts to either host; most gift coins wins. Host 60% / owner 40% still applies. Only viewer gifts count — hosts cannot gift in their own PK.<br><b>PK as many times as you like — no limit.</b> Each battle is 5 minutes; after it ends your live continues and you can invite, rematch or random-match again.</p>
  ${waiting?`<p><b>⏳ Waiting for an opponent...</b> Another live host must tap Random PK.</p>
  <button class="ghost" onclick="pkCancelRandom()">Cancel waiting</button>`
  :`<button class="gold" onclick="pkRandom()">🎲 Random PK match</button>`}
@@ -792,7 +808,7 @@ function pkFinishHtml(pk,roomStreamId){
  <div style="font-size:56px">${winner?'👑':'🤝'}</div>
  <h2>${winner?'PK Winner: @'+esc(winner.username):'PK Draw!'}</h2>
  <p>Final score: @${esc(pk.hostAUser?pk.hostAUser.username:'')} <b>🪙 ${pk.scoreA}</b> — <b>🪙 ${pk.scoreB}</b> @${esc(pk.hostBUser?pk.hostBUser.username:'')}</p>
- <p class="small">5-minute PK battle finished. Gifts paid host 60% / owner 40% as usual (test mode).</p>
+ <p class="small">5-minute PK battle finished. Your live continues — PK again as many times as you like, no limit. Gifts paid host 60% / owner 40% as usual (test mode).</p>
  ${participant?`<button class="gold" onclick="pkRematch(${pk.id})">🔁 Rematch (5 min)</button>`:''}
  <button class="ghost" onclick="pkDismissedId=${pk.id};openStream(${roomStreamId})">Close</button>
  </div></div>`}
@@ -889,7 +905,7 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
   set('liveviewers',s.viewers.length);set('livelikes',s.likes);set('raillikes',s.likes);
   set('railcomments',d.commentCount??d.comments.length);
   document.querySelectorAll('[data-points-for="stream-'+s.id+'"]').forEach(e=>e.textContent='⭐ '+(s.points||0)+' pts');
-  const fb=document.getElementById('followbtn');if(fb)fb.textContent=following?'Following':'+ Follow';
+  const fb=document.getElementById('followlabel');if(fb)fb.textContent=following?'Following':'Follow';
   if(pk&&pk.status==='active'){set('pkscoreA',pk.scoreA);set('pkscoreB',pk.scoreB);
    const pct=pk.scoreA+pk.scoreB?Math.round(pk.scoreA/(pk.scoreA+pk.scoreB)*100):50;
    const ba=document.getElementById('pkbarA'),bb=document.getElementById('pkbarB');
@@ -923,18 +939,37 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
  <div class="hostinfo"><span class="livebadge">● LIVE</span> <b>${esc(s.host.displayName)}</b> @${esc(s.host.username)}
  <div class="small">👁 <span id="liveviewers">${s.viewers.length}</span> watching · ❤️ <span id="livelikes">${s.likes}</span> · <span data-points-for="stream-${s.id}" style="color:#ffd54f;font-weight:800">⭐ ${s.points||0} pts</span></div>
  <div class="small">🔒 Privacy protected · watermark on · Double tap = ❤️ + ⭐ point</div>
- ${pk&&pk.status==='active'?'<div><span class="pkbadge">⚔️ PK BATTLE · 5 minutes</span></div>':''}<div class="swipehint">Swipe left to hide options · swipe right or tap to show them</div></div>
- ${!host&&s.hostId!==me.id?`<button id="followbtn" onclick="followUser(${s.hostId});setTimeout(()=>openStream(${s.id}),400)">${following?'Following':'+ Follow'}</button>`:''}
- <button class="ghost" onclick="shareLink('/?stream=${s.id}','Glow Live live')">↗️</button>
- ${host?'<button onclick="endLive()">End Live</button>':'<button class="ghost" onclick="view(\'home\')">✕</button>'}</div>
+ ${pk&&pk.status==='active'?'<div><span class="pkbadge">⚔️ PK BATTLE · 5 minutes</span></div>':''}<div class="swipehint">Swipe left to hide options and chat · swipe right or tap to show them</div></div></div>
  ${pk&&pk.status==='active'?pkBattleHtml(pk):''}
  ${host?pkPanelHtml(pk,pkState,s.id):(pk&&pk.status==='invited'&&pk.hostB===me.id?pkPanelHtml(pk,pkState,s.id):'')}
  <div class="livespacer"></div>
- <div class="rail liverail">
-  <button onclick="railLike('stream',${s.id},this)"><span class="ricon">❤️</span><span id="raillikes">${s.likes}</span></button>
-  <button onclick="document.getElementById('ctext').focus()"><span class="ricon">💬</span><span id="railcomments">${d.commentCount??d.comments.length}</span></button>
-  <button onclick="shareLink('/?stream=${s.id}','Glow Live live')"><span class="ricon">↗️</span><span>Share</span></button>
-  ${!host?`<button onclick="liveMenu(${s.hostId})"><span class="ricon">•••</span><span>More</span></button>`:''}
+ <div class="side-rail left" aria-label="Live options, left side">
+  ${host?`
+  <button onclick="flipCamera()" title="Flip camera" aria-label="Flip camera">🔄<span class="slabel">Flip</span></button>
+  <button onclick="toggleMic(this)" title="${micOn?'Mute microphone':'Unmute microphone'}" aria-label="Microphone">${micOn?'🎙️':'🔇'}<span class="slabel">${micOn?'Mic on':'Mic off'}</span></button>
+  <button onclick="toggleCam(this)" title="${camOn?'Turn camera off':'Turn camera on'}" aria-label="Camera">${camOn?'📷':'🚫'}<span class="slabel">${camOn?'Camera':'Cam off'}</span></button>
+  <button onclick="beautyOpen=!beautyOpen;openStream(${s.id},true)" title="Beauty and filters" aria-label="Beauty and filters">✨<span class="slabel">Beauty</span></button>
+  <button onclick="zoomStep(0.5)" title="Zoom in" aria-label="Zoom in">＋<span class="slabel">Zoom in</span></button>
+  <span class="zoomlabel" title="Camera zoom">${camZoom.toFixed(1)}x</span>
+  <button onclick="zoomStep(-0.5)" title="Zoom out" aria-label="Zoom out">－<span class="slabel">Zoom out</span></button>`
+  :`
+  ${s.hostId!==me.id?`<button id="followbtn" onclick="followUser(${s.hostId});setTimeout(()=>openStream(${s.id}),400)" title="Follow host" aria-label="Follow host">➕<span class="slabel" id="followlabel">${following?'Following':'Follow'}</span></button>`:''}
+  <button onclick="document.getElementById('giftstrip').scrollIntoView({behavior:'smooth',block:'nearest'})" title="Send a gift" aria-label="Send a gift">🎁<span class="slabel">Gift</span></button>
+  <button onclick="liveMenu(${s.hostId})" title="Report or block" aria-label="Report or block">•••<span class="slabel">More</span></button>`}
+ </div>
+ <div class="side-rail right" aria-label="Live options, right side">
+  ${host?'':`<button onclick="view('home')" title="Leave live" aria-label="Leave live">✕<span class="slabel">Leave</span></button>`}
+  <button onclick="railLike('stream',${s.id},this)" title="Like" aria-label="Like">❤️<span class="scount" id="raillikes">${s.likes}</span></button>
+  <button onclick="document.getElementById('ctext').focus()" title="Comment" aria-label="Comment">💬<span class="scount" id="railcomments">${d.commentCount??d.comments.length}</span></button>
+  <button onclick="shareLink('/?stream=${s.id}','Glow Live live')" title="Share live" aria-label="Share live">↗️<span class="slabel">Share</span></button>
+  ${host?`
+  ${pk&&pk.status==='active'
+    ?`<button class="goldside" onclick="pkEnd(${pk.id})" title="End PK battle" aria-label="End PK battle">⚔️<span class="slabel">End PK</span></button>`
+    :`<button class="goldside" onclick="pkPanelOpen=!pkPanelOpen;openStream(${s.id},true)" title="PK Battle, 5 minutes" aria-label="PK Battle">⚔️<span class="slabel">PK Battle</span></button>`}
+  ${s.mode==='premium'
+    ?`<button onclick="setMode(${s.id},'public')" title="Premium live is on. Tap to make it public" aria-label="Make live public">🌐<span class="slabel">Public</span></button>`
+    :`<button onclick="setMode(${s.id},'premium')" title="Public live. Tap to make it premium" aria-label="Make live premium">👑<span class="slabel">Premium</span></button>`}
+  <button class="endlive" onclick="endLive()" title="End live" aria-label="End live">⏹️<span class="slabel">End Live</span></button>`:''}
  </div>
  ${d.locked?`<div class="lockedbox"><h3>👑 Premium Live locked</h3><p>Entry: ${s.entryCoins} coins (or a gift of that value)</p>
  <button class="gold" onclick="unlock(${s.id})">Unlock with coins</button></div>`:''}
@@ -945,18 +980,8 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
  <button data-side="${pk.hostB}" class="${pkGiftSide===pk.hostB?'chosen':''}" onclick="pkChooseSide(${pk.hostB})">🎁 Gift to @${esc(pk.hostBUser?pk.hostBUser.username:'')} · 🪙 ${pk.scoreB}</button></div>`
  :'<div class="giftlabel">🎁 Send gifts (host 60% · owner Shakir 40%)</div>'}
  <div class="giftstrip" id="giftstrip">${S.gifts.map(g=>`<span class="gift" onclick="gift(${s.id},'${g.id}')">${g.emoji}<br>${g.name}<br><b>${g.coins}</b> coins</span>`).join('')}</div>
- ${host?`<div class="hostbar">
-  <button class="ghost" onclick="setMode(${s.id},'public')">🌐 Public</button>
-  <button class="gold" onclick="setMode(${s.id},'premium')">👑 Premium</button>
-  <button class="ghost" onclick="flipCamera()">🔄 Flip</button>
-  <button class="ghost" onclick="toggleMic(this)">${micOn?'🎙️ Mic':'🔇 Muted'}</button>
-  <button class="ghost" onclick="toggleCam(this)">${camOn?'📷 Cam':'🚫 Cam off'}</button>
-  <button class="ghost" onclick="beautyOpen=!beautyOpen;openStream(${s.id},true)">✨ Beauty</button>
-  ${pk&&pk.status==='active'
-    ?`<button class="gold" onclick="pkEnd(${pk.id})">⚔️ End PK</button>`
-    :`<button class="gold" onclick="pkPanelOpen=!pkPanelOpen;openStream(${s.id},true)">⚔️ PK Battle</button>`}
-  ${zoomControls()}</div>
-  ${beautyOpen?`<div class="beautypanel">${filterControls()}</div>`:''}`:''}
+ ${host&&beautyOpen?`<div class="beautypanel">${filterControls()}
+  <p class="small swipehint" style="text-align:center;margin:4px 0 0">🔍 Pinch or use Zoom in / Zoom out on the left side · Swipe left to hide options and chat</p></div>`:''}
  <div class="livecontrols"><input id="ctext" placeholder="Say something..." autocomplete="off"
   onkeydown="if(event.key==='Enter')comment(${s.id})">
  <button class="sendbtn" onclick="comment(${s.id})">Send</button>
@@ -981,7 +1006,7 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
   tick();clearInterval(window.__pkTimerIv);window.__pkTimerIv=setInterval(()=>{if(!document.getElementById('pktimer')){clearInterval(window.__pkTimerIv);return}tick()},1000)}
  const stage=document.getElementById('livestage');
  const room=document.getElementById('liveroom');
- attachSwipeHide(stage,room,hide=>{liveUiHidden=hide});
+ attachSwipeHide(room,room,hide=>{liveUiHidden=hide});
  if(host)attachPinch(stage);
  stage.addEventListener('click',tapHandler('stream',s.id));
  const ni=document.getElementById('ctext');if(ni&&draft){ni.value=draft;if(wasFocused){ni.focus();ni.setSelectionRange(ni.value.length,ni.value.length)}}
