@@ -54,7 +54,9 @@ nav .createbtn{flex:0 0 58px}
 .rail{position:absolute;right:8px;bottom:22px;z-index:5;display:flex;flex-direction:column;align-items:center;gap:16px}
 .rail button{background:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;text-shadow:0 1px 4px #000}
 .rail .ricon{font-size:34px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
-.avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#fff;border:2px solid #fff;position:relative;flex:0 0 auto}
+.avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#fff;border:2px solid #fff;position:relative;flex:0 0 auto;overflow:hidden;background:#241638}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.avatar.tiny{width:26px;height:26px;font-size:12px;border-width:1px;display:inline-flex;vertical-align:middle;margin-right:5px}
 .avatar.big{width:92px;height:92px;font-size:38px}
 .followplus{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#fe2c55;color:#fff;width:20px;height:20px;border-radius:50%;font-size:15px;line-height:20px;text-align:center;font-weight:900}
 .floatheart{position:absolute;z-index:9;font-size:44px;pointer-events:none;animation:floatUp 1.4s ease-out forwards}
@@ -122,6 +124,23 @@ body.livemode{overflow:hidden;height:100dvh}
 .livecontrols .likebtn{flex:0 0 auto;width:46px;height:46px;margin:0;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center}
 .stage.preview{aspect-ratio:9/14;max-height:52dvh;margin:0 auto;width:min(100%,calc(52dvh * 9 / 14))}
 .stage.preview video{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center}
+.livestage video,.stage.preview video{transform-origin:center;transition:transform .15s ease-out}
+.zoombar{display:flex;align-items:center;gap:8px;padding:6px 10px;pointer-events:auto}
+.zoombar button{flex:0 0 auto;width:42px;height:42px;margin:0;padding:0;font-size:22px;border-radius:50%}
+.zoombar input[type=range]{flex:1;min-width:0;margin:0;padding:0;accent-color:#ff2e63}
+.zoombar .zoomlabel{flex:0 0 52px;text-align:center;font-weight:800;font-size:13px;text-shadow:0 1px 4px #000}
+.hostbar .zoombar{flex:1 1 100%;padding:2px 0}
+.hostbar .swipehint{flex:1 1 100%;margin:0}
+.liveui,.feedinfo,.rail{transition:opacity .25s ease}
+.liveroom.ui-hidden .liveui{opacity:0;pointer-events:none!important}
+.liveroom.ui-hidden .liveui *{pointer-events:none!important}
+.feeditem.ui-hidden .feedinfo,.feeditem.ui-hidden .rail{opacity:0;pointer-events:none}
+.showhint{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;background:rgba(0,0,0,.55);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;pointer-events:none;display:none;white-space:nowrap}
+.liveroom.ui-hidden .showhint,.feeditem.ui-hidden .showhint{display:block}
+.swipehint{font-size:11px;color:#e6d5ff;opacity:.9}
+.photopick{display:flex;align-items:center;gap:14px;margin:10px 0}
+.photopick .avatar{margin:0}
+textarea#pbio{resize:vertical;min-height:64px}
 .filters button{padding:7px 12px;font-size:12px}
 #installbar{max-width:560px;margin:0 auto;padding:10px 14px 0}
 .installcard{background:linear-gradient(135deg,#3b0a63,#6a0dad);border:1px solid #8e2de2;border-radius:16px;padding:14px 16px}
@@ -146,13 +165,16 @@ body.livemode{overflow:hidden;height:100dvh}
 <script>
 let S=null, me=null, currentStream=null, currentIsHost=false, pollTimer=null, localStream=null, pc=null, currentCall=null;
 let feedTab='foryou', lastGiftCommentId=0, facing='user', micOn=true, camOn=true, beautyOpen=false;
+let camZoom=1, camZoomMin=1, camZoomMax=3, nativeZoom=false, liveUiHidden=false, pendingAvatar=undefined;
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const I18N={home:'Home',discover:'Discover',inbox:'Inbox',profile:'Profile',following:'Following',foryou:'For You',settings:'Settings and privacy',upload:'Upload'};
 const t=k=>I18N[k]||k;
 function applyLang(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n))}
 function setNav(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.nav===v))}
-function avatarHtml(u,size){const name=(u&&u.displayName)||'?';let h=0;for(const c of String(u&&u.username||name))h=(h*31+c.charCodeAt(0))%360;
+function avatarHtml(u,size){const name=(u&&u.displayName)||(u&&u.username)||'?';
+ if(u&&u.avatarUrl)return `<div class="avatar ${size||''}"><img src="${esc(u.avatarUrl)}" alt=""></div>`;
+ let h=0;for(const c of String(u&&u.username||name))h=(h*31+c.charCodeAt(0))%360;
 return `<div class="avatar ${size||''}" style="background:linear-gradient(135deg,hsl(${h},80%,45%),hsl(${(h+70)%360},85%,55%))">${esc(name.trim()[0]||'?').toUpperCase()}</div>`}
 async function api(method,path,body){const r=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Error');return d}
 async function load(){try{await refresh();document.getElementById('nav').style.display='flex';
@@ -181,7 +203,7 @@ function authView(msg=''){document.getElementById('nav').style.display='none';do
 <button onclick="login()">Login</button></div>`}
 async function signup(){try{await api('POST','/api/signup',{displayName:dn.value,username:un.value,gender:gender.value,dob:dob.value,mobile:mobile.value,email:email.value,country:country.value,password:pw.value});load()}catch(e){authView(e.message)}}
 async function login(){try{await api('POST','/api/login',{username:lun.value,password:lpw.value});load()}catch(e){authView(e.message)}}
-function view(v){clearInterval(pollTimer);document.body.classList.remove('livemode');
+function view(v){clearInterval(pollTimer);liveUiHidden=false;document.body.classList.remove('livemode');
  document.body.classList.toggle('feedmode',v==='home');setNav(v==='messages'?'inbox':v);
  ({home,discover,upload,inbox,messages:inbox,golive,wallet,profile,settings,admin}[v]||home)()}
 async function shareLink(path,title){const url=location.origin+path;
@@ -246,6 +268,7 @@ async function home(){await refresh();
  <button class="${feedTab==='live'?'active':''}" onclick="feedTab='live';home()">🔴 LIVE</button></div>
  <div class="feed" id="feed">${items.length?items.map(it=>it.kind==='stream'?liveFeedItem(it.s):postFeedItem(it.p)).join(''):emptyFeed()}</div>`;
  document.querySelectorAll('.feeditem[data-kind]').forEach(el=>{
+  attachSwipeHide(el,el);
   el.addEventListener('click',tapHandler(el.dataset.kind,+el.dataset.id));});
 }
 function emptyFeed(){return `<div class="feeditem"><div class="livethumb">⭐</div>
@@ -258,15 +281,17 @@ function liveFeedItem(s){return `<div class="feeditem" data-kind="stream" data-i
  <div class="feedinfo"><span class="livebadge">● LIVE</span> <span class="small">👁 ${s.viewers.length}</span>
  <h3>@${esc(s.host.username)}</h3><p>${esc(s.title)}</p>
  <p class="small">${s.mode==='premium'?'👑 Premium · entry '+s.entryCoins+' coins':'🌐 Public live'} · Double tap = ❤️ + ⭐ point</p>
- <button onclick="openStream(${s.id})">Watch live</button></div>
- ${railHtml('stream',s.id,s.host,s.likes,0,s.points,false)}</div>`}
+ <button onclick="openStream(${s.id})">Watch live</button>
+ <p class="swipehint">Swipe left to hide options · swipe right or tap to show them</p></div>
+ ${railHtml('stream',s.id,s.host,s.likes,0,s.points,false)}<div class="showhint">Tap to show options</div></div>`}
 function postFeedItem(p){const media=p.type==='video'
  ?`<video class="media" src="${p.dataUrl}" autoplay muted loop playsinline onclick="this.muted=!this.muted"></video>`
  :`<img class="media" src="${p.dataUrl}" alt="">`;
  return `<div class="feeditem" data-kind="post" data-id="${p.id}">${media}
  <div class="feedinfo"><h3>@${esc(p.author.username)}</h3><p>${esc(p.caption||'')}</p>
- <p class="small">Double tap = ❤️ + ⭐ point · Points are not money</p></div>
- ${railHtml('post',p.id,p.author,p.likeCount,p.comments.length,p.points,p.liked)}</div>`}
+ <p class="small">Double tap = ❤️ + ⭐ point · Points are not money</p>
+ <p class="swipehint">Swipe left to hide options · swipe right or tap to show them</p></div>
+ ${railHtml('post',p.id,p.author,p.likeCount,p.comments.length,p.points,p.liked)}<div class="showhint">Tap to show options</div></div>`}
 // ---------- Discover / search ----------
 async function discover(){await refresh();
  const lb=await api('GET','/api/leaderboard').catch(()=>({leaderboard:[]}));
@@ -283,7 +308,8 @@ async function discover(){await refresh();
  <h3>Creators</h3><div class="card" id="creatorlist">${creatorRows(S.creators.filter(u=>u.id!==me.id))}</div>`}
 function creatorRows(list){return list.length?list.map(u=>`<div class="creatorrow">${avatarHtml(u)}
  <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)} ${u.isAdmin?'👑':''} ${u.settings&&u.settings.privateAccount?'🔒':''}
- <div class="small">${esc(u.country||'')} · ${u.followers} followers · ⭐ ${u.points||0} pts ${u.liveStreamId?'· 🔴 LIVE':''}</div></div>
+ <div class="small">${esc(u.country||'')} · ${u.followers} followers · ⭐ ${u.points||0} pts ${u.liveStreamId?'· 🔴 LIVE':''}</div>
+ ${u.bio?`<div class="small">${esc(u.bio)}</div>`:''}</div>
  ${u.liveStreamId?`<button class="smallbtn" onclick="openStream(${u.liveStreamId})">Watch</button>`:''}
  <button class="ghost smallbtn" onclick="openProfile(${u.id})">Profile</button>
  <button class="smallbtn" onclick="followUser(${u.id})">${u.isFollowing?'Following':'Follow'}</button></div>`).join('')
@@ -349,7 +375,7 @@ async function openPost(id){document.body.classList.remove('feedmode');
  ${p.userId===me.id||me.isAdmin?`<button class="ghost" onclick="deletePost(${p.id})">🗑️ Delete post</button>`
   :`<button class="ghost" onclick="reportUser(${p.author.id})">🚩 Report</button><button class="ghost" onclick="blockUser(${p.author.id})">🚫 Block</button>`}
  <h3>💬 Comments (${p.comments.length})</h3>
- <div class="chat">${p.comments.map(c=>`<div><b>@${esc(c.username)}:</b> ${esc(c.text)}</div>`).join('')||'<span class="small">Be the first to comment.</span>'}</div>
+ <div class="chat">${p.comments.map(c=>`<div>${avatarHtml({displayName:c.username,username:c.username,avatarUrl:c.avatarUrl||''},'tiny')}<b>@${esc(c.username)}:</b> ${esc(c.text)}</div>`).join('')||'<span class="small">Be the first to comment.</span>'}</div>
  <div class="row"><input id="postcomment" placeholder="Write a comment..."><button style="flex:0 0 auto" onclick="commentPost(${p.id})">Send</button></div></div>`;
  const card=document.getElementById('postcard');
  card.addEventListener('click',tapHandler('post',p.id));}
@@ -405,15 +431,23 @@ async function openProfile(id,username){document.body.classList.remove('feedmode
   :'<div class="card" style="text-align:center">No posts yet.<br><button class="gold" onclick="view(\'upload\')">⬆️ Upload your first picture/video</button></div>')
  :'<div class="card" style="text-align:center">🔒 Private account</div>'}`}
  // ---------- Settings and privacy ----------
-async function settings(){await refresh();const st=me.settings||{};
+async function settings(){await refresh();pendingAvatar=undefined;const st=me.settings||{};
  const blocked=await api('GET','/api/blocked').catch(()=>({blocked:[]}));
  const reqs=await api('GET','/api/follow-requests').catch(()=>({requests:[]}));
  app.innerHTML=`<h2>⚙️ ${t('settings')}</h2>
  <div class="card"><h3>👤 Account</h3>
  <div class="setrow"><div class="lab"><b>${esc(me.displayName)}</b><div class="small">@${esc(me.username)} · ${esc(me.email||'')} · ${esc(me.phone||'')}</div></div>
  ${avatarHtml(me)}</div>
+ <div class="photopick"><span id="photopreview">${avatarHtml(me,'big')}</span>
+ <div><b>Profile photo</b><div class="small">Shown on your profile, live room, feed, comments, inbox and Discover.</div>
+ <input type="file" id="pphoto" accept="image/*" onchange="pickProfilePhoto(this)" style="padding:8px">
+ <button class="ghost smallbtn" onclick="removeProfilePhoto()">Remove photo</button>
+ <p id="photomsg" class="small">Max about 300 KB after automatic resizing. Without a lasting database, your photo may disappear when the free service restarts.</p></div></div>
+ <label class="small">Display name</label>
  <input id="pname" value="${esc(me.displayName)}" placeholder="Display name">
- <input id="pbio" value="${esc(me.bio||'')}" placeholder="Bio">
+ <label class="small">Bio</label>
+ <textarea id="pbio" maxlength="150" rows="3" placeholder="Write your bio (max 150 characters)" oninput="document.getElementById('biocount').textContent=this.value.length+'/150'">${esc(me.bio||'')}</textarea>
+ <div class="small" id="biocount" style="text-align:right">${(me.bio||'').length}/150</div>
  <input id="pcountry" value="${esc(me.country||'')}" placeholder="Country">
  <label class="small">📹 Video call coin target (no call without gifts)</label>
  <input id="ptarget" type="number" value="${me.videoCallTarget}">
@@ -452,14 +486,37 @@ async function settings(){await refresh();const st=me.settings||{};
  📸 Upload limits: photo ~1.5 MB, video ~8 MB. Without a lasting database, uploads may disappear when the free service restarts.<br>
  🔒 Watermark privacy is on, but the screenshot button cannot be fully blocked in a web app.</p>
  <button class="ghost" onclick="logout()">Logout</button></div>`}
-async function saveSettings(){try{const d=await api('POST','/api/settings',{
+function pickProfilePhoto(input){const f=input.files[0];if(!f)return;
+ const msg=document.getElementById('photomsg');
+ if(!f.type.startsWith('image/')){msg.innerHTML='<span class="err">Please choose a picture only.</span>';return}
+ const img=new Image();const url=URL.createObjectURL(f);
+ img.onload=()=>{URL.revokeObjectURL(url);
+  const make=(size,q)=>{const c=document.createElement('canvas');c.width=size;c.height=size;
+   const side=Math.min(img.width,img.height),sx=(img.width-side)/2,sy=(img.height-side)/2;
+   c.getContext('2d').drawImage(img,sx,sy,side,side,0,0,size,size);
+   return c.toDataURL('image/jpeg',q)};
+  let data=make(512,0.85);
+  if(data.length>380000)data=make(384,0.8);
+  if(data.length>380000)data=make(256,0.75);
+  if(data.length>400000){msg.innerHTML='<span class="err">Photo is too large (max about 300 KB). Please choose a smaller picture.</span>';return}
+  pendingAvatar=data;
+  document.getElementById('photopreview').innerHTML=avatarHtml({displayName:me.displayName,username:me.username,avatarUrl:data},'big');
+  msg.textContent='Photo ready ✅ Tap Save profile to save it.'};
+ img.onerror=()=>{URL.revokeObjectURL(url);msg.innerHTML='<span class="err">Could not read that picture. Please choose another one.</span>'};
+ img.src=url}
+function removeProfilePhoto(){pendingAvatar='';
+ document.getElementById('photopreview').innerHTML=avatarHtml({displayName:me.displayName,username:me.username,avatarUrl:''},'big');
+ const msg=document.getElementById('photomsg');if(msg)msg.textContent='Photo will be removed when you tap Save profile.'}
+async function saveSettings(){try{const payload={
  displayName:document.getElementById('pname')?.value,bio:document.getElementById('pbio')?.value,
  country:document.getElementById('pcountry')?.value,videoCallTarget:+document.getElementById('ptarget')?.value||undefined,
  privateAccount:document.getElementById('setprivate')?.checked,
  messagePrivacy:document.getElementById('setmsg')?.value,
  notifications:document.getElementById('setnotif')?.checked,
- language:document.getElementById('setlang')?.value});
- me=d.me;applyLang();alert('Settings saved ✅')}catch(e){alert(e.message)}}
+ language:document.getElementById('setlang')?.value};
+ if(pendingAvatar!==undefined)payload.avatarUrl=pendingAvatar;
+ const d=await api('POST','/api/settings',payload);
+ me=d.me;pendingAvatar=undefined;applyLang();await refresh();alert('Settings saved ✅')}catch(e){alert(e.message)}}
 async function respondFollow(id,approve){await api('POST','/api/follow-requests/respond',{userId:id,approve});settings()}
 async function logout(){await api('POST','/api/logout',{});location.reload()}
 // ---------- Inbox ----------
@@ -512,6 +569,68 @@ async function wallet(){document.body.classList.remove('feedmode');await refresh
 async function recharge(c){await api('POST','/api/recharge',{coins:c});wallet()}
 async function convertAll(){try{await api('POST','/api/convert',{all:true});wallet()}catch(e){alert(e.message)}}
 async function withdraw(){try{await api('POST','/api/withdraw',{method:wmethod.value,account:waccount.value});alert('Withdrawal request sent to admin (test mode)');wallet()}catch(e){alert(e.message)}}
+// ---------- Camera framing, zoom, swipe-to-hide options ----------
+// Wide default framing: a landscape camera track shown full-screen portrait
+// with object-fit:cover is centre-cropped into an extreme close-up (the
+// "too zoomed" bug). Landscape tracks use contain (full wide frame visible);
+// portrait tracks use cover like TikTok.
+function fitCameraVideo(v){if(!v)return;const apply=()=>{if(!v.videoWidth||!v.videoHeight)return;
+ const va=v.videoWidth/v.videoHeight;const box=v.parentElement?v.parentElement.getBoundingClientRect():null;
+ const ba=box&&box.height?box.width/box.height:9/16;
+ v.style.objectFit=va>ba*1.15?'contain':'cover'};
+ v.addEventListener('loadedmetadata',apply);apply()}
+function camTrack(){return localStream?localStream.getVideoTracks()[0]:null}
+async function setupZoom(){nativeZoom=false;camZoomMin=1;camZoomMax=3;camZoom=1;
+ const tr=camTrack();if(!tr)return;
+ try{const caps=tr.getCapabilities?tr.getCapabilities():null;
+  if(caps&&caps.zoom&&caps.zoom.max>caps.zoom.min){nativeZoom=true;
+   camZoomMin=caps.zoom.min;camZoomMax=Math.min(caps.zoom.max,Math.max(3,caps.zoom.min));
+   const cur=(tr.getSettings&&tr.getSettings().zoom)||camZoomMin;
+   camZoom=Math.min(camZoomMax,Math.max(camZoomMin,cur));
+   await tr.applyConstraints({advanced:[{zoom:camZoom}]}).catch(()=>{nativeZoom=false;camZoomMin=1;camZoomMax=3;camZoom=1});
+  }}catch(e){nativeZoom=false;camZoomMin=1;camZoomMax=3;camZoom=1}
+ applyZoom()}
+function applyZoom(){camZoom=Math.min(camZoomMax,Math.max(camZoomMin,camZoom));
+ document.querySelectorAll('.zoomlabel').forEach(e=>e.textContent=camZoom.toFixed(1)+'x');
+ document.querySelectorAll('.zoomslider').forEach(e=>{e.min=camZoomMin;e.max=camZoomMax;e.value=camZoom});
+ const v=document.getElementById('cam');
+ if(nativeZoom){const tr=camTrack();
+  if(tr)tr.applyConstraints({advanced:[{zoom:camZoom}]}).catch(()=>{nativeZoom=false;applyZoom()});
+  if(v)v.style.transform='';
+ }else if(v)v.style.transform=camZoom>1.001?'scale('+camZoom+')':''}
+function setZoom(z){camZoom=parseFloat(z)||1;applyZoom()}
+function zoomStep(d){setZoom(camZoom+d)}
+function zoomControls(){return `<div class="zoombar" aria-label="Camera zoom">
+ <button class="ghost" onclick="zoomStep(-0.5)" aria-label="Zoom out">−</button>
+ <input class="zoomslider" type="range" min="${camZoomMin}" max="${camZoomMax}" step="0.1" value="${camZoom}" oninput="setZoom(this.value)" aria-label="Zoom">
+ <button class="ghost" onclick="zoomStep(0.5)" aria-label="Zoom in">+</button>
+ <span class="zoomlabel">${camZoom.toFixed(1)}x</span></div>
+ <p class="small swipehint" style="text-align:center;margin:2px 0">🔍 Pinch or use + / − to zoom · Swipe left to hide options, swipe right or tap to show them</p>`}
+function attachPinch(el){if(!el||el.dataset.pinch)return;el.dataset.pinch='1';
+ let startDist=0,startZoom=1;
+ const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ el.addEventListener('touchstart',e=>{if(e.touches.length===2){startDist=dist(e.touches);startZoom=camZoom}},{passive:true});
+ el.addEventListener('touchmove',e=>{if(e.touches.length===2&&startDist>0){e.preventDefault();
+  setZoom(startZoom*dist(e.touches)/startDist)}},{passive:false});
+ el.addEventListener('touchend',e=>{if(e.touches.length<2)startDist=0},{passive:true})}
+// Swipe left hides overlay options (TikTok-style), swipe right / tap brings
+// them back. Ignores touches starting on buttons/inputs/gift strip/chat so
+// commenting, gifting and double-tap hearts keep working.
+function attachSwipeHide(el,room,onToggle){if(!el||el.dataset.swipe)return;el.dataset.swipe='1';
+ let sx=0,sy=0,st=0,ignore=false;
+ el.addEventListener('touchstart',e=>{if(e.touches.length!==1){ignore=true;return}
+  ignore=!!e.target.closest('button,input,textarea,select,a,.giftstrip,.livechat,.zoombar,.beautypanel');
+  sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now()},{passive:true});
+ el.addEventListener('touchend',e=>{if(ignore||!e.changedTouches.length)return;
+  const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+  if(Date.now()-st<700&&Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.6){
+   const hide=dx<0;room.classList.toggle('ui-hidden',hide);
+   room.dataset.suppressClick=Date.now();if(onToggle)onToggle(hide)}},{passive:true});
+ el.addEventListener('click',e=>{ // tap brings options back; swallow that tap
+  if(room.classList.contains('ui-hidden')){room.classList.remove('ui-hidden');
+   if(onToggle)onToggle(false);e.stopPropagation();e.preventDefault();return}
+  if(room.dataset.suppressClick&&Date.now()-+room.dataset.suppressClick<400){
+   e.stopPropagation();e.preventDefault()}},true)}
 // ---------- Go Live setup ----------
 let filterIdx=1;
 const FILTERS=['none','brightness(1.12) saturate(1.25) contrast(1.05)','brightness(1.2) saturate(1.1)','brightness(1.28) saturate(.9)','brightness(1.1) hue-rotate(-12deg) saturate(1.4)','contrast(1.2) saturate(1.6) hue-rotate(18deg)','sepia(.35) brightness(1.1) contrast(1.1)','sepia(.6) contrast(1.05)','brightness(1.15) saturate(1.8)'];
@@ -530,6 +649,7 @@ ${filterControls()}
 <div class="stage preview"><video id="cam" autoplay muted playsinline></video>
 <div class="wm">@${esc(me.username)} · GLOW LIVE</div></div>
 <p id="cammsg" class="small"></p>
+${zoomControls()}
 <div class="hostbar" style="padding:0">
 <button class="ghost" onclick="flipCamera()">🔄 Flip camera</button>
 <button class="ghost" onclick="toggleMic(this)">${micOn?'🎙️ Mic on':'🔇 Mic off'}</button>
@@ -542,10 +662,11 @@ function applyFilter(){const v=document.getElementById('cam');if(!v)return;
  v.style.filter=FILTERS[filterIdx]==='none'?'none':FILTERS[filterIdx]+` opacity(${0.35+0.65*k}) saturate(${0.7+0.5*k})`}
 async function previewCam(){try{
  if(localStream)localStream.getTracks().forEach(tr=>tr.stop());
- localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:720},height:{ideal:1280},aspectRatio:{ideal:9/16}},audio:true});
+ localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:720,max:1280},height:{ideal:1280,max:1920},frameRate:{ideal:30}},audio:true});
  localStream.getAudioTracks().forEach(tr=>tr.enabled=micOn);
  localStream.getVideoTracks().forEach(tr=>tr.enabled=camOn);
- const v=document.getElementById('cam');if(v){v.srcObject=localStream;applyFilter();v.play&&v.play().catch(()=>{})}}
+ const v=document.getElementById('cam');if(v){v.srcObject=localStream;fitCameraVideo(v);applyFilter();
+  await setupZoom();attachPinch(v.parentElement);v.play&&v.play().catch(()=>{})}}
 catch(e){const m=document.getElementById('cammsg');if(m)m.textContent='Camera/microphone permission denied. Tap Allow in your browser, or check site settings. You can still go live without a camera (profile stage).'}}
 async function flipCamera(){facing=facing==='user'?'environment':'user';await previewCam()}
 function toggleMic(btn){micOn=!micOn;if(localStream)localStream.getAudioTracks().forEach(tr=>tr.enabled=micOn);
@@ -564,7 +685,7 @@ async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)curr
  const newGift=d.comments.filter(c=>c.id>lastGiftCommentId&&/sent .*coins/.test(c.text)).pop();
  if(d.comments.length)lastGiftCommentId=Math.max(lastGiftCommentId,...d.comments.map(c=>c.id));
  const following=S.followingIds.includes(s.hostId);
- app.innerHTML=`<div class="liveroom" id="liveroom">
+ app.innerHTML=`<div class="liveroom${liveUiHidden?' ui-hidden':''}" id="liveroom">
  <div class="livestage" id="livestage">${host?'<video id="cam" autoplay muted playsinline></video>'
   :'<div class="thumb" style="align-items:center;justify-content:center;font-size:84px">🎤</div>'}
  <div class="wm">@${esc(me.username)} · GLOW LIVE</div><div class="shield" id="shield">🔒 Privacy shield</div></div>
@@ -572,7 +693,7 @@ async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)curr
  <div class="livetop">${avatarHtml(s.host)}
  <div class="hostinfo"><span class="livebadge">● LIVE</span> <b>${esc(s.host.displayName)}</b> @${esc(s.host.username)}
  <div class="small">👁 ${s.viewers.length} watching · ❤️ ${s.likes} · <span data-points-for="stream-${s.id}" style="color:#ffd54f;font-weight:800">⭐ ${s.points||0} pts</span></div>
- <div class="small">🔒 Privacy protected · watermark on · Double tap = ❤️ + ⭐ point</div></div>
+ <div class="small">🔒 Privacy protected · watermark on · Double tap = ❤️ + ⭐ point</div><div class="swipehint">Swipe left to hide options · swipe right or tap to show them</div></div>
  ${!host&&s.hostId!==me.id?`<button onclick="followUser(${s.hostId});setTimeout(()=>openStream(${s.id}),400)">${following?'Following':'+ Follow'}</button>`:''}
  <button class="ghost" onclick="shareLink('/?stream=${s.id}','Glow Live live')">↗️</button>
  ${host?'<button onclick="endLive()">End Live</button>':'<button class="ghost" onclick="view(\'home\')">✕</button>'}</div>
@@ -585,7 +706,7 @@ async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)curr
  </div>
  ${d.locked?`<div class="lockedbox"><h3>👑 Premium Live locked</h3><p>Entry: ${s.entryCoins} coins (or a gift of that value)</p>
  <button class="gold" onclick="unlock(${s.id})">Unlock with coins</button></div>`:''}
- <div class="livechat" id="livechat">${d.comments.map(c=>`<div><span><b>@${esc(c.username)}:</b> ${esc(c.text)}</span></div>`).join('')}</div>
+ <div class="livechat" id="livechat">${d.comments.map(c=>`<div><span>${avatarHtml({displayName:c.username,username:c.username,avatarUrl:c.avatarUrl||''},'tiny')}<b>@${esc(c.username)}:</b> ${esc(c.text)}</span></div>`).join('')}</div>
  <div class="giftlabel">🎁 Send gifts (host 60% · owner Shakir 40%)</div>
  <div class="giftstrip" id="giftstrip">${S.gifts.map(g=>`<span class="gift" onclick="gift(${s.id},'${g.id}')">${g.emoji}<br>${g.name}<br><b>${g.coins}</b> coins</span>`).join('')}</div>
  ${host?`<div class="hostbar">
@@ -594,15 +715,19 @@ async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)curr
   <button class="ghost" onclick="flipCamera()">🔄 Flip</button>
   <button class="ghost" onclick="toggleMic(this)">${micOn?'🎙️ Mic':'🔇 Muted'}</button>
   <button class="ghost" onclick="toggleCam(this)">${camOn?'📷 Cam':'🚫 Cam off'}</button>
-  <button class="ghost" onclick="beautyOpen=!beautyOpen;openStream(${s.id},true)">✨ Beauty</button></div>
+  <button class="ghost" onclick="beautyOpen=!beautyOpen;openStream(${s.id},true)">✨ Beauty</button>
+  ${zoomControls()}</div>
   ${beautyOpen?`<div class="beautypanel">${filterControls()}</div>`:''}`:''}
  <div class="livecontrols"><input id="ctext" placeholder="Say something..." autocomplete="off"
   onkeydown="if(event.key==='Enter')comment(${s.id})">
  <button class="sendbtn" onclick="comment(${s.id})">Send</button>
  <button class="ghost likebtn" onclick="railLike('stream',${s.id},this)" aria-label="Like">❤️</button></div>
- </div></div>`;
- if(host&&localStream){const v=document.getElementById('cam');v.srcObject=localStream;applyFilter();v.play&&v.play().catch(()=>{})}
+ </div><div class="showhint">Tap to show options</div></div>`;
+ if(host&&localStream){const v=document.getElementById('cam');v.srcObject=localStream;fitCameraVideo(v);applyFilter();applyZoom();v.play&&v.play().catch(()=>{})}
  const stage=document.getElementById('livestage');
+ const room=document.getElementById('liveroom');
+ attachSwipeHide(stage,room,hide=>{liveUiHidden=hide});
+ if(host)attachPinch(stage);
  stage.addEventListener('click',tapHandler('stream',s.id));
  const ni=document.getElementById('ctext');if(ni&&draft){ni.value=draft;if(wasFocused){ni.focus();ni.setSelectionRange(ni.value.length,ni.value.length)}}
  const nc=document.getElementById('livechat');if(nc)nc.scrollTop=chatTop===null?nc.scrollHeight:chatTop;
@@ -624,7 +749,7 @@ async function gift(id,g){try{const giftObj=S.gifts.find(x=>x.id===g);
  giftEffect(giftObj.emoji,giftObj.name+' sent! Host 60% 💎');
  setTimeout(()=>openStream(id),900)}catch(e){alert(e.message)}}
 async function setMode(id,m){await api('POST','/api/stream/mode',{streamId:id,mode:m,entryCoins:100});openStream(id,true)}
-async function endLive(){await api('POST','/api/stream/end',{});currentIsHost=false;beautyOpen=false;view('home')}
+async function endLive(){await api('POST','/api/stream/end',{});currentIsHost=false;beautyOpen=false;liveUiHidden=false;view('home')}
 // ---------- 1-to-1 video call (gift target rule) ----------
 async function setupPC(){pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
  if(!localStream)localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
