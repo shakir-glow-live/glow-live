@@ -37,13 +37,17 @@ const SETTINGS = {
   welcomeCoins: 500,
   testMode: true,
 };
+const SOUNDS=[
+ {id:'none',name:'No sound',notes:[]},{id:'glow-pop',name:'Glow Pop (original)',notes:[523,659,784]},
+ {id:'star-chime',name:'Star Chime (original)',notes:[880,1175,1568]},{id:'night-beat',name:'Night Beat (original)',notes:[220,220,330,440]},
+ {id:'rose-waltz',name:'Rose Waltz (original)',notes:[392,494,587]},{id:'pk-energy',name:'PK Energy (original)',notes:[330,415,494,659]}];
 const WITHDRAW_METHODS = ['EasyPaisa', 'JazzCash', 'Bank Transfer', 'PayPal', 'Wise', 'SEPA (Europe)', 'UK Bank', 'US Bank'];
 
 // ---------- storage: Postgres if DATABASE_URL, else JSON file ----------
 let db = null;
 let pgPool = null;
 function emptyState() {
-  return { users: [], streams: [], comments: [], messages: [], transactions: [], withdrawals: [], reports: [], follows: [], followRequests: [], blocks: [], calls: [], posts: [], pks: [], pkQueue: [], cohosts: [], giftTotals: {}, ownerRevenueSar: 0, seq: 1 };
+  return { users: [], streams: [], comments: [], messages: [], transactions: [], withdrawals: [], reports: [], follows: [], followRequests: [], blocks: [], calls: [], posts: [], pks: [], pkQueue: [], cohosts: [], notifications: [], supportTickets: [], replays: [], giftTotals: {}, ownerRevenueSar: 0, adminSettings: { hostPct: 60, ownerPct: 40, giftPrices: {} }, seq: 1 };
 }
 async function loadState() {
   if (process.env.DATABASE_URL) {
@@ -85,6 +89,9 @@ function ensureUser(u) {
   if (u.avatarUrl === undefined) u.avatarUrl = ''; // profile photo data URL ('' = initial avatar)
   if (u.bio === undefined) u.bio = '';
   if (!u.providerIds) u.providerIds = {}; // { google: sub, facebook: id } — never public
+  if (!Array.isArray(u.savedPostIds)) u.savedPostIds = [];
+  if (u.role === undefined) u.role = u.isAdmin ? 'owner' : 'user';
+  if (u.lastSeenAt === undefined) u.lastSeenAt = u.createdAt || 0;
   if (u.profileComplete === undefined)
     u.profileComplete = !!(u.isAdmin || (u.gender && u.dob && u.phone));
   return u;
@@ -99,8 +106,8 @@ function makeUser(u) {
 function publicUser(u) {
   if (!u) return null;
   ensureUser(u);
-  const { pwHash, salt, sessions, email, phone, dob, coins, diamonds, balanceSar, providerIds, ...rest } = u;
-  return { ...rest, settings: { privateAccount: !!u.settings.privateAccount } };
+  const { pwHash, salt, sessions, email, phone, dob, coins, diamonds, balanceSar, providerIds, savedPostIds, lastSeenAt, suspendedUntil, flaggedFake, ...rest } = u;
+  return { ...rest, online: now() - (u.lastSeenAt || 0) < 120000, settings: { privateAccount: !!u.settings.privateAccount } };
 }
 // Own view (and admin view): includes own contact details + full settings, never password data/sessions.
 function ownUser(u) {
@@ -190,6 +197,7 @@ function authUser(req) {
       req._sessionRefreshed = token;
       save();
     }
+    if (now() - (u.lastSeenAt || 0) > 60000) { u.lastSeenAt = now(); save(); }
     req._sessionToken = token;
     req._sessionExpiresAt = sess.expiresAt;
     return u;
@@ -200,6 +208,31 @@ function tx(userId, type, coins, diamonds, detail) {
   db.transactions.push({ id: id(), userId, type, coins: coins || 0, diamonds: diamonds || 0, detail, createdAt: now() });
 }
 function giftKey(fromId, toId) { return fromId + '->' + toId; }
+function ensureState() {
+  for (const k of ['notifications','supportTickets','replays','posts','comments','messages']) db[k] = db[k] || [];
+  db.adminSettings = { hostPct: 60, ownerPct: 40, giftPrices: {}, ...(db.adminSettings || {}) };
+  db.adminSettings.giftPrices = db.adminSettings.giftPrices || {};
+}
+function giftsList() { ensureState(); return GIFTS.map(g => ({ ...g, coins: db.adminSettings.giftPrices[g.id] || g.coins })); }
+function settingsView() { ensureState(); return { ...SETTINGS, hostPct: db.adminSettings.hostPct, ownerPct: db.adminSettings.ownerPct }; }
+function notify(userId, type, text, refId) {
+  ensureState();
+  const u = db.users.find(x => x.id === userId); if (!u) return;
+  ensureUser(u); if (u.settings.notifications === false && type !== 'admin') return;
+  db.notifications.push({ id: id(), userId, type, text: String(text).slice(0, 300), refId: refId || null, read: false, createdAt: now() });
+  if (db.notifications.length > 5000) db.notifications = db.notifications.slice(-5000);
+}
+const rateBuckets = new Map();
+function rateOk(key, max, windowMs) {
+  const t = now(); const arr = (rateBuckets.get(key) || []).filter(x => t - x < windowMs);
+  if (arr.length >= max) { rateBuckets.set(key, arr); return false; }
+  arr.push(t); rateBuckets.set(key, arr); return true;
+}
+function hashtagsOf(text) { return [...new Set((String(text || '').match(/#[\p{L}\p{N}_]+/gu) || []).map(x => x.slice(1).toLowerCase()))].slice(0, 10); }
+function isStaff(u) { return !!(u && (u.isAdmin || u.role === 'moderator' || u.role === 'owner')); }
+function normPhone(v) { return String(v || '').replace(/[^0-9]/g, '').replace(/^00/, ''); }
+const otpStore = new Map(); // phone -> {code, expires} TEST MODE only, no SMS provider connected
+
 
 // ---------- PK battle (TikTok-style coin battle between two live hosts) ----------
 // Shakir chose a 5-minute PK match. Duration is fixed at 5 minutes.
@@ -220,7 +253,7 @@ function finishPk(pk, reason) {
   return pk;
 }
 function expirePks() {
-  db.pks = db.pks || []; db.pkQueue = db.pkQueue || []; db.cohosts = db.cohosts || [];
+  db.pks = db.pks || []; db.pkQueue = db.pkQueue || []; ensureState(); db.cohosts = db.cohosts || [];
   let changed = false;
   for (const pk of db.pks) {
     if (pk.status === 'invited' && now() > pk.inviteExpiresAt) { pk.status = 'expired'; changed = true; }
@@ -377,7 +410,7 @@ const routes = {
     const creators = db.users.filter(u => !u.banned && !isBlockedEither(me.id, u.id))
       .map(u => ({ ...searchCard(me, u),
         isBlocked: db.blocks.some(x => x.from === me.id && x.to === u.id) }));
-    send(res, 200, { me: ownUser(me), gifts: GIFTS, packs: PACKS, settings: SETTINGS,
+    ensureState(); send(res, 200, { me: ownUser(me), gifts: giftsList(), packs: PACKS, settings: settingsView(), sounds: SOUNDS, unreadNotifications: db.notifications.filter(n => n.userId === me.id && !n.read).length,
       withdrawMethods: WITHDRAW_METHODS, streams: live, creators,
       followingIds: db.follows.filter(f => f.from === me.id).map(f => f.to),
       blockedIds: db.blocks.filter(x => x.from === me.id).map(x => x.to),
@@ -491,7 +524,7 @@ const routes = {
     const from = db.users.find(u => u.id === b.userId);
     db.followRequests = (db.followRequests || []).filter(r => !(r.from === b.userId && r.to === me.id));
     if (b.approve && from && !isBlockedEither(me.id, from.id) && !isFollowing(from.id, me.id)) {
-      db.follows.push({ from: from.id, to: me.id }); me.followers++; from.following++;
+      db.follows.push({ from: from.id, to: me.id }); me.followers++; from.following++; notify(from.id, 'follow', '@' + me.username + ' approved your follow request', me.id);
     }
     save(); send(res, 200, { ok: true });
   },
@@ -513,11 +546,13 @@ const routes = {
   },
   'POST /api/login': async (req, res) => {
     const b = await readBody(req);
-    const loginId = String(b.username || b.email || '').trim().toLowerCase();
+    const loginId = String(b.username || b.email || b.phone || '').trim().toLowerCase();
+    const phoneId = normPhone(loginId);
     const u = db.users.find(x => x.username.toLowerCase() === loginId ||
-      (x.email && x.email.toLowerCase() === loginId));
+      (x.email && x.email.toLowerCase() === loginId) ||
+      (phoneId.length >= 7 && normPhone(x.phone) === phoneId));
     if (!u || hashPw(String(b.password || ''), u.salt) !== u.pwHash)
-      return send(res, 401, { error: 'Wrong username/email or password. Check and try again.' });
+      return send(res, 401, { error: 'Wrong username/email/mobile or password. Check and try again.' });
     if (u.banned) return send(res, 403, { error: 'Account banned by admin' });
     const t = sessionToken(u.id);
     send(res, 200, { me: ownUser(u), sessionToken: t, sessionExpiresAt: now() + SESSION_MAX_AGE_MS, rememberMe: true },
@@ -585,7 +620,7 @@ const routes = {
         db.followRequests.push({ from: me.id, to: target.id, createdAt: now() });
       save(); return send(res, 200, { following: false, requested: true });
     }
-    db.follows.push({ from: me.id, to: target.id }); target.followers++; me.following++;
+    db.follows.push({ from: me.id, to: target.id }); target.followers++; me.following++; notify(target.id, 'follow', '@' + me.username + ' started following you', me.id);
     save(); send(res, 200, { following: true });
   },
   'POST /api/recharge': async (req, res, me) => {
@@ -601,11 +636,19 @@ const routes = {
     const b = await readBody(req);
     db.streams.forEach(s => { if (s.hostId === me.id) s.live = false; });
     const s = { id: id(), hostId: me.id, title: b.title || (me.displayName + ' is live'), mode: b.mode === 'premium' ? 'premium' : 'public',
-      entryCoins: Math.max(0, +b.entryCoins || 100), live: true, viewers: [], likes: 0, points: 0, pointBy: {}, startedAt: now(), unlockedBy: [me.id] };
-    db.streams.push(s); save(); send(res, 200, { stream: s });
+      entryCoins: Math.max(0, +b.entryCoins || 100), live: true, viewers: [], likes: 0, points: 0, pointBy: {}, startedAt: now(), unlockedBy: [me.id], moderators: [], guests: [], guestInvites: [], muted: [], kicked: [], giftCoins: 0, gifters: {} };
+    db.streams.push(s); db.follows.filter(f => f.to === me.id).forEach(f => notify(f.from, 'live', '@' + me.username + ' is LIVE now: ' + s.title, s.id)); save(); send(res, 200, { stream: s });
   },
   'POST /api/stream/end': async (req, res, me) => {
-    db.streams.forEach(s => { if (s.hostId === me.id) s.live = false; });
+    ensureState();
+    db.streams.filter(s => s.hostId === me.id && s.live).forEach(s => {
+      s.live = false; s.endedAt = now();
+      db.replays.push({ id: id(), streamId: s.id, hostId: me.id, title: s.title, startedAt: s.startedAt, endedAt: s.endedAt,
+        durationSec: Math.round((s.endedAt - s.startedAt) / 1000), viewerCount: (s.viewers || []).length,
+        likes: s.likes || 0, giftCoins: s.giftCoins || 0,
+        commentCount: db.comments.filter(c => c.streamId === s.id).length,
+        dataUrl: s.replayDataUrl || '', createdAt: now() });
+    });
     expirePks();
     (db.pks || []).forEach(pk => {
       if (pk.hostA !== me.id && pk.hostB !== me.id) return;
@@ -664,6 +707,9 @@ const routes = {
     const b = await readBody(req);
     const st = db.streams.find(x => x.id === b.streamId);
     if (st && isBlockedEither(me.id, st.hostId)) return send(res, 403, { error: 'Blocked' });
+    if (st && (st.muted || []).includes(me.id)) return send(res, 403, { error: 'You are muted in this live by the host/moderator' });
+    if (st && (st.kicked || []).includes(me.id)) return send(res, 403, { error: 'You were removed from this live' });
+    if (!rateOk('comment:' + me.id, 20, 60000)) return send(res, 429, { error: 'Too fast — please wait a moment (anti-spam)' });
     const c = { id: id(), streamId: b.streamId, userId: me.id, username: me.username, avatarUrl: me.avatarUrl || '', text: String(b.text || '').slice(0, 300), createdAt: now() };
     db.comments.push(c); save(); send(res, 200, { comment: c });
   },
@@ -676,7 +722,7 @@ const routes = {
   },
   'POST /api/gift': async (req, res, me) => {
     const b = await readBody(req);
-    const gift = GIFTS.find(g => g.id === b.giftId);
+    const gift = giftsList().find(g => g.id === b.giftId);
     const s = db.streams.find(x => x.id === b.streamId && x.live);
     if (!gift) return send(res, 400, { error: 'Invalid gift' });
     // Creator gift from a post/video in the feed (right-rail gift button):
@@ -725,7 +771,7 @@ const routes = {
       if (isBlockedEither(me.id, targetHostId)) return send(res, 403, { error: 'Blocked' });
     }
     if (me.coins < gift.coins) return send(res, 400, { error: 'Not enough coins — recharge (test mode)' });
-    me.coins -= gift.coins;
+    me.coins -= gift.coins; s.giftCoins = (s.giftCoins || 0) + gift.coins; s.gifters = s.gifters || {}; s.gifters[me.id] = (s.gifters[me.id] || 0) + gift.coins;
     creditHost(targetHostId, gift.coins, me, gift.name + ' gift' + (pk ? ' (PK)' : cohost ? ' (co-host)' : ''));
     if (s.mode === 'premium' && gift.coins >= s.entryCoins && !s.unlockedBy.includes(me.id)) s.unlockedBy.push(me.id);
     let pkScore = null;
@@ -761,7 +807,14 @@ const routes = {
     const mine = thread.filter(m => m.from === me.id).length;
     if (!me.isAdmin && !theyReplied && mine >= 3)
       return send(res, 403, { error: '3 messages sent. Chat will open only if the host replies.' });
-    const m = { id: id(), from: me.id, to: to.id, text: String(b.text || '').slice(0, 1000), createdAt: now(), read: false };
+    if (!rateOk('msg:' + me.id, 30, 60000)) return send(res, 429, { error: 'Too fast — please wait a moment (anti-spam)' });
+    const mtype = ['image','voice'].includes(b.type) ? b.type : 'text';
+    const mdata = String(b.dataUrl || '');
+    if (mtype !== 'text' && (!mdata.startsWith('data:' + (mtype === 'image' ? 'image/' : 'audio/')) || mdata.length > 3000000))
+      return send(res, 400, { error: mtype === 'image' ? 'Choose a smaller image' : 'Voice message too large' });
+    if (mtype === 'text' && !String(b.text || '').trim()) return send(res, 400, { error: 'Write a message first' });
+    const m = { id: id(), from: me.id, to: to.id, type: mtype, dataUrl: mtype === 'text' ? '' : mdata, text: String(b.text || (mtype === 'voice' ? '🎤 Voice message' : '📸 Photo')).slice(0, 1000), createdAt: now(), read: false };
+    notify(to.id, 'message', '@' + me.username + ' sent you a message', me.id);
     db.messages.push(m); save();
     send(res, 200, { message: m, remaining: theyReplied || me.isAdmin ? null : 3 - mine - 1 });
   },
@@ -853,7 +906,8 @@ const routes = {
   },
   'POST /api/report': async (req, res, me) => {
     const b = await readBody(req);
-    db.reports.push({ id: id(), from: me.id, about: b.userId, reason: String(b.reason || '').slice(0, 500), status: 'open', createdAt: now() });
+    if (!rateOk('report:' + me.id, 10, 3600000)) return send(res, 429, { error: 'Too many reports — please wait' });
+    db.reports.push({ id: id(), from: me.id, about: b.userId || null, postId: b.postId || null, streamId: b.streamId || null, category: ['spam','abuse','copyright','fake','other'].includes(b.category) ? b.category : 'other', reason: String(b.reason || '').slice(0, 500), status: 'open', createdAt: now() });
     save(); send(res, 200, { ok: true });
   },
   'POST /api/block': async (req, res, me) => {
@@ -902,8 +956,14 @@ const routes = {
     db.posts = db.posts || [];
     if (db.posts.filter(x => x.userId === me.id).length >= 30)
       return send(res, 400, { error: 'Post limit reached (30). Delete an old post first.' });
-    const post = { id: id(), userId: me.id, type, dataUrl, caption: String(b.caption || '').slice(0, 300),
-      likedBy: [], comments: [], points: 0, pointBy: {}, createdAt: now() };
+    if (!rateOk('post:' + me.id, 10, 3600000)) return send(res, 429, { error: 'Too many posts — please wait (anti-spam)' });
+    const caption = String(b.caption || '').slice(0, 300);
+    const post = { id: id(), userId: me.id, type, dataUrl, caption, hashtags: hashtagsOf(caption),
+      soundId: SOUNDS.some(x => x.id === b.soundId) ? b.soundId : 'none',
+      trimStart: Math.max(0, +b.trimStart || 0), trimEnd: Math.max(0, +b.trimEnd || 0),
+      filter: String(b.filter || 'Natural').slice(0, 40),
+      resolution: ['540p','720p','1080p','original'].includes(b.resolution) ? b.resolution : 'original',
+      hidden: false, likedBy: [], comments: [], points: 0, pointBy: {}, createdAt: now() };
     db.posts.push(post); save();
     send(res, 200, { post: { ...post, author: publicUser(me) } });
   },
@@ -918,7 +978,14 @@ const routes = {
   'GET /api/feed': (req, res, me, url) => {
     const userId = +url.searchParams.get('userId') || 0;
     const followingOnly = url.searchParams.get('following') === '1';
-    let posts = (db.posts || []).slice().reverse();
+    const trending = url.searchParams.get('tab') === 'trending';
+    const hashtag = String(url.searchParams.get('hashtag') || '').replace(/^#/, '').toLowerCase();
+    const savedOnly = url.searchParams.get('saved') === '1';
+    ensureUser(me);
+    let posts = (db.posts || []).filter(x => !x.hidden || x.userId === me.id || me.isAdmin).slice().reverse();
+    if (hashtag) posts = posts.filter(x => (x.hashtags || hashtagsOf(x.caption)).includes(hashtag));
+    if (savedOnly) posts = posts.filter(x => me.savedPostIds.includes(x.id));
+    if (trending) posts.sort((a, b) => ((b.likedBy||[]).length + (b.points||0) + (b.comments||[]).length * 2) - ((a.likedBy||[]).length + (a.points||0) + (a.comments||[]).length * 2));
     if (userId) posts = posts.filter(x => x.userId === userId);
     if (followingOnly) posts = posts.filter(x => isFollowing(me.id, x.userId) || x.userId === me.id);
     posts = posts.filter(x => {
@@ -926,7 +993,7 @@ const routes = {
       return a && !a.banned && canSeePrivate(me, a) && !isBlockedEither(me.id, a.id);
     }).slice(0, 50).map(x => ({ ...x, comments: (x.comments || []).filter(c => !isBlockedEither(me.id, c.userId)),
       author: publicUser(db.users.find(u => u.id === x.userId)),
-      liked: x.likedBy.includes(me.id), likeCount: x.likedBy.length }));
+      liked: x.likedBy.includes(me.id), saved: me.savedPostIds.includes(x.id), likeCount: x.likedBy.length }));
     send(res, 200, { posts });
   },
   'POST /api/post/like': async (req, res, me) => {
@@ -1189,15 +1256,184 @@ const routes = {
     else return send(res, 400, { error: 'Invalid co-host signal' });
     save(); send(res, 200, { ok: true });
   },
+
+  'GET /api/sounds': (req, res) => { send(res, 200, { sounds: SOUNDS, note: 'Original built-in tones generated in the app. No copyrighted music.' }); },
+  'POST /api/auth/otp/request': async (req, res) => {
+    const b = await readBody(req); const phone = normPhone(b.phone);
+    if (phone.length < 7) return send(res, 400, { error: 'Enter your mobile number' });
+    if (!db.users.some(u => normPhone(u.phone) === phone)) return send(res, 404, { error: 'No account with this mobile number. Create an account first.' });
+    if (!rateOk('otp:' + phone, 3, 600000)) return send(res, 429, { error: 'Too many codes — please wait' });
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    otpStore.set(phone, { code, expires: now() + 10 * 60 * 1000 });
+    // TEST MODE: no SMS provider is connected, so no SMS is sent. The code is
+    // shown here only for testing until an SMS service is connected.
+    send(res, 200, { ok: true, testMode: true, testCode: code,
+      message: 'TEST MODE: SMS is not connected yet, so no SMS was sent. Use mobile + password, or enter this test code: ' + code });
+  },
+  'POST /api/auth/otp/verify': async (req, res) => {
+    const b = await readBody(req); const phone = normPhone(b.phone);
+    const rec = otpStore.get(phone);
+    if (!rec || rec.expires < now() || rec.code !== String(b.code || '')) return send(res, 401, { error: 'Wrong or expired code' });
+    otpStore.delete(phone);
+    const u = db.users.find(x => normPhone(x.phone) === phone);
+    if (!u || u.banned) return send(res, 403, { error: 'Account not available' });
+    const t = sessionToken(u.id);
+    send(res, 200, { me: ownUser(u), sessionToken: t, sessionExpiresAt: now() + SESSION_MAX_AGE_MS, rememberMe: true, testMode: true },
+      { 'Set-Cookie': sessionCookie(t, req) });
+  },
+  'POST /api/post/save': async (req, res, me) => {
+    const b = await readBody(req); ensureUser(me);
+    const post = (db.posts || []).find(x => x.id === b.postId);
+    if (!post) return send(res, 404, { error: 'Post not found' });
+    const i = me.savedPostIds.indexOf(post.id);
+    if (i >= 0) me.savedPostIds.splice(i, 1); else me.savedPostIds.push(post.id);
+    save(); send(res, 200, { saved: i < 0, savedPostIds: me.savedPostIds });
+  },
+  'GET /api/notifications': (req, res, me) => {
+    ensureState();
+    send(res, 200, { notifications: db.notifications.filter(n => n.userId === me.id).slice(-100).reverse(),
+      unread: db.notifications.filter(n => n.userId === me.id && !n.read).length });
+  },
+  'POST /api/notifications/read': async (req, res, me) => {
+    ensureState(); db.notifications.forEach(n => { if (n.userId === me.id) n.read = true; });
+    save(); send(res, 200, { ok: true });
+  },
+  'POST /api/support': async (req, res, me) => {
+    const b = await readBody(req); ensureState();
+    const kind = ['support','creator','business','contact'].includes(b.kind) ? b.kind : 'support';
+    if (!String(b.message || '').trim()) return send(res, 400, { error: 'Write your message first' });
+    if (!rateOk('support:' + me.id, 5, 3600000)) return send(res, 429, { error: 'Too many messages — please wait' });
+    const t = { id: id(), userId: me.id, username: me.username, kind,
+      subject: String(b.subject || kind).slice(0, 120), message: String(b.message).slice(0, 2000),
+      status: 'open', reply: '', createdAt: now() };
+    db.supportTickets.push(t); save();
+    send(res, 200, { ok: true, ticket: t, message: 'Sent to Glow Live admin. Reply will appear in your notifications.' });
+  },
+  'GET /api/support': (req, res, me) => {
+    ensureState(); send(res, 200, { tickets: db.supportTickets.filter(t => t.userId === me.id).slice().reverse() });
+  },
+  'GET /api/replays': (req, res, me, url) => {
+    ensureState();
+    const hostId = +url.searchParams.get('hostId') || 0;
+    const list = db.replays.filter(r => !hostId || r.hostId === hostId)
+      .filter(r => { const h = db.users.find(u => u.id === r.hostId);
+        return h && !h.banned && canSeePrivate(me, h) && !isBlockedEither(me.id, h.id); })
+      .slice(-50).reverse().map(r => ({ ...r, host: publicUser(db.users.find(u => u.id === r.hostId)) }));
+    send(res, 200, { replays: list, note: 'Replay video appears only if the host recorded it in the app; otherwise this is the live summary.' });
+  },
+  'POST /api/stream/replay': async (req, res, me) => {
+    const b = await readBody(req); ensureState();
+    const s = db.streams.find(x => x.id === b.streamId && x.hostId === me.id);
+    if (!s) return send(res, 404, { error: 'Stream not found' });
+    const dataUrl = String(b.dataUrl || '');
+    if (!dataUrl.startsWith('data:video/') || dataUrl.length > 11000000)
+      return send(res, 400, { error: 'Replay video too large (max about 8 MB)' });
+    s.replayDataUrl = dataUrl;
+    const r = db.replays.find(x => x.streamId === s.id);
+    if (r) r.dataUrl = dataUrl;
+    save(); send(res, 200, { ok: true });
+  },
+  'GET /api/stream/ranking': (req, res, me, url) => {
+    const s = db.streams.find(x => x.id === +url.searchParams.get('id'));
+    if (!s) return send(res, 404, { error: 'Stream not found' });
+    const ranking = Object.entries(s.gifters || {}).map(([uid, coins]) => ({
+      user: publicUser(db.users.find(u => u.id === +uid)), coins })).filter(x => x.user)
+      .sort((a, b) => b.coins - a.coins).slice(0, 20);
+    const liveRanking = db.streams.filter(x => x.live).map(x => ({ streamId: x.id, title: x.title,
+      host: publicUser(db.users.find(u => u.id === x.hostId)), giftCoins: x.giftCoins || 0,
+      viewers: (x.viewers || []).length })).sort((a, b) => b.giftCoins - a.giftCoins).slice(0, 20);
+    send(res, 200, { ranking, liveRanking });
+  },
+  'POST /api/stream/moderator': async (req, res, me) => {
+    const b = await readBody(req);
+    const s = db.streams.find(x => x.id === b.streamId && x.hostId === me.id && x.live);
+    if (!s) return send(res, 404, { error: 'Your live stream not found' });
+    const target = db.users.find(u => u.id === b.userId || u.username.toLowerCase() === String(b.username || '').replace(/^@/, '').toLowerCase());
+    if (!target || target.id === me.id) return send(res, 400, { error: 'Choose another user' });
+    s.moderators = s.moderators || [];
+    if (b.remove) s.moderators = s.moderators.filter(x => x !== target.id);
+    else if (!s.moderators.includes(target.id)) { s.moderators.push(target.id);
+      notify(target.id, 'live', '@' + me.username + ' made you a moderator in their live', s.id); }
+    save(); send(res, 200, { moderators: s.moderators });
+  },
+  'POST /api/stream/mod-action': async (req, res, me) => {
+    const b = await readBody(req);
+    const s = db.streams.find(x => x.id === b.streamId && x.live);
+    if (!s) return send(res, 404, { error: 'Stream not found' });
+    const canMod = s.hostId === me.id || (s.moderators || []).includes(me.id) || me.isAdmin;
+    if (!canMod) return send(res, 403, { error: 'Host/moderator only' });
+    if (b.action === 'delete-comment') {
+      const i = db.comments.findIndex(c => c.id === b.commentId && c.streamId === s.id);
+      if (i >= 0) db.comments.splice(i, 1);
+    } else if (b.action === 'mute' || b.action === 'unmute' || b.action === 'kick') {
+      const targetId = +b.userId;
+      if (!targetId || targetId === s.hostId) return send(res, 400, { error: 'Invalid user' });
+      s.muted = s.muted || []; s.kicked = s.kicked || [];
+      if (b.action === 'mute' && !s.muted.includes(targetId)) s.muted.push(targetId);
+      if (b.action === 'unmute') s.muted = s.muted.filter(x => x !== targetId);
+      if (b.action === 'kick') { if (!s.kicked.includes(targetId)) s.kicked.push(targetId);
+        s.viewers = (s.viewers || []).filter(v => v !== targetId); }
+    } else return send(res, 400, { error: 'Invalid action' });
+    save(); send(res, 200, { ok: true, muted: s.muted || [], kicked: s.kicked || [] });
+  },
+  'POST /api/stream/guest/invite': async (req, res, me) => {
+    const b = await readBody(req);
+    const s = db.streams.find(x => x.id === b.streamId && x.hostId === me.id && x.live);
+    if (!s) return send(res, 404, { error: 'Your live stream not found' });
+    s.guests = s.guests || []; s.guestInvites = s.guestInvites || [];
+    if (s.guests.length >= 4) return send(res, 400, { error: 'Guest limit reached (4 guests)' });
+    const target = db.users.find(u => u.id === b.userId || u.username.toLowerCase() === String(b.username || '').replace(/^@/, '').toLowerCase());
+    if (!target || target.id === me.id || isBlockedEither(me.id, target.id)) return send(res, 400, { error: 'Choose another user' });
+    if (!s.guestInvites.includes(target.id)) s.guestInvites.push(target.id);
+    notify(target.id, 'live', '@' + me.username + ' invited you as a guest in their live', s.id);
+    save(); send(res, 200, { guests: s.guests, guestInvites: s.guestInvites });
+  },
+  'POST /api/stream/guest/respond': async (req, res, me) => {
+    const b = await readBody(req);
+    const s = db.streams.find(x => x.id === b.streamId && x.live);
+    if (!s || !(s.guestInvites || []).includes(me.id)) return send(res, 404, { error: 'Guest invitation not found' });
+    s.guestInvites = s.guestInvites.filter(x => x !== me.id); s.guests = s.guests || [];
+    if (b.accept && s.guests.length < 4 && !s.guests.includes(me.id)) s.guests.push(me.id);
+    save(); send(res, 200, { guests: s.guests });
+  },
+  'POST /api/stream/guest/leave': async (req, res, me) => {
+    const b = await readBody(req);
+    const s = db.streams.find(x => x.id === b.streamId);
+    if (s) { s.guests = (s.guests || []).filter(x => x !== me.id);
+      if (s.hostId === me.id && b.userId) s.guests = s.guests.filter(x => x !== +b.userId); save(); }
+    send(res, 200, { ok: true });
+  },
   // admin (Shakir only)
   'GET /api/admin': (req, res, me) => {
-    if (!me.isAdmin) return send(res, 403, { error: 'Admin only' });
-    send(res, 200, { users: db.users.map(ownUser), streams: db.streams.slice(-50).reverse(),
+    if (!isStaff(me)) return send(res, 403, { error: 'Admin only' });
+    ensureState();
+    const dayAgo = now() - 24 * 3600 * 1000;
+    const stats = { totalUsers: db.users.length,
+      activeUsers24h: db.users.filter(u => (u.lastSeenAt || 0) > dayAgo).length,
+      onlineNow: db.users.filter(u => now() - (u.lastSeenAt || 0) < 120000).length,
+      totalVideos: (db.posts || []).filter(p => p.type === 'video').length,
+      totalPosts: (db.posts || []).length, liveNow: db.streams.filter(s => s.live).length,
+      totalStreams: db.streams.length, openReports: db.reports.filter(r => r.status === 'open').length,
+      openSupport: db.supportTickets.filter(t => t.status === 'open').length,
+      pendingWithdrawals: db.withdrawals.filter(w => w.status === 'pending').length,
+      newAccounts24h: db.users.filter(u => (u.createdAt || 0) > dayAgo).length,
+      flaggedFake: db.users.filter(u => u.flaggedFake).length,
+      ownerRevenueSar: +db.ownerRevenueSar.toFixed(2),
+      giftCoinsTotal: db.transactions.filter(t => t.type === 'gift_sent').reduce((a, t) => a - (t.coins || 0), 0) };
+    send(res, 200, { stats, users: db.users.map(ownUser), streams: db.streams.slice(-50).reverse(),
+      posts: (db.posts || []).slice(-50).reverse().map(p => ({ id: p.id, userId: p.userId, type: p.type,
+        caption: p.caption, hidden: !!p.hidden, likeCount: (p.likedBy || []).length, createdAt: p.createdAt,
+        author: publicUser(db.users.find(u => u.id === p.userId)) })),
       transactions: db.transactions.slice(-100).reverse(), withdrawals: db.withdrawals.slice().reverse(),
-      reports: db.reports, pks: (db.pks || []).slice(-50).reverse().map(x => pkView(x, me)), cohosts: (db.cohosts || []).slice(-50).reverse().map(x => cohostView(x, me)), ownerRevenueSar: +db.ownerRevenueSar.toFixed(2), settings: SETTINGS, gifts: GIFTS });
+      reports: db.reports.slice().reverse(), supportTickets: db.supportTickets.slice().reverse(),
+      replays: db.replays.slice(-20).reverse(),
+      pks: (db.pks || []).slice(-50).reverse().map(x => pkView(x, me)),
+      cohosts: (db.cohosts || []).slice(-50).reverse().map(x => cohostView(x, me)),
+      ownerRevenueSar: +db.ownerRevenueSar.toFixed(2), settings: settingsView(), gifts: giftsList(),
+      pushNote: 'Broadcast sends an in-app notification to all users. Real phone push needs push keys (FCM/APNs) — not connected yet.' });
   },
   'POST /api/admin/withdraw': async (req, res, me) => {
-    if (!me.isAdmin) return send(res, 403, { error: 'Admin only' });
+    if (!isStaff(me)) return send(res, 403, { error: 'Admin only' });
     const b = await readBody(req);
     const w = db.withdrawals.find(x => x.id === b.id && x.status === 'pending');
     if (!w) return send(res, 404, { error: 'Withdrawal not found' });
@@ -1206,18 +1442,78 @@ const routes = {
     save(); send(res, 200, { ok: true, note: 'Test mode: approval records the decision; real payout needs a payment account.' });
   },
   'POST /api/admin/ban': async (req, res, me) => {
-    if (!me.isAdmin) return send(res, 403, { error: 'Admin only' });
+    if (!isStaff(me)) return send(res, 403, { error: 'Admin only' });
     const b = await readBody(req);
     const u = db.users.find(x => x.id === b.userId && !x.isAdmin);
     if (u) { u.banned = !!b.ban; u.sessions = []; save(); }
     send(res, 200, { ok: true });
   },
   'POST /api/admin/coins': async (req, res, me) => {
-    if (!me.isAdmin) return send(res, 403, { error: 'Admin only' });
+    if (!isStaff(me)) return send(res, 403, { error: 'Admin only' });
     const b = await readBody(req);
     const u = db.users.find(x => x.id === b.userId);
     if (u) { u.coins = Math.max(0, u.coins + (+b.coins || 0)); tx(u.id, 'admin_adjust', +b.coins || 0, 0, 'Admin coin adjustment'); save(); }
     send(res, 200, { ok: true });
+  },
+  'POST /api/admin/post': async (req, res, me) => {
+    if (!isStaff(me)) return send(res, 403, { error: 'Admin only' });
+    const b = await readBody(req);
+    const post = (db.posts || []).find(x => x.id === b.postId);
+    if (!post) return send(res, 404, { error: 'Post not found' });
+    if (b.action === 'delete') db.posts = db.posts.filter(x => x.id !== post.id);
+    else post.hidden = b.action !== 'unhide';
+    save(); send(res, 200, { ok: true });
+  },
+  'POST /api/admin/report': async (req, res, me) => {
+    if (!isStaff(me)) return send(res, 403, { error: 'Admin only' });
+    const b = await readBody(req);
+    const r = db.reports.find(x => x.id === b.id);
+    if (!r) return send(res, 404, { error: 'Report not found' });
+    r.status = b.status === 'dismissed' ? 'dismissed' : 'resolved'; r.resolvedAt = now();
+    save(); send(res, 200, { ok: true });
+  },
+  'POST /api/admin/settings': async (req, res, me) => {
+    if (!me.isAdmin) return send(res, 403, { error: 'Owner admin only' });
+    const b = await readBody(req); ensureState();
+    if (b.hostPct !== undefined) {
+      const hostPct = Math.round(+b.hostPct);
+      if (!(hostPct >= 0 && hostPct <= 100)) return send(res, 400, { error: 'Host percent must be 0-100' });
+      db.adminSettings.hostPct = hostPct; db.adminSettings.ownerPct = 100 - hostPct;
+    }
+    if (b.giftId && b.coins !== undefined) {
+      if (!GIFTS.some(g => g.id === b.giftId)) return send(res, 400, { error: 'Invalid gift' });
+      const coins = Math.round(+b.coins);
+      if (!(coins >= 1 && coins <= 1000000)) return send(res, 400, { error: 'Gift price must be 1-1000000 coins' });
+      db.adminSettings.giftPrices[b.giftId] = coins;
+    }
+    save(); send(res, 200, { ok: true, settings: settingsView(), gifts: giftsList() });
+  },
+  'POST /api/admin/broadcast': async (req, res, me) => {
+    if (!me.isAdmin) return send(res, 403, { error: 'Owner admin only' });
+    const b = await readBody(req);
+    if (!String(b.text || '').trim()) return send(res, 400, { error: 'Write the announcement first' });
+    db.users.filter(u => !u.banned).forEach(u => notify(u.id, 'admin', '📣 Glow Live: ' + String(b.text).slice(0, 250), null));
+    save(); send(res, 200, { ok: true, sent: db.users.length,
+      note: 'In-app notification sent to all users. Real phone push needs FCM/APNs keys.' });
+  },
+  'POST /api/admin/support': async (req, res, me) => {
+    if (!isStaff(me)) return send(res, 403, { error: 'Admin only' });
+    const b = await readBody(req); ensureState();
+    const t = db.supportTickets.find(x => x.id === b.id);
+    if (!t) return send(res, 404, { error: 'Ticket not found' });
+    t.reply = String(b.reply || '').slice(0, 2000); t.status = b.close ? 'closed' : 'answered';
+    notify(t.userId, 'admin', 'Support reply: ' + (t.reply || 'Your ticket was updated'), t.id);
+    save(); send(res, 200, { ok: true });
+  },
+  'POST /api/admin/role': async (req, res, me) => {
+    if (!me.isAdmin) return send(res, 403, { error: 'Owner admin only' });
+    const b = await readBody(req);
+    const u = db.users.find(x => x.id === b.userId && !x.isAdmin);
+    if (!u) return send(res, 404, { error: 'User not found' });
+    if (b.role) u.role = ['user','moderator','creator'].includes(b.role) ? b.role : 'user';
+    if (b.suspendDays !== undefined) u.suspendedUntil = +b.suspendDays > 0 ? now() + +b.suspendDays * 86400000 : 0;
+    if (b.flagFake !== undefined) u.flaggedFake = !!b.flagFake;
+    save(); send(res, 200, { ok: true, user: ownUser(u) });
   },
 };
 
@@ -1359,11 +1655,12 @@ async function oauthCallback(req, res, provider, url) {
 function creditHost(hostId, coins, fromUser, detail) {
   const host = db.users.find(u => u.id === hostId);
   if (!host) return;
-  const hostDiamonds = Math.floor(coins * SETTINGS.hostPct / 100);
+  ensureState(); const hostDiamonds = Math.floor(coins * db.adminSettings.hostPct / 100);
   host.diamonds += hostDiamonds;
-  db.ownerRevenueSar += coins * SETTINGS.coinSar * SETTINGS.ownerPct / 100;
+  db.ownerRevenueSar += coins * SETTINGS.coinSar * db.adminSettings.ownerPct / 100;
+  notify(hostId, 'gift', '@' + fromUser.username + ' sent you ' + detail + ' (' + coins + ' coins)', fromUser.id);
   db.giftTotals[giftKey(fromUser.id, hostId)] = (db.giftTotals[giftKey(fromUser.id, hostId)] || 0) + coins;
-  tx(hostId, 'gift_earning', 0, hostDiamonds, `${detail} from @${fromUser.username}: ${coins} coins, host 60% = ${hostDiamonds} diamonds`);
+  tx(hostId, 'gift_earning', 0, hostDiamonds, `${detail} from @${fromUser.username}: ${coins} coins, host ${db.adminSettings.hostPct}% = ${hostDiamonds} diamonds`);
   tx(fromUser.id, 'gift_sent', -coins, 0, `${detail} to @${host.username}: ${coins} coins`);
 }
 
@@ -1379,10 +1676,11 @@ const server = http.createServer(async (req, res) => {
       const key = req.method + ' ' + url.pathname;
       const handler = routes[key];
       if (!handler) return send(res, 404, { error: 'Not found. Please update the app and try again.' });
-      const open = ['POST /api/signup', 'POST /api/login', 'GET /api/auth/providers'].includes(key);
+      const open = ['POST /api/signup', 'POST /api/login', 'GET /api/auth/providers', 'POST /api/auth/otp/request', 'POST /api/auth/otp/verify', 'GET /api/sounds'].includes(key);
       const me = authUser(req);
       if (!open && !me) return send(res, 401, { error: 'Please log in first' });
       if (me && me.banned && !me.isAdmin) return send(res, 403, { error: 'Account banned' });
+      if (me && !me.isAdmin && me.suspendedUntil && me.suspendedUntil > now() && !['GET /api/state','POST /api/logout'].includes(key)) return send(res, 403, { error: 'Account suspended by admin until ' + new Date(me.suspendedUntil).toDateString() });
       // Google/Facebook accounts must finish profile (18+ check) before
       // going live, posting, messaging, gifting, etc.
       if (me) ensureUser(me);

@@ -72,3 +72,57 @@ but accounts/coins can disappear when the free service restarts — test only.
 Custom domain (e.g. glowlive.app — domain costs money), paid always-on hosting,
 real payment gateway + business/payout account, native Android/iOS app
 (only native can fully block screenshots), WebRTC media server for real broadcast.
+
+## Master-prompt features (2026-12-22)
+Phone-number + password login; mobile OTP in honest TEST MODE (no SMS provider —
+code shown on screen, no SMS sent, until an SMS service is connected); email and
+Google/Facebook login (OAuth keys required); stay logged in (1-year sliding session).
+Feed: For You / Following / LIVE / Trending / Saved, autoplay muted videos
+(IntersectionObserver), like/comment/share/save/gift, clickable #hashtags,
+original built-in sound tones (WebAudio, no copyrighted music), gallery upload,
+in-app camera recording (MediaRecorder), trim start/end + filter + resolution
+saved with the post. LIVE: moderators (delete chat/mute/kick), guests up to 4,
+live ranking + top-live leaderboard, follower live notifications, replay
+(host-recorded video up to ~8 MB + always-saved summary). Chat: text/image/voice,
+online status, notifications (message/follow/live/gift/admin) with unread counts.
+Website pages in-app: About, Download, Terms, Privacy, Community Guidelines,
+Contact, Creator registration, Business partnership (forms go to admin support).
+Admin: stats (total/active/online users, videos, live), live monitoring, post
+moderation hide/delete, reports incl. copyright, gift prices + commission settings
+(default host 60% / owner 40%), broadcast in-app notification (real push needs
+FCM/APNs keys), support replies, ban/suspend/flag-fake, moderator/creator roles.
+Security: scrypt-hashed passwords, rate-limit anti-spam, 18+ signup, reporting,
+block/unblock, privacy controls. Payments remain TEST MODE.
+
+## API (selected)
+Auth: POST /api/signup, /api/login (username/email/mobile), /api/auth/otp/request,
+/api/auth/otp/verify (test mode), /api/auth/remember, /api/logout, GET /api/auth/providers.
+Feed/posts: GET /api/feed?following=1|tab=trending|hashtag=x|saved=1|userId=n,
+POST /api/post/create|like|comment|save|delete, GET /api/post, /api/sounds, /api/search.
+Live: POST /api/stream/start|end|mode|unlock|moderator|mod-action|guest/invite|
+guest/respond|guest/leave|replay, GET /api/stream, /api/stream/ranking, /api/replays,
+PK /api/pk/*, co-host /api/cohost/*, POST /api/comment|like|gift|points.
+Social: POST /api/follow|block|report|message (text/image/voice), GET /api/messages,
+/api/conversations, /api/notifications, POST /api/notifications/read, /api/support.
+Money (test): POST /api/recharge|convert|withdraw, GET /api/wallet.
+Admin (owner/moderator): GET /api/admin, POST /api/admin/withdraw|ban|coins|post|
+report|settings|broadcast|support|role.
+
+## Database structure
+Single JSON state document: Postgres table `glow_state(id int PK, data jsonb)`
+when DATABASE_URL is set, else local data.json fallback. Collections: users
+(hashed password, sessions, settings, savedPostIds, role), streams (moderators,
+guests, muted, kicked, gifters), comments, messages, posts (hashtags, soundId,
+trim, filter, resolution, hidden), follows/followRequests/blocks, calls, pks,
+cohosts, notifications, supportTickets, replays, transactions, withdrawals,
+reports, giftTotals, adminSettings, ownerRevenueSar. Media is stored as data
+URLs inside the state (size-capped) — for scale, move media to object storage/CDN
+and split collections into tables.
+
+## Scale limits (honest)
+This Node app is one instance with polling; it is not yet millions-of-users scale.
+For that: Postgres tables + indexes, Redis, WebSocket realtime, WebRTC media
+server (LiveKit) + TURN, object storage + CDN for video, native React Native/
+Flutter apps, FCM/APNs push, SMS provider, and a real payment gateway — most
+need paid services/keys/business accounts. Android APK (WebView) + iPhone PWA
+install exist today; Play Store/App Store need developer accounts.
