@@ -79,6 +79,7 @@ function defaultSettings() {
 function ensureUser(u) {
   if (!u.settings) u.settings = defaultSettings();
   else u.settings = { ...defaultSettings(), ...u.settings };
+  u.settings.language = 'en'; // Glow Live UI is English only, for users worldwide
   if (u.videoCallTarget === undefined) u.videoCallTarget = 500;
   if (u.points === undefined) u.points = 0; // double-tap points: NOT coins/diamonds/money
   return u;
@@ -203,7 +204,7 @@ const routes = {
     if (b.privateAccount !== undefined) me.settings.privateAccount = !!b.privateAccount;
     if (['everyone', 'followers', 'nobody'].includes(b.messagePrivacy)) me.settings.messagePrivacy = b.messagePrivacy;
     if (b.notifications !== undefined) me.settings.notifications = !!b.notifications;
-    if (['en', 'ur'].includes(b.language)) me.settings.language = b.language;
+    me.settings.language = 'en'; // English only
     if (b.displayName) me.displayName = String(b.displayName).slice(0, 60);
     if (b.bio !== undefined) me.bio = String(b.bio).slice(0, 300);
     if (b.country !== undefined) me.country = String(b.country).slice(0, 60);
