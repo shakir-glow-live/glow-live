@@ -84,7 +84,27 @@ nav .createbtn{flex:0 0 58px}
 .switch input:checked + .track{background:#25c05e}
 .switch input:checked + .track:after{left:25px}
 .creatorrow{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid #241638}
-.creatorrow .who{flex:1;min-width:0}
+.creatorrow .who{flex:1;min-width:0;overflow-wrap:anywhere}
+.creatorrow.tappable{cursor:pointer}
+.creatorrow .avatarwrap{position:relative;flex:0 0 auto}
+.creatorrow .livedot{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);background:#ff1744;color:#fff;font-size:9px;font-weight:900;padding:1px 6px;border-radius:999px;border:2px solid #16101f;white-space:nowrap}
+.searchbar{display:flex;gap:8px;align-items:center;margin:4px 0 10px}
+.searchbar .searchfield{flex:1;min-width:0;position:relative}
+.searchbar input{margin:0;padding:13px 40px 13px 42px;border-radius:999px;background:#1d1430;border-color:#4a2a7a;font-size:16px}
+.searchbar .searchicon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:17px;pointer-events:none}
+.searchbar .clearsearch{position:absolute;right:5px;top:50%;transform:translateY(-50%);background:#33204f;margin:0;padding:4px 10px;font-size:13px}
+.searchbar>button{flex:0 0 auto;margin:0}
+.feedtabs .searchtab{position:absolute;right:12px;top:2px;font-size:21px;padding:4px 8px;color:#fff}
+.feedtabs{position:sticky}
+.recentrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.recentchip{background:#241638;color:#fff;margin:0;padding:8px 13px;font-size:14px}
+.postresults{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:6px 0 14px}
+.postresults .cell{position:relative;aspect-ratio:3/4;background:#1a0f2e;overflow:hidden;cursor:pointer;border-radius:8px}
+.postresults .cell img{width:100%;height:100%;object-fit:cover;display:block}
+.postresults .cell .vidtile{height:100%;display:flex;align-items:center;justify-content:center;font-size:40px;background:linear-gradient(160deg,#3b0a63,#120826)}
+.postresults .cell .cap{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;font-size:11px;font-weight:700;background:linear-gradient(transparent,rgba(0,0,0,.85));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.searchhead{display:flex;align-items:center;gap:8px;margin:2px 0 8px}
+.searchhead h2{margin:0;flex:1}
 .liverow{display:flex;gap:10px;overflow-x:auto;padding:6px 0;scrollbar-width:none}.liverow::-webkit-scrollbar{display:none}
 .livechip{flex:0 0 auto;text-align:center;width:76px;cursor:pointer}
 .livechip .avatar{margin:0 auto;border-color:#fe2c55}
@@ -209,7 +229,7 @@ button:disabled{opacity:.55}
 <header><div><div class="logo">⭐ GLOW <span>LIVE</span></div><div class="tag">GO LIVE · EARN · GLOW</div></div>
 <div style="display:flex;align-items:center;gap:6px"><span id="coinbar" class="small"></span>
 <button class="ghost smallbtn" id="livebtn" style="display:none" onclick="view('golive')">🔴 LIVE</button>
-<button class="ghost smallbtn" id="searchbtn" style="display:none" onclick="view('discover')">🔍</button></div></header>
+<button class="ghost smallbtn" id="searchbtn" style="display:none" onclick="openSearch()" aria-label="Search accounts by name">🔍 Search</button></div></header>
 <div id="installbar"></div>
 <main id="app"><div class="loading"><div class="spinner"></div><b>Glow Live</b><p class="small">Loading... first open can take up to 1 minute while the free server wakes up.</p></div></main>
 <nav id="nav" style="display:none">
@@ -315,8 +335,8 @@ async function submitCompleteProfile(){busyBtn('cpbtn','Saving...');
   me=d.me;load()}catch(e){completeProfileView(e.message)}}
 function view(v){if(me&&me.profileComplete===false)return completeProfileView();
  clearInterval(pollTimer);pkRtcCleanup();pkPanelOpen=false;cohostPanelOpen=false;liveUiHidden=false;liveRoomKey='';liveCommentIds=new Set();document.body.classList.remove('livemode');
- document.body.classList.toggle('feedmode',v==='home');setNav(v==='messages'?'inbox':v);
- ({home,discover,upload,inbox,messages:inbox,golive,wallet,profile,settings,admin}[v]||home)()}
+ document.body.classList.toggle('feedmode',v==='home');setNav(v==='messages'?'inbox':v==='search'?'discover':v);
+ ({home,discover,search:searchView,upload,inbox,messages:inbox,golive,wallet,profile,settings,admin}[v]||home)()}
 async function shareLink(path,title){const url=location.origin+path;
  try{if(navigator.share){await navigator.share({title:title||'Glow Live',url});return}}catch(e){if(e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(url);alert('Link copied:\n'+url)}catch(e){prompt('Copy this link:',url)}}
@@ -376,7 +396,8 @@ async function home(){await refresh();
  app.innerHTML=`<div class="feedtabs">
  <button class="${feedTab==='following'?'active':''}" onclick="feedTab='following';home()">${t('following')}</button>
  <button class="${feedTab==='foryou'?'active':''}" onclick="feedTab='foryou';home()">${t('foryou')}</button>
- <button class="${feedTab==='live'?'active':''}" onclick="feedTab='live';home()">🔴 LIVE</button></div>
+ <button class="${feedTab==='live'?'active':''}" onclick="feedTab='live';home()">🔴 LIVE</button>
+ <button class="searchtab" onclick="openSearch()" aria-label="Search accounts by name">🔍</button></div>
  <div class="feed" id="feed">${items.length?items.map(it=>it.kind==='stream'?liveFeedItem(it.s):postFeedItem(it.p)).join(''):emptyFeed()}</div>`;
  document.querySelectorAll('.feeditem[data-kind]').forEach(el=>{
   attachSwipeHide(el,el);
@@ -404,34 +425,112 @@ function postFeedItem(p){const media=p.type==='video'
  <p class="swipehint">Swipe left to hide options and chat · swipe right or tap to show them</p></div>
  ${railHtml('post',p.id,p.author,p.likeCount,p.comments.length,p.points,p.liked)}<div class="showhint">Tap to show options</div></div>`}
 // ---------- Discover / search ----------
+// Search any account by display name or @username (partial, case-insensitive).
+// Search bar is on Discover, a Search button is in the header and on Home,
+// and openSearch() is the dedicated search screen with recent searches.
+let searchTimer=null,searchSeq=0,searchQuery='';
+function recentSearches(){try{const v=JSON.parse(localStorage.getItem('glowRecentSearches')||'[]');
+ return Array.isArray(v)?v.filter(x=>typeof x==='string').slice(0,8):[]}catch(e){return[]}}
+function saveRecentSearch(q){q=String(q||'').trim();if(q.length<2)return;
+ try{const list=[q,...recentSearches().filter(x=>x.toLowerCase()!==q.toLowerCase())].slice(0,8);
+ localStorage.setItem('glowRecentSearches',JSON.stringify(list))}catch(e){}}
+function clearRecentSearches(){try{localStorage.removeItem('glowRecentSearches')}catch(e){}
+ const el=document.getElementById('recentsearches');if(el)el.innerHTML=''}
+function recentSearchHtml(){const list=recentSearches();if(!list.length)return '';
+ return `<div id="recentsearches"><div class="row"><h3 style="margin:8px 0">Recent searches</h3>
+ <button class="ghost smallbtn" style="flex:0 0 auto" onclick="clearRecentSearches()">Clear</button></div>
+ <div class="recentrow">${list.map(q=>`<button class="recentchip" data-q="${esc(q)}" onclick="runRecentSearch(this.dataset.q)">🕘 ${esc(q)}</button>`).join('')}</div></div>`}
+function searchBarHtml(inputId,resultsId,autofocus){
+ return `<div class="searchbar"><div class="searchfield"><span class="searchicon">🔍</span>
+ <input id="${inputId}" type="search" placeholder="Search by name or @username" value="${esc(searchQuery)}"
+  autocomplete="off" autocapitalize="none" ${autofocus?'autofocus':''}
+  oninput="doSearch('${inputId}','${resultsId}')"
+  onkeydown="if(event.key==='Enter'){saveRecentSearch(this.value);doSearch('${inputId}','${resultsId}',true)}">
+ <button class="clearsearch" aria-label="Clear search" onclick="clearSearch('${inputId}','${resultsId}')">✕</button></div>
+ <button onclick="saveRecentSearch(document.getElementById('${inputId}').value);doSearch('${inputId}','${resultsId}',true)">Search</button></div>`}
+function clearSearch(inputId,resultsId){searchQuery='';const input=document.getElementById(inputId);
+ if(input){input.value='';input.focus()}doSearch(inputId,resultsId,true)}
+function runRecentSearch(q){searchQuery=q;const input=document.getElementById('searchq')||document.getElementById('q');
+ if(input){input.value=q;doSearch(input.id,input.id==='q'?'searchresults':'searchpage-results',true)}
+ else openSearch()}
+function openSearch(){view('search')}
+async function searchView(){await refresh();
+ app.innerHTML=`<div class="searchhead"><button class="ghost smallbtn" onclick="view('discover')">← Back</button>
+ <h2>🔍 Search</h2></div>
+ ${searchBarHtml('searchq','searchpage-results',true)}
+ <div id="searchpage-results"></div>`;
+ const input=document.getElementById('searchq');
+ if(input){input.focus();input.setSelectionRange(input.value.length,input.value.length)}
+ doSearch('searchq','searchpage-results',true)}
 async function discover(){await refresh();
  const lb=await api('GET','/api/leaderboard').catch(()=>({leaderboard:[]}));
- app.innerHTML=`<div class="row"><input id="q" placeholder="🔍 Search creators / live..." oninput="doSearch()">
- <button class="ghost" style="flex:0 0 auto" onclick="view('golive')">🔴 LIVE</button></div>
+ app.innerHTML=`${searchBarHtml('q','searchresults',false)}
  <div id="searchresults"></div>
  <h3>🔴 Live now</h3>${S.streams.length?`<div class="liverow">${S.streams.map(s=>`
   <div class="livechip" onclick="openStream(${s.id})">${avatarHtml(s.host)}<div class="small">@${esc(s.host.username)}</div><span class="livebadge">${s.pk&&s.pk.status==='active'?'⚔️ PK':s.cohost&&s.cohost.status==='active'?'🤝 Co-host':'LIVE'}</span></div>`).join('')}</div>`
   :'<div class="card">No one is live right now.<br><span class="small">Be the first star — go live or upload a photo/video.</span><br><button onclick="view(\'golive\')">🔴 Go Live</button> <button class="gold" onclick="view(\'upload\')">⬆️ Upload</button></div>'}
  <h3>⭐ Points leaderboard</h3><p class="small">Double-tap points = popularity score. They are not coins, diamonds, or money.</p>
- <div class="card">${lb.leaderboard.length?lb.leaderboard.map((u,i)=>`<div class="creatorrow"><b>${i+1}.</b>${avatarHtml(u)}
+ <div class="card">${lb.leaderboard.length?lb.leaderboard.map((u,i)=>`<div class="creatorrow tappable" onclick="openProfile(${u.id})"><b>${i+1}.</b>${avatarHtml(u)}
   <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}<div class="small">⭐ ${u.points||0} points · ${u.followers} followers</div></div>
-  <button class="ghost smallbtn" onclick="openProfile(${u.id})">Profile</button></div>`).join(''):'<span class="small">No points yet. Double-tap a live or post to give ⭐ points.</span>'}</div>
- <h3>Creators</h3><div class="card" id="creatorlist">${creatorRows(S.creators.filter(u=>u.id!==me.id))}</div>`}
-function creatorRows(list){return list.length?list.map(u=>`<div class="creatorrow">${avatarHtml(u)}
- <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)} ${u.isAdmin?'👑':''} ${u.settings&&u.settings.privateAccount?'🔒':''}
- <div class="small">${esc(u.country||'')} · ${u.followers} followers · ⭐ ${u.points||0} pts ${u.liveStreamId?'· 🔴 LIVE':''}</div>
- ${u.bio?`<div class="small">${esc(u.bio)}</div>`:''}</div>
- ${u.liveStreamId?`<button class="smallbtn" onclick="openStream(${u.liveStreamId})">Watch</button>`:''}
- <button class="ghost smallbtn" onclick="openProfile(${u.id})">Profile</button>
- <button class="smallbtn" onclick="followUser(${u.id})">${u.isFollowing?'Following':'Follow'}</button></div>`).join('')
- :'<span class="small">No creators found. Try another name, or invite friends to Glow Live.</span>'}
-let searchTimer=null;
-function doSearch(){clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{
- const d=await api('GET','/api/search?q='+encodeURIComponent(q.value));
- const el=document.getElementById('searchresults');if(!el)return;
- el.innerHTML=(d.streams.length?'<h3>🔴 Live results</h3>'+d.streams.map(s=>`<div class="card"><span class="livebadge">● LIVE</span>
-  <b>${esc(s.title)}</b> @${esc(s.host.username)} <button class="smallbtn" onclick="openStream(${s.id})">Watch</button></div>`).join(''):'')
-  +'<h3>Search results</h3><div class="card">'+creatorRows(d.users)+'</div>'},350)}
+  <button class="ghost smallbtn" onclick="event.stopPropagation();openProfile(${u.id})">Profile</button></div>`).join(''):'<span class="small">No points yet. Double-tap a live or post to give ⭐ points.</span>'}</div>
+ <h3>Creators</h3><div class="card" id="creatorlist">${creatorRows(S.creators.filter(u=>u.id!==me.id))}</div>`;
+ if(searchQuery)doSearch('q','searchresults',true)}
+function followBtnHtml(u){
+ if(u.isSelf||u.id===me.id)return '<span class="small" style="font-weight:800">You</span>';
+ const label=u.isFollowing?'Following':u.followRequested?'Requested':'Follow';
+ return `<button class="smallbtn ${u.isFollowing||u.followRequested?'ghost':''}" data-follow-for="${u.id}"
+  onclick="event.stopPropagation();followFromSearch(this,${u.id})">${label}</button>`}
+async function followFromSearch(btn,id){btn.disabled=true;
+ try{const d=await api('POST','/api/follow',{userId:id});
+  if(d.requested)alert('Follow request sent (private account)');
+  const label=d.following?'Following':d.requested?'Requested':'Follow';
+  document.querySelectorAll('[data-follow-for="'+id+'"]').forEach(b=>{
+   b.textContent=label;b.classList.toggle('ghost',!!(d.following||d.requested));b.disabled=false});
+  await refresh();
+ }catch(e){btn.disabled=false;alert(e.message)}}
+function creatorRows(list){return list.length?list.map(u=>`<div class="creatorrow tappable" onclick="saveRecentSearch(searchQuery);openProfile(${u.id})">
+ <span class="avatarwrap">${avatarHtml(u)}${u.liveStreamId?'<span class="livedot">LIVE</span>':''}</span>
+ <div class="who"><b>${esc(u.displayName)}</b> ${u.isAdmin?'👑':''} ${u.isPrivate||(u.settings&&u.settings.privateAccount)?'🔒':''}
+ <div class="small">@${esc(u.username)} · ${u.followers} followers${u.liveStreamId?' · <span class="livebadge">● LIVE</span>':''}</div>
+ ${u.visible===false?'<div class="small">🔒 Private account — follow request needed</div>'
+  :`${u.country?`<div class="small">${esc(u.country)} · ⭐ ${u.points||0} pts</div>`:''}
+    ${u.bio?`<div class="small">${esc(u.bio)}</div>`:''}`}</div>
+ ${u.liveStreamId?`<button class="smallbtn" onclick="event.stopPropagation();openStream(${u.liveStreamId})">Watch</button>`:''}
+ ${followBtnHtml(u)}</div>`).join('')
+ :'<span class="small">No accounts found. Try another name or @username, or invite friends to Glow Live.</span>'}
+function searchResultsHtml(d,q){
+ if(!q)return recentSearchHtml()
+  +'<h3>Suggested creators</h3><div class="card">'+creatorRows((S.creators||[]).filter(u=>u.id!==me.id).slice(0,10))+'</div>'
+  +(d.streams.length?'<h3>🔴 Live now</h3>'+liveSearchRows(d.streams):'');
+ if(!d.users.length&&!d.streams.length&&!(d.posts||[]).length)
+  return `<div class="card" style="text-align:center"><div style="font-size:40px">🔍</div>
+   <b>No results for “${esc(q)}”</b>
+   <p class="small">Check the spelling, or search by display name or @username.<br>Example: search “Shakir” or “@Shakir_live”.</p></div>`;
+ return (d.users.length?'<h3>Accounts</h3><div class="card">'+creatorRows(d.users)+'</div>':'')
+  +(d.streams.length?'<h3>🔴 Live now</h3>'+liveSearchRows(d.streams):'')
+  +((d.posts||[]).length?'<h3>Posts</h3><div class="postresults">'+d.posts.map(p=>`
+   <div class="cell" onclick="saveRecentSearch(searchQuery);openPost(${p.id})">
+   ${p.type==='video'?'<div class="vidtile">🎬</div>':`<img src="${p.dataUrl}" alt="">`}
+   <div class="cap">${p.type==='video'?'▶️':'📸'} @${esc(p.author.username)}${p.caption?' · '+esc(p.caption):''}</div></div>`).join('')+'</div>':'')}
+function liveSearchRows(streams){return streams.map(s=>`<div class="card creatorrow tappable" style="margin:8px 0" onclick="openStream(${s.id})">
+ <span class="avatarwrap">${avatarHtml(s.host)}<span class="livedot">LIVE</span></span>
+ <div class="who"><span class="livebadge">● LIVE</span> ${s.pk&&s.pk.status==='active'?'<span class="pkbadge">⚔️ PK BATTLE</span>':s.cohost&&s.cohost.status==='active'?'<span class="cohostbadge">🤝 Co-host live</span>':''}
+ <div><b>${esc(s.host.displayName)}</b> @${esc(s.host.username)}</div>
+ <div class="small">${esc(s.title)} · 👁 ${s.viewerCount??(s.viewers?s.viewers.length:0)} watching</div></div>
+ <button class="smallbtn" onclick="event.stopPropagation();openStream(${s.id})">Watch</button></div>`).join('')}
+function doSearch(inputId,resultsId,immediate){inputId=inputId||'q';resultsId=resultsId||'searchresults';
+ clearTimeout(searchTimer);
+ const run=async()=>{const input=document.getElementById(inputId);const el=document.getElementById(resultsId);
+  if(!input||!el)return;
+  const q=input.value.trim();searchQuery=q;const seq=++searchSeq;
+  if(q)el.innerHTML='<div class="card small">🔍 Searching for “'+esc(q)+'”...</div>';
+  try{const d=await api('GET','/api/search?q='+encodeURIComponent(q));
+   if(seq!==searchSeq)return; // a newer search already started
+   const el2=document.getElementById(resultsId);if(el2)el2.innerHTML=searchResultsHtml(d,q);
+  }catch(e){if(seq!==searchSeq)return;
+   const el2=document.getElementById(resultsId);
+   if(el2)el2.innerHTML='<div class="card"><span class="err">'+esc(e.message)+'</span></div>'}};
+ if(immediate)run();else searchTimer=setTimeout(run,250)}
 // ---------- Upload photo/video ----------
 let uploadData=null,uploadType=null;
 function upload(){uploadData=null;uploadType=null;document.body.classList.remove('feedmode');app.innerHTML=`
@@ -469,8 +568,8 @@ async function submitUpload(){const msg=document.getElementById('upmsg');
   alert('Posted ✅ It will appear in the For You feed and on your profile.');view('profile')}
  catch(e){msg.innerHTML='<span class="err">'+esc(e.message)+'</span>'}}
 async function openPost(id){document.body.classList.remove('feedmode');
- const d=await api('GET','/api/feed');let p=d.posts.find(x=>x.id===id);
- if(!p){const all=await api('GET','/api/feed?userId='+me.id);p=all.posts.find(x=>x.id===id)}
+ let p=(await api('GET','/api/post?id='+id).catch(()=>({}))).post;
+ if(!p){const d=await api('GET','/api/feed');p=d.posts.find(x=>x.id===id)}
  if(!p){app.innerHTML='<div class="card">Post not found (it may be private or blocked).</div>';return}
  const media=p.type==='video'?`<video src="${p.dataUrl}" controls autoplay loop playsinline style="max-height:62dvh"></video>`
   :`<img src="${p.dataUrl}" style="width:100%;border-radius:16px;max-height:62dvh;object-fit:contain;background:#000">`;
