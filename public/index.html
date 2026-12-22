@@ -705,7 +705,7 @@ async function discover(){await refresh();
  <h3>⭐ Points leaderboard</h3><p class="small">Double-tap points = popularity score. They are not coins, diamonds, or money.</p>
  <div class="card">${lb.leaderboard.length?lb.leaderboard.map((u,i)=>`<div class="creatorrow tappable" onclick="openProfile(${u.id})"><b>${i+1}.</b>${avatarHtml(u)}
   <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}<div class="small">⭐ ${u.points||0} points · ${u.followers} followers</div></div>
-  <button class="ghost smallbtn" onclick="event.stopPropagation();openProfile(${u.id})">Profile</button></div>`).join(''):'<span class="small">No points yet. Double-tap a live or post to give ⭐ points.</span>'}</div>
+  <button class="ghost smallbtn" onclick="event.stopPropagation();openProfile(${u.id})">Profile</button>${blockBtnHtml(u,'discover')}</div>`).join(''):'<span class="small">No points yet. Double-tap a live or post to give ⭐ points.</span>'}</div>
  <h3>Creators</h3><div class="card" id="creatorlist">${creatorRows(S.creators.filter(u=>u.id!==me.id))}</div>`;
  if(searchQuery)doSearch('q','searchresults',true)}
 function followBtnHtml(u){
@@ -729,7 +729,7 @@ function creatorRows(list){return list.length?list.map(u=>`<div class="creatorro
   :`${u.country?`<div class="small">${esc(u.country)} · ⭐ ${u.points||0} pts</div>`:''}
     ${u.bio?`<div class="small">${esc(u.bio)}</div>`:''}`}</div>
  ${u.liveStreamId?`<button class="smallbtn" onclick="event.stopPropagation();openStream(${u.liveStreamId})">Watch</button>`:''}
- ${followBtnHtml(u)}</div>`).join('')
+ ${followBtnHtml(u)}${blockBtnHtml(u,'discover')}</div>`).join('')
  :'<span class="small">No accounts found. Try another name or @username, or invite friends to Glow Live.</span>'}
 function searchResultsHtml(d,q){
  if(!q)return recentSearchHtml()
@@ -816,9 +816,9 @@ async function openPost(id){document.body.classList.remove('feedmode');
  <span style="font-weight:800;color:#ffd54f" data-points-for="post-${p.id}">⭐ ${p.points||0} pts</span></div>
  <p class="small">Double-tap a photo/video = ❤️ + ⭐ 1 point (1 point per user). Points are not money.</p>
  ${p.userId===me.id||me.isAdmin?`<button class="ghost" onclick="deletePost(${p.id})">🗑️ Delete post</button>`
-  :`<button class="ghost" onclick="reportUser(${p.author.id})">🚩 Report</button><button class="ghost" onclick="blockUser(${p.author.id})">🚫 Block</button>`}
+  :`<button class="ghost" onclick="reportUser(${p.author.id})">🚩 Report</button>${blockBtnHtml(p.author,'post',p.id)}`}
  <h3>💬 Comments (${p.comments.length})</h3>
- <div class="chat">${p.comments.map(c=>`<div>${avatarHtml({displayName:c.username,username:c.username,avatarUrl:c.avatarUrl||''},'tiny')}<b>@${esc(c.username)}:</b> ${esc(c.text)}</div>`).join('')||'<span class="small">Be the first to comment.</span>'}</div>
+ <div class="chat">${p.comments.map(c=>`<div class="creatorrow">${avatarHtml({displayName:c.username,username:c.username,avatarUrl:c.avatarUrl||''},'tiny')}<div class="who"><b>@${esc(c.username)}:</b> ${esc(c.text)}</div>${c.userId&&c.userId!==me.id?blockBtnHtml({id:c.userId,username:c.username,isBlocked:(S.blockedIds||[]).includes(c.userId)},'post',p.id):''}</div>`).join('')||'<span class="small">Be the first to comment.</span>'}</div>
  <div class="row"><input id="postcomment" placeholder="Write a comment..."><button style="flex:0 0 auto" onclick="commentPost(${p.id})">Send</button></div></div>`;
  const card=document.getElementById('postcard');
  card.addEventListener('click',tapHandler('post',p.id));}
@@ -827,9 +827,23 @@ async function deletePost(id){if(!confirm('Delete this post?'))return;
  await api('POST','/api/post/delete',{postId:id});view('profile')}
 async function reportUser(id){const reason=prompt('Reason for report:');if(!reason)return;
  await api('POST','/api/report',{userId:id,reason});alert('Report sent to admin.')}
-async function blockUser(id,unblock){if(!unblock&&!confirm('Block this user?'))return;
- await api('POST','/api/block',{userId:id,block:!unblock});await refresh();
- alert(unblock?'User unblocked.':'User blocked.');view('discover')}
+function blockBtnHtml(u,ret,retId){if(!u||u.id===me.id)return '';
+ const blocked=u.isBlocked||(S.blockedIds||[]).includes(u.id);
+ return `<button class="ghost smallbtn" onclick="event.stopPropagation();blockUser(${u.id},${blocked},'${esc(u.username)}','${ret||''}',${retId||0})">${blocked?'✅ Unblock':'🚫 Block'}</button>`}
+async function blockUser(id,unblock,username,ret,retId){
+ const name=username?'@'+username:'this user';
+ if(!unblock&&!confirm('Block '+name+'?\n\nThey will not be able to message, gift, video call or follow you, and they will not see your profile, posts or live streams. You will not see their posts, live streams or comments.'))return;
+ if(unblock&&!confirm('Unblock '+name+'? They will be able to see your profile, posts and live streams again.'))return;
+ try{await api('POST','/api/block',{userId:id,block:!unblock})}catch(e){alert(e.message);return}
+ await refresh();alert(unblock?'✅ '+name+' unblocked.':'🚫 '+name+' blocked.');
+ if(ret==='profile')openProfile(id);
+ else if(ret==='settings')settings();
+ else if(ret==='chat')openChat(id,username);
+ else if(ret==='post')openPost(retId);
+ else if(ret==='followlist')followList(retId,window._followListType||'followers');
+ else if(ret==='live')view('home');
+ else if(ret==='inbox')inbox();
+ else view('discover')}
 // ---------- Profile ----------
 let profileTab='posts';
 async function profile(){openProfile(me.id)}
@@ -845,9 +859,10 @@ async function openProfile(id,username){document.body.classList.remove('feedmode
  app.innerHTML=`<div class="prohead">${avatarHtml(u,'big')}
  <h2 style="margin:10px 0 2px">${esc(u.displayName)} ${u.isAdmin?'👑':''} ${u.settings&&u.settings.privateAccount?'🔒':''}</h2>
  <div class="small">@${esc(u.username)} · ${esc(u.country||'')}</div>
- ${d.visible?`<p>${esc(u.bio||'')}</p>`:'<p class="small">🔒 Private account — posts and live streams are visible after your follow request is approved.</p>'}
- <div class="stats"><div><b>${u.following}</b><span>Following</span></div>
- <div><b>${u.followers}</b><span>Followers</span></div>
+ ${d.isBlocked?'<p class="small">🚫 You blocked this account. They cannot message, gift, video call or follow you, and cannot see your profile, posts or live streams.</p>'
+ :d.visible?`<p>${esc(u.bio||'')}</p>`:'<p class="small">🔒 Private account — posts and live streams are visible after your follow request is approved.</p>'}
+ <div class="stats"><div class="tappable" onclick="followList(${u.id},'following')"><b>${u.following}</b><span>Following</span></div>
+ <div class="tappable" onclick="followList(${u.id},'followers')"><b>${u.followers}</b><span>Followers</span></div>
  <div><b>${totalLikes}</b><span>Likes</span></div>
  <div><b>⭐ ${u.points||0}</b><span>Points</span></div></div>
  <p class="small">⭐ Points = double-tap popularity. They are not coins, diamonds, or money.</p>
@@ -856,13 +871,15 @@ async function openProfile(id,username){document.body.classList.remove('feedmode
   <button class="ghost" onclick="view('wallet')">👛 Wallet</button>
   <button class="ghost" onclick="view('golive')">🔴 Go Live</button>
   ${me.isAdmin?'<button class="gold" onclick="view(\'admin\')">🛡️ Admin Dashboard — Shakir 👑</button>':''}`
+ :d.isBlocked?`<button class="gold" onclick="blockUser(${u.id},true,'${esc(u.username)}','profile')">✅ Unblock</button>
+  <button class="ghost smallbtn" onclick="reportUser(${u.id})">🚩 Report</button>`
  :`<button onclick="followUser(${u.id});setTimeout(()=>openProfile(${u.id}),400)">${d.isFollowing?'Following':d.followRequested?'Requested':'Follow'}</button>
   <button class="ghost" onclick="openChat(${u.id},'${esc(u.username)}')">💬 Message</button>
   <button class="ghost" onclick="startCall(${u.id})">📹 Video call</button>
   <button class="ghost" onclick="shareLink('/?user=${esc(u.username)}','Glow Live profile')">↗️ Share</button>
   ${d.liveStreamId?`<button onclick="openStream(${d.liveStreamId})">🔴 Watch LIVE</button>`:''}
   <br><button class="ghost smallbtn" onclick="reportUser(${u.id})">🚩 Report</button>
-  <button class="ghost smallbtn" onclick="blockUser(${u.id},${d.isBlocked})">${d.isBlocked?'Unblock':'🚫 Block'}</button>
+  ${blockBtnHtml({...u,isBlocked:d.isBlocked},'profile')}
   <p class="small">🎁 Video call target: ${u.videoCallTarget} coins in gifts (you sent ${d.giftProgress}). No video call without reaching the gift target.</p>`}
  </div>
  <div class="protabs"><button class="${profileTab==='posts'?'active':''}" onclick="profileTab='posts';openProfile(${u.id})">▦</button>
@@ -873,7 +890,19 @@ async function openProfile(id,username){document.body.classList.remove('feedmode
    <span class="views">${p.type==='video'?'▶️':'📸'} ❤️ ${p.likeCount} ⭐ ${p.points||0}</span></div>`).join('')}</div>`
   :'<div class="card" style="text-align:center">No posts yet.<br><button class="gold" onclick="view(\'upload\')">⬆️ Upload your first picture/video</button></div>')
  :'<div class="card" style="text-align:center">🔒 Private account</div>'}`}
- // ---------- Settings and privacy ----------
+ async function followList(userId,type){document.body.classList.remove('feedmode');window._followListType=type;
+ let d;try{d=await api('GET','/api/follows?userId='+userId+'&type='+type)}
+ catch(e){app.innerHTML='<div class="card">'+esc(e.message)+'<br><button onclick="openProfile('+userId+')">Back to profile</button></div>';return}
+ app.innerHTML=`<div class="searchhead"><button class="ghost smallbtn" onclick="openProfile(${userId})">← Back</button>
+ <h2>${type==='following'?'Following':'Followers'} · @${esc(d.user.username)}</h2></div>
+ <div class="row"><button class="${type==='followers'?'':'ghost'}" onclick="followList(${userId},'followers')">Followers</button>
+ <button class="${type==='following'?'':'ghost'}" onclick="followList(${userId},'following')">Following</button></div>
+ <div class="card">${d.users.length?d.users.map(u=>`<div class="creatorrow tappable" onclick="openProfile(${u.id})">
+ ${avatarHtml(u)}<div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}
+ <div class="small">${u.followers} followers · ⭐ ${u.points||0} pts</div></div>
+ ${followBtnHtml(u)}${blockBtnHtml(u,'followlist',userId)}</div>`).join('')
+ :'<span class="small">No '+(type==='following'?'following':'followers')+' yet.</span>'}</div>`}
+// ---------- Settings and privacy ----------
 async function settings(){await refresh();pendingAvatar=undefined;const st=me.settings||{};
  const blocked=await api('GET','/api/blocked').catch(()=>({blocked:[]}));
  const reqs=await api('GET','/api/follow-requests').catch(()=>({requests:[]}));
@@ -914,11 +943,13 @@ async function settings(){await refresh();pendingAvatar=undefined;const st=me.se
  ${reqs.requests.map(u=>`<div class="creatorrow">${avatarHtml(u)}<div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}</div>
  <button class="smallbtn" onclick="respondFollow(${u.id},true)">Approve</button>
  <button class="ghost smallbtn" onclick="respondFollow(${u.id},false)">Reject</button></div>`).join('')}</div>`:''}
- <div class="card"><h3>🚫 Blocked users (${blocked.blocked.length})</h3>
+ <div class="card"><h3>🚫 Blocked accounts (${blocked.blocked.length})</h3>
+ <p class="small">Blocked accounts cannot message, gift, video call or follow you, and cannot see your profile, posts or live streams. Tap Unblock to allow them again.</p>
  ${blocked.blocked.length?blocked.blocked.map(u=>`<div class="creatorrow">${avatarHtml(u)}
  <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}</div>
- <button class="ghost smallbtn" onclick="blockUser(${u.id},true)">Unblock</button></div>`).join('')
-  :'<span class="small">No blocked users.</span>'}</div>
+ <button class="ghost smallbtn" onclick="openProfile(${u.id})">Profile</button>
+ <button class="gold smallbtn" onclick="blockUser(${u.id},true,'${esc(u.username)}','settings')">✅ Unblock</button></div>`).join('')
+  :'<span class="small">No blocked accounts.</span>'}</div>
  <div class="card"><h3>📷 Camera & filters</h3>${framingControlsHtml()}${qualityControlsHtml()}
  <p class="small">48 filters are in the strip at the bottom of the Go Live camera — beauty, fair and Snapchat-style Snap face effects. Tap Beauty during live to change filter or quality.</p></div>
  <div class="card"><h3>👛 Wallet & coins</h3>
@@ -982,7 +1013,7 @@ async function inbox(){await refresh();
  ${d.conversations.length?d.conversations.map(c=>`<div class="creatorrow" onclick="openChat(${c.user.id},'${esc(c.user.username)}')" style="cursor:pointer">
   ${avatarHtml(c.user)}<div class="who"><b>${esc(c.user.displayName)}</b> @${esc(c.user.username)}
   <div class="small">${esc(c.lastMessage||'')}</div></div>
-  ${c.unread?`<span class="badge">${c.unread}</span>`:''}</div>`).join('')
+  ${c.unread?`<span class="badge">${c.unread}</span>`:''}${blockBtnHtml(c.user,'inbox')}</div>`).join('')
  :'<div class="card">No chats yet. Message a creator from Discover.<br><span class="small">Rule: if the host does not reply, only 3 messages are allowed. If the host replies, chat opens.</span><br><button onclick="view(\'discover\')">🧭 Discover creators</button></div>'}`}
 async function openChat(id,username){document.body.classList.remove('feedmode');setNav('inbox');
  const render=async()=>{const d=await api('GET','/api/messages?with='+id);
@@ -990,14 +1021,15 @@ async function openChat(id,username){document.body.classList.remove('feedmode');
  app.innerHTML=`<div class="card"><div class="creatorrow"><div class="who"><h3 style="margin:0">@${esc(username)}</h3>
  <span class="small">🎁 Gifts: ${d.giftProgress}/${d.videoCallTarget} coins for video call</span></div>
  <button class="ghost smallbtn" onclick="openProfile(${id})">Profile</button></div>
- <p class="small">${d.chatOpen?'✅ Chat open — unlimited messages':'You can send '+d.remaining+' more message(s). Chat will open when they reply.'}</p>
+ <p class="small">${d.isBlocked?'🚫 You blocked this account. Unblock to message again.':d.blockedMe?'🚫 This account is not available.':d.chatOpen?'✅ Chat open — unlimited messages':'You can send '+d.remaining+' more message(s). Chat will open when they reply.'}</p>
  <div class="chat">${d.messages.map(m=>`<div style="text-align:${m.from===me.id?'right':'left'};margin:5px 0">
  <span style="display:inline-block;padding:8px 13px;border-radius:16px;background:${m.from===me.id?'linear-gradient(90deg,#ff2e63,#a100f2)':'#241638'}">${esc(m.text)}</span></div>`).join('')}</div>
- <div class="row"><input id="mtext" placeholder="Message..." ${!d.chatOpen&&d.remaining===0?'disabled':''}>
- <button style="flex:0 0 auto" onclick="sendMsg(${id},'${esc(username)}')" ${!d.chatOpen&&d.remaining===0?'disabled':''}>Send</button></div>
- <button class="ghost" onclick="startCall(${id})">📹 Video call (after gift target)</button>
+ <div class="row"><input id="mtext" placeholder="Message..." ${d.isBlocked||d.blockedMe||(!d.chatOpen&&d.remaining===0)?'disabled':''}>
+ <button style="flex:0 0 auto" onclick="sendMsg(${id},'${esc(username)}')" ${d.isBlocked||d.blockedMe||(!d.chatOpen&&d.remaining===0)?'disabled':''}>Send</button></div>
+ ${d.isBlocked?`<button class="gold" onclick="blockUser(${id},true,'${esc(username)}','chat')">✅ Unblock</button>`
+ :`<button class="ghost" onclick="startCall(${id})">📹 Video call (after gift target)</button>
  <button class="ghost" onclick="reportUser(${id})">🚩 Report</button>
- <button class="ghost" onclick="blockUser(${id})">🚫 Block</button></div>`;
+ <button class="ghost" onclick="blockUser(${id},false,'${esc(username)}','chat')">🚫 Block</button>`}</div>`;
  const ni=document.getElementById('mtext');if(ni&&draft)ni.value=draft;};
  await render();clearInterval(pollTimer);pollTimer=setInterval(render,5000)}
 async function sendMsg(id,u){try{await api('POST','/api/message',{toId:id,text:mtext.value});openChat(id,u)}catch(e){alert(e.message)}}
@@ -1768,7 +1800,7 @@ setInterval(()=>{if(me)checkIncomingPk()},8000);
 // The room DOM (especially the camera <video>) is built ONCE and then only
 // chat/counts/scores are updated. Rebuilding innerHTML every poll used to
 // destroy and restart the camera element = freeze/stutter during live.
-function liveCommentHtml(c){return `<div><span>${avatarHtml({displayName:c.username,username:c.username,avatarUrl:c.avatarUrl||''},'tiny')}<b>@${esc(c.username)}:</b> ${esc(c.text)}</span></div>`}
+function liveCommentHtml(c){return `<div><span>${avatarHtml({displayName:c.username,username:c.username,avatarUrl:c.avatarUrl||''},'tiny')}<b>@${esc(c.username)}:</b> ${esc(c.text)}${c.userId&&c.userId!==me.id?` <button class="ghost smallbtn" style="padding:2px 8px;font-size:11px" onclick="blockUser(${c.userId},${(S.blockedIds||[]).includes(c.userId)},'${esc(c.username)}','live')">🚫 Block</button>`:''}</span></div>`}
 function appendLiveComments(comments){
  const chat=document.getElementById('livechat');if(!chat)return;
  const nearBottom=chat.scrollHeight-chat.scrollTop-chat.clientHeight<90;
@@ -1860,7 +1892,7 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
   :`
   ${s.hostId!==me.id?`<button id="followbtn" onclick="followUser(${s.hostId});setTimeout(()=>openStream(${s.id}),400)" title="Follow host" aria-label="Follow host">➕<span class="slabel" id="followlabel">${following?'Following':'Follow'}</span></button>`:''}
   <button onclick="document.getElementById('giftstrip').scrollIntoView({behavior:'smooth',block:'nearest'})" title="Send a gift" aria-label="Send a gift">🎁<span class="slabel">Gift</span></button>
-  <button onclick="liveMenu(${s.hostId})" title="Report or block" aria-label="Report or block">•••<span class="slabel">More</span></button>`}
+  <button onclick="liveMenu(${s.hostId},'${esc(s.host.username)}')" title="Report or block host" aria-label="Report or block host">•••<span class="slabel">More</span></button>`}
  </div>
  <div class="side-rail right" aria-label="Live options, right side">
   ${host?'':`<button onclick="view('home')" title="Leave live" aria-label="Leave live">✕<span class="slabel">Leave</span></button>`}
@@ -1930,8 +1962,16 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
   app.innerHTML='<div class="card err">'+esc(e.message)+'<br><button onclick="view(\'home\')">Home</button></div>'}}
   finally{livePollBusy=false}};
  await render();clearInterval(pollTimer);pollTimer=setInterval(render,3000)}
-function liveMenu(hostId){const choice=prompt('1 = Report\n2 = Block\nEnter a number:');
- if(choice==='1')reportUser(hostId);else if(choice==='2')blockUser(hostId)}
+function liveMenu(hostId,username){const old=document.getElementById('giftsheet');if(old)old.remove();
+ const blocked=(S.blockedIds||[]).includes(hostId);
+ const sheet=document.createElement('div');sheet.id='giftsheet';sheet.className='giftsheet';
+ sheet.innerHTML=`<div class="giftpanel"><div class="row"><h3 style="margin:4px 0">@${esc(username||'host')}</h3>
+ <button class="ghost smallbtn" style="flex:0 0 auto" onclick="document.getElementById('giftsheet').remove()">✕</button></div>
+ <button class="ghost" style="width:100%" onclick="document.getElementById('giftsheet').remove();openProfile(${hostId})">👤 View profile</button>
+ <button class="ghost" style="width:100%" onclick="document.getElementById('giftsheet').remove();reportUser(${hostId})">🚩 Report</button>
+ <button class="${blocked?'gold':'ghost'}" style="width:100%" onclick="document.getElementById('giftsheet').remove();blockUser(${hostId},${blocked},'${esc(username||'')}','live')">${blocked?'✅ Unblock':'🚫 Block'} @${esc(username||'host')}</button>
+ <button class="ghost" style="width:100%" onclick="document.getElementById('giftsheet').remove()">Cancel</button></div>`;
+ document.body.appendChild(sheet)}
 function privacyShield(){const sh=document.getElementById('shield');if(!sh)return;
  document.onvisibilitychange=()=>{sh.style.display=document.hidden?'flex':'none'};
  window.onblur=()=>{sh.style.display='flex'};window.onfocus=()=>{sh.style.display='none'};
