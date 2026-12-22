@@ -1,7 +1,7 @@
 // Glow Live service worker — app-shell caching only.
 // NEVER caches API responses: live streams, chat, gifts, wallet and admin
 // always come from the network so nothing goes stale.
-const CACHE = 'glow-live-shell-v11';
+const CACHE = 'glow-live-shell-v13';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', event => {

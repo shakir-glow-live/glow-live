@@ -242,6 +242,11 @@ body.golivemode main{max-width:none;padding:0}
 .gostage{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 30%,#6a0dad,#241040 58%,#000)}
 .gostage video{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center 38%;border-radius:0;transform-origin:center}
 .gostage .wm{z-index:3}
+/* Zoomed-out wide view: blurred camera backdrop fills the whole screen
+   edge-to-edge behind the wide main picture — no empty side space. */
+.cambg{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center;border-radius:0;z-index:0;filter:blur(16px) brightness(.62) saturate(1.25);transform:scale(1.18)}
+body.smooth .cambg{filter:blur(9px) brightness(.62) saturate(1.2)}
+.gostage video#cam,.livestage video#cam,.pkstage .pkpane video#cam,.pkstage .pkpane video#pkremote,.stage video#remote{z-index:1}
 .go-ui{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;pointer-events:none}
 .go-ui button,.go-ui input,.go-ui .filterstrip,.go-ui .gopanel{pointer-events:auto}
 .goglass{background:rgba(18,8,38,.42);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);color:#fff}
@@ -298,11 +303,17 @@ body.smooth .goglass{backdrop-filter:none;-webkit-backdrop-filter:none;backgroun
 <script>
 let S=null, me=null, currentStream=null, currentIsHost=false, pollTimer=null, localStream=null, pc=null, currentCall=null;
 let feedTab='foryou', lastGiftCommentId=0, facing='user', micOn=true, camOn=true, beautyOpen=false;
-let camZoom=1, camZoomMin=1, camZoomMax=3, nativeZoom=false, liveUiHidden=false, pendingAvatar=undefined;
+let camZoom=0.6, camZoomMin=0.4, camZoomMax=3, nativeZoom=false, liveUiHidden=false, pendingAvatar=undefined;
 let pkGiftSide=null,currentPkId=null,pkPanelOpen=false,pkDismissedId=0,pkPromptedId=0;
 let currentCohostId=null,cohostPanelOpen=false,cohostPromptedId=0,authProvidersCache=null;
 let pkPc=null,pkPcId=0,pkRemoteStream=null,pkIceSeen=0,pkRtcBusy=false;
-let camBaseScale=1, liveRoomKey='', liveCommentIds=new Set(), livePollBusy=false, liveLastCommentId=0;
+let camBaseScale=0.51, camContainScale=1, camShift=0, liveRoomKey='', liveCommentIds=new Set(), livePollBusy=false, liveLastCommentId=0;
+// TikTok framing: camera fills the whole screen edge-to-edge (cover, no
+// empty side bars, no CSS scale-down/up). Wide view comes from the camera
+// itself: true portrait track + widest native zoom. Wide is the default.
+let camFraming=(()=>{try{const v=localStorage.getItem('glowFraming');
+ if(['wide','normal'].includes(v))return v}catch(e){}return 'wide'})();
+camZoom=camFraming==='wide'?0.6:1; // Wide default = strongly zoomed out 0.6x
 let goTitle='',goMode='public',goEntry=100,filterStrength=60;
 let smoothMode=(()=>{try{const v=localStorage.getItem('glowSmooth');if(v!==null)return v==='1';
  return (navigator.hardwareConcurrency||8)<=8||(navigator.deviceMemory||4)<=4}catch(e){return true}})();
@@ -337,6 +348,17 @@ function qualityControlsHtml(){return `<label class="small">📷 Camera quality<
 <button data-quality="hd" class="${camQuality==='hd'?'active':''}" onclick="setCamQuality('hd')">HD<small>720p · sharper</small></button>
 <button data-quality="fullhd" class="${camQuality==='fullhd'?'active':''}" onclick="setCamQuality('fullhd')">Full HD<small>1080p · sharpest</small></button></div>
 <p class="small">⚠️ HD and Full HD look sharper but use more battery and data, and may stutter on some phones. If your phone cannot do the chosen quality, the camera uses the best quality it can.</p>`}
+function framingControlsHtml(){return `<label class="small">🎥 Camera framing (full screen)</label>
+<div class="qualityrow" role="group" aria-label="Camera framing">
+<button data-framing="wide" class="${camFraming==='wide'?'active':''}" onclick="setCamFraming('wide')">Wide 0.6x<small>TikTok style · zoomed out, head + shoulders</small></button>
+<button data-framing="normal" class="${camFraming==='normal'?'active':''}" onclick="setCamFraming('normal')">Normal 1x<small>standard camera zoom</small></button></div>
+<p class="small">Camera always fills the full screen — no empty space on the sides. Wide is strongly zoomed out (0.6x, Zoom out goes to 0.4x) so head, shoulders and background show.</p>`}
+async function setCamFraming(f){if(!['wide','normal'].includes(f)||f===camFraming)return;
+ camFraming=f;try{localStorage.setItem('glowFraming',f)}catch(e){}
+ document.querySelectorAll('[data-framing]').forEach(b=>b.classList.toggle('active',b.dataset.framing===f));
+ // Re-acquire the camera so Wide/Normal zoom + portrait mode really apply.
+ if(localStream&&document.getElementById('cam'))await previewCam(true);
+ updateCamDiag()}
 applySmooth();
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -770,7 +792,7 @@ async function settings(){await refresh();pendingAvatar=undefined;const st=me.se
  <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}</div>
  <button class="ghost smallbtn" onclick="blockUser(${u.id},true)">Unblock</button></div>`).join('')
   :'<span class="small">No blocked users.</span>'}</div>
- <div class="card"><h3>📷 Camera & filters</h3>${qualityControlsHtml()}
+ <div class="card"><h3>📷 Camera & filters</h3>${framingControlsHtml()}${qualityControlsHtml()}
  <p class="small">30 beauty and fair filters are in the strip at the bottom of the Go Live camera. Tap Beauty during live to change filter or quality.</p></div>
  <div class="card"><h3>👛 Wallet & coins</h3>
  <p>🪙 ${me.coins} coins · 💎 ${me.diamonds} diamonds · ⭐ ${me.points||0} points</p>
@@ -871,66 +893,101 @@ async function recharge(c){await api('POST','/api/recharge',{coins:c});wallet()}
 async function convertAll(){try{await api('POST','/api/convert',{all:true});wallet()}catch(e){alert(e.message)}}
 async function withdraw(){try{await api('POST','/api/withdraw',{method:wmethod.value,account:waccount.value});alert('Withdrawal request sent to admin (test mode)');wallet()}catch(e){alert(e.message)}}
 // ---------- Camera framing, zoom, swipe-to-hide options ----------
-// Wide default framing: a landscape camera track shown full-screen portrait
-// with object-fit:cover is centre-cropped into an extreme close-up (the
-// "too zoomed" bug). Landscape tracks use contain (full wide frame visible);
-// portrait tracks use cover like TikTok.
-// TikTok framing: portrait track fills the screen (cover, small crop).
-// A landscape track with cover would crop ~75% of the width = extreme
-// close-up, and contain leaves huge bars. Balanced wide-cover instead:
-// cover + slight scale-down so more of the frame (face/shoulders) shows.
+// TikTok framing, strongly ZOOMED OUT: Wide default is 0.6x (zoom out to
+// 0.4x, in to 3x) — head, shoulders and background visible, face small
+// like TikTok at arm's length. The screen stays filled edge-to-edge with
+// NO empty side space: the wide main picture (contain, so the full wide
+// field of view shows) sits over a blurred copy of the same camera that
+// cover-fills the whole screen behind it. Wide view also comes from the
+// camera itself: true portrait track, resizeMode 'none' (full sensor FOV;
+// 'crop-and-scale' digitally crops = zoomed close-up), widest native zoom.
+// Effective picture height at 1x by track aspect; multiplied by zoom, so
+// landscape 16:9 at Wide 0.6x = 0.85*0.6 = 0.51 of screen height.
+function framingBaseHeight(va){return va>=1.6?0.85:(va>=1.2?0.92:(va>0.85?1:(va>0.65?1.02:1.05)))}
+function framingFor(va,ca,zoom){const effective=framingBaseHeight(va)*zoom;
+ const containH=va>=ca?ca/va:1; // contain picture height fraction at scale 1
+ return {effective,scale:effective/containH,shift:-(1-Math.min(effective,1))*14}}
+function ensureCamBackdrop(v){const parent=v&&v.parentElement;if(!parent)return null;
+ if(!/(gostage|livestage|pkpane|stage)/.test(parent.className||''))return null;
+ let bg=parent.querySelector(':scope > .cambg');
+ if(!bg){bg=document.createElement('video');bg.className='cambg';
+  bg.autoplay=true;bg.muted=true;bg.playsInline=true;bg.setAttribute('aria-hidden','true');
+  parent.insertBefore(bg,v)}
+ if(v.srcObject&&bg.srcObject!==v.srcObject)bg.srcObject=v.srcObject;
+ if(bg.paused&&bg.play)bg.play().catch(()=>{});
+ return bg}
 function fitCameraVideo(v){if(!v)return;const apply=()=>{if(!v.videoWidth||!v.videoHeight)return;
- const key=v.videoWidth+'x'+v.videoHeight;
- if(v.dataset.fitKey===key)return;v.dataset.fitKey=key;
- const va=v.videoWidth/v.videoHeight;
- v.style.objectFit='cover';v.style.objectPosition='center 38%';
- // Portrait track (TikTok-style): fill screen, scale 1, no zoom crop.
- // Landscape track: cover alone crops the sides into an extreme close-up,
- // so scale down part-way: wider face/shoulders with small stage bars
- // instead of a zoomed face. 4:3 tracks need only a small scale-down.
- camBaseScale=va>=1.6?0.8:(va>=1.2?0.88:(va>0.85?0.96:1));
+ const parent=v.parentElement;
+ const ca=parent&&parent.clientWidth&&parent.clientHeight?parent.clientWidth/parent.clientHeight:9/19.5;
+ const f=framingFor(v.videoWidth/v.videoHeight,ca,camZoom);
+ camBaseScale=f.effective;camContainScale=f.scale;camShift=f.shift;
+ v.style.objectFit='contain';v.style.objectPosition='center';
+ ensureCamBackdrop(v);
  applyZoom();updateCamDiag()};
+ if(!v.dataset.fitBound){v.dataset.fitBound='1';v.addEventListener('loadedmetadata',apply);
+  v.addEventListener('resize',apply)}apply()}
+// Remote host (PK/co-host/call): same strongly zoomed-out wide view over
+// a blurred full-screen backdrop, fixed at the 0.6x wide base.
+function fitRemoteVideo(v){if(!v)return;const apply=()=>{if(!v.videoWidth||!v.videoHeight)return;
+ const parent=v.parentElement;
+ const ca=parent&&parent.clientWidth&&parent.clientHeight?parent.clientWidth/parent.clientHeight:9/19.5;
+ const f=framingFor(v.videoWidth/v.videoHeight,ca,0.6);
+ v.style.objectFit='contain';v.style.objectPosition='center';
+ v.style.transform='translateY('+f.shift.toFixed(1)+'%) scale('+f.scale.toFixed(3)+')';
+ ensureCamBackdrop(v)};
  if(!v.dataset.fitBound){v.dataset.fitBound='1';v.addEventListener('loadedmetadata',apply);
   v.addEventListener('resize',apply)}apply()}
 function camDiagText(){const tr=camTrack();const v=document.getElementById('cam');
  if(!tr)return 'Camera: not started yet. Tap Allow when your phone asks.';
  const st=tr.getSettings?tr.getSettings():{};
  const q=v&&v.getVideoPlaybackQuality?v.getVideoPlaybackQuality():null;
- return 
-  'Track: '+(st.width||'?')+' x '+(st.height||'?')+' · '+(st.frameRate?Math.round(st.frameRate)+' fps':'fps ?')+
+ const portrait=st.width&&st.height&&st.height>st.width;
+ return
+  'Track: '+(st.width||'?')+' x '+(st.height||'?')+(portrait?' (portrait)':' (landscape)')+' · '+(st.frameRate?Math.round(st.frameRate)+' fps':'fps ?')+
   ' · facing: '+(st.facingMode||facing)+(st.resizeMode?' · resize: '+st.resizeMode:'')+'<br>'+
   'Video: '+((v&&v.videoWidth)||'?')+' x '+((v&&v.videoHeight)||'?')+
-  ' · zoom: '+camZoom.toFixed(1)+'x · frame scale: '+camBaseScale.toFixed(2)+'<br>'+
+  ' · zoom: '+camZoom.toFixed(2)+'x'+(nativeZoom?' (native, min '+camZoomMin+'x)':'')+
+  ' · framing: '+(camFraming==='wide'?'Wide':'Normal')+' full screen · frame scale: '+camBaseScale.toFixed(2)+'<br>'+
   'Quality: '+CAM_QUALITY[camQuality].label+' (asked '+CAM_QUALITY[camQuality].w+' x '+CAM_QUALITY[camQuality].h+
   ', actual '+(st.width||'?')+' x '+(st.height||'?')+')<br>'+
   'Filter: '+FILTERNAMES[filterIdx]+' · Smooth mode: '+(smoothMode?'ON (no blur, light effects)':'OFF')+
   (q?'<br>Frames: '+q.totalVideoFrames+' shown, '+q.droppedVideoFrames+' dropped':'')}
 function updateCamDiag(){document.querySelectorAll('.camdiag').forEach(e=>e.innerHTML=camDiagText())}
 function camTrack(){return localStream?localStream.getVideoTracks()[0]:null}
-async function setupZoom(){nativeZoom=false;camZoomMin=1;camZoomMax=3;camZoom=1;
+async function setupZoom(){nativeZoom=false;camZoomMin=0.4;camZoomMax=3;
+ camZoom=camFraming==='wide'?0.6:1; // Wide default: strongly zoomed out
  const tr=camTrack();if(!tr)return;
  try{const caps=tr.getCapabilities?tr.getCapabilities():null;
   if(caps&&caps.zoom&&caps.zoom.max>caps.zoom.min){nativeZoom=true;
-   camZoomMin=caps.zoom.min;camZoomMax=Math.min(caps.zoom.max,Math.max(3,caps.zoom.min));
-   const cur=(tr.getSettings&&tr.getSettings().zoom)||camZoomMin;
-   camZoom=Math.min(camZoomMax,Math.max(camZoomMin,cur));
-   await tr.applyConstraints({advanced:[{zoom:camZoom}]}).catch(()=>{nativeZoom=false;camZoomMin=1;camZoomMax=3;camZoom=1});
-  }}catch(e){nativeZoom=false;camZoomMin=1;camZoomMax=3;camZoom=1}
+   // Native zoom range, but the wide digital base stays available below
+   // it: zoom label 0.4x-3x, native part clamped to the camera's range.
+   camZoomMin=0.4;camZoomMax=Math.max(3,Math.min(caps.zoom.max,10));
+   await tr.applyConstraints({advanced:[{zoom:Math.max(caps.zoom.min,Math.min(caps.zoom.max,camZoom))}]})
+    .catch(()=>{nativeZoom=false});
+  }}catch(e){nativeZoom=false}
  applyZoom()}
 let nativeZoomTimer=null;
 function applyZoom(){camZoom=Math.min(camZoomMax,Math.max(camZoomMin,camZoom));
- document.querySelectorAll('.zoomlabel').forEach(e=>e.textContent=camZoom.toFixed(1)+'x');
+ document.querySelectorAll('.zoomlabel').forEach(e=>e.textContent=camZoom.toFixed(2).replace(/0$/,'')+'x');
  document.querySelectorAll('.zoomslider').forEach(e=>{e.min=camZoomMin;e.max=camZoomMax;e.value=camZoom});
  const v=document.getElementById('cam');
- if(v){const mirror=facing==='user'?-1:1;
-  const sc=camBaseScale*(nativeZoom?1:camZoom);
-  v.style.transform='translateZ(0) scaleX('+mirror+') scale('+sc+')'}
+ if(v&&v.videoWidth&&v.videoHeight){
+  // Recompute wide framing for the current zoom (0.4x very wide .. 3x in).
+  const parent=v.parentElement;
+  const ca=parent&&parent.clientWidth&&parent.clientHeight?parent.clientWidth/parent.clientHeight:9/19.5;
+  const f=framingFor(v.videoWidth/v.videoHeight,ca,camZoom);
+  camBaseScale=f.effective;camContainScale=f.scale;camShift=f.shift;
+  const mirror=facing==='user'?-1:1;
+  v.style.transform='translateY('+camShift.toFixed(1)+'%) translateZ(0) scaleX('+mirror+') scale('+camContainScale.toFixed(3)+')';
+  ensureCamBackdrop(v)}
  if(nativeZoom){ // throttle: applyConstraints on every pinch move can freeze the track
   clearTimeout(nativeZoomTimer);
-  nativeZoomTimer=setTimeout(()=>{const tr=camTrack();
-   if(tr)tr.applyConstraints({advanced:[{zoom:camZoom}]}).catch(()=>{nativeZoom=false;applyZoom()})},180)}}
-function setZoom(z){camZoom=parseFloat(z)||1;applyZoom()}
-function zoomStep(d){setZoom(camZoom+d)}
+  nativeZoomTimer=setTimeout(()=>{const tr=camTrack();if(!tr)return;
+   const caps=tr.getCapabilities?tr.getCapabilities():null;
+   const nz=caps&&caps.zoom?Math.max(caps.zoom.min,Math.min(caps.zoom.max,camZoom)):camZoom;
+   tr.applyConstraints({advanced:[{zoom:nz}]}).catch(()=>{nativeZoom=false})},180)}}
+function setZoom(z){camZoom=parseFloat(z)||0.6;applyZoom();updateCamDiag()}
+function zoomStep(d){setZoom(Math.round((camZoom+d)*100)/100)}
 function attachPinch(el){if(!el||el.dataset.pinch)return;el.dataset.pinch='1';
  let startDist=0,startZoom=1;
  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -1002,7 +1059,7 @@ function filterStripHtml(){let lastCat='';
  lastCat=FILTERCATS[i];
  return cat+`<button class="${i===filterIdx?'active':''}" data-filter="${i}" onclick="setFilter(${i})" aria-label="Filter ${f}">
  <span class="fdot" style="background:${FILTERDOTS[i]}">${FILTERICONS[i]}</span><span class="fname">${f}</span></button>`}).join('')}</div>`}
-function beautySettingsControls(){return `${qualityControlsHtml()}<label class="small">✨ Beauty/filter strength</label>
+function beautySettingsControls(){return `${framingControlsHtml()}${qualityControlsHtml()}<label class="small">✨ Beauty/filter strength</label>
 <input id="fstrength" type="range" min="0" max="100" value="${filterStrength}" oninput="filterStrength=+this.value;applyFilter()">
 <label class="small" style="display:block;margin-top:4px"><input type="checkbox" class="smoothcheck" style="width:auto" ${smoothMode?'checked':''} onchange="setSmooth(this.checked)"> ⚡ Smooth mode (recommended — no blur, light effects, stops live stutter)</label>
 <p class="small">30 filters: swipe the strip below the camera and tap to preview live. Fair, Extra Fair and White Glow make skin look fairer. Natural is smoothest.</p>
@@ -1043,9 +1100,9 @@ function golive(){document.body.classList.remove('feedmode','livemode');
    <button onclick="toggleGoPanel('gobeautypanel')" title="Beauty and filters" aria-label="Beauty and filters">✨<span class="slabel">Beauty</span></button>
   </div>
   <div class="side-rail right" aria-label="Zoom options, right side">
-   <button onclick="zoomStep(0.5)" title="Zoom in" aria-label="Zoom in">＋<span class="slabel">Zoom in</span></button>
+   <button onclick="zoomStep(0.25)" title="Zoom in" aria-label="Zoom in">＋<span class="slabel">Zoom in</span></button>
    <span class="zoomlabel" title="Camera zoom">${camZoom.toFixed(1)}x</span>
-   <button onclick="zoomStep(-0.5)" title="Zoom out" aria-label="Zoom out">－<span class="slabel">Zoom out</span></button>
+   <button onclick="zoomStep(-0.25)" title="Zoom out" aria-label="Zoom out">－<span class="slabel">Zoom out</span></button>
   </div>
   <div class="gopanel goglass" id="gobeautypanel"><h3>✨ Beauty</h3>${beautySettingsControls()}</div>
   <div class="gopanel goglass" id="goinfopanel"><h3>🔴 Live info</h3>
@@ -1075,21 +1132,38 @@ function applyFilter(){const v=document.getElementById('cam');if(!v)return;
   ') saturate('+mix(preset[2],1)+') hue-rotate('+mix(preset[3],0)+'deg) sepia('+mix(preset[4],0)+
   ') grayscale('+mix(preset[5]||0,0)+')'}
 async function startCameraStream(){
- // TikTok-style portrait framing + smooth first. Many Android phones return
- // a landscape sensor track if asked loosely, and cover-cropping that into
- // a portrait screen looks extremely zoomed. So try portrait constraint
- // sets in order and keep the first true portrait track; if none, keep the
- // widest (smallest aspect) track. Quality selector: Smooth caps at
- // 540x960 so the GPU is not filtering a big picture every frame; HD asks
- // 720x1280 and Full HD asks 1080x1920 portrait. If the phone cannot do
- // it, the attempts below fall back to the best track it can give.
+ // TikTok camera: true PORTRAIT track, full sensor field of view, widest
+ // zoom — then cover-fit fills the whole screen with head+shoulders and
+ // no empty sides. Key points:
+ //  - resizeMode 'none': 'crop-and-scale' digitally crops the sensor to
+ //    the asked aspect = zoomed close-up. Never ask for it.
+ //  - Portrait sizes only (height > width), several resolutions: lower /
+ //    wider sensor modes often give a wider field of view, and some phones
+ //    refuse exact HD portrait but accept 480x854 or 360x640 portrait.
+ //  - Quality selector still sets the first (preferred) size: Smooth
+ //    540x960, HD 720x1280, Full HD 1080x1920. If the phone cannot do it
+ //    in portrait, we step down portrait sizes before ever accepting a
+ //    landscape track (landscape + cover = centre-crop close-up).
  const W=CAM_QUALITY[camQuality].w,H=CAM_QUALITY[camQuality].h;
+ const base={facingMode:{ideal:facing},frameRate:{ideal:30,max:30},resizeMode:{ideal:'none'}};
+ const portrait=(w,h,exact)=>({...base,
+  width:exact?{exact:w}:{ideal:w},height:exact?{exact:h}:{ideal:h},
+  aspectRatio:exact?{exact:w/h}:{ideal:w/h}});
  const attempts=[
-  {facingMode:{ideal:facing},width:{ideal:W},height:{ideal:H},aspectRatio:{ideal:9/16},frameRate:{ideal:30,max:30},resizeMode:'crop-and-scale'},
-  {facingMode:{ideal:facing},width:{exact:W},height:{exact:H},frameRate:{ideal:30,max:30}},
-  {facingMode:{ideal:facing},aspectRatio:{exact:9/16},width:{ideal:W},frameRate:{ideal:30,max:30}},
-  {facingMode:{ideal:facing},width:{ideal:Math.round(W*0.75)},height:{ideal:H},aspectRatio:{ideal:3/4},frameRate:{ideal:30,max:30}},
-  ...(camQuality==='fullhd'?[{facingMode:{ideal:facing},width:{ideal:720},height:{ideal:1280},aspectRatio:{ideal:9/16},frameRate:{ideal:30,max:30},resizeMode:'crop-and-scale'}]:[]),
+  portrait(W,H),                       // preferred quality, portrait 9:16
+  portrait(W,H,true),                  // exact preferred portrait
+  {...base,width:{ideal:W},height:{ideal:H},aspectRatio:{ideal:9/16},resizeMode:{exact:'none'}},
+  portrait(720,1280),                  // HD portrait
+  portrait(540,960,true),              // exact Smooth portrait
+  portrait(480,854),                   // lower portrait — wider FOV on many phones
+  portrait(480,854,true),
+  portrait(360,640),                   // low portrait, widest sensor mode
+  portrait(360,640,true),
+  portrait(720,960),                   // 3:4 portrait (less cover crop)
+  portrait(960,1280),                  // 3:4 portrait, sharper
+  portrait(1080,1440),
+  {...base,aspectRatio:{ideal:9/16}},  // any 9:16 the phone likes
+  {...base,aspectRatio:{ideal:3/4}},   // any 3:4 portrait
  ];
  let best=null,bestAspect=99,lastErr=null;
  for(const video of attempts){
@@ -1098,16 +1172,23 @@ async function startCameraStream(){
   const tr=stream.getVideoTracks()[0];
   const st=tr&&tr.getSettings?tr.getSettings():{};
   const aspect=st.width&&st.height?st.width/st.height:99;
-  if(aspect<1){ // true portrait track: use it now, stop any earlier fallback
+  if(aspect<1){ // true portrait track: TikTok framing, use it now
    if(best)best.getTracks().forEach(t=>t.stop());
    return stream}
   if(aspect<bestAspect){if(best)best.getTracks().forEach(t=>t.stop());best=stream;bestAspect=aspect}
   else stream.getTracks().forEach(t=>t.stop());
-  // A 4:3-ish landscape track crops far less than 16:9; accept it rather
-  // than restarting the camera again and again before live.
-  if(bestAspect<=1.4)break;
+  // Never accept landscape early: keep trying every portrait size first.
  }
- if(best)return best;
+ if(best){
+  // Last try on the landscape track itself: ask it to switch to portrait
+  // + widest zoom in place (some Android cameras honour this).
+  const tr=best.getVideoTracks()[0];
+  try{await tr.applyConstraints({width:{ideal:540},height:{ideal:960},
+   aspectRatio:{ideal:9/16},resizeMode:{ideal:'none'}});
+   const st=tr.getSettings?tr.getSettings():{};
+   if(st.width&&st.height&&st.height>st.width)return best;
+  }catch(e){}
+  return best} // landscape fallback: cover fills screen, widest native zoom
  // Last resort: any camera at all.
  try{return await navigator.mediaDevices.getUserMedia(
   {video:{facingMode:{ideal:facing},frameRate:{ideal:30,max:30}},audio:true})}
@@ -1223,7 +1304,7 @@ async function pkRtcEnsure(pk){
  const signalPath=pk.kind==='cohost'?'/api/cohost/signal':'/api/pk/signal';
  const signalId=pk.kind==='cohost'?{cohostId:pk.id}:{pkId:pk.id};
  const remote=document.getElementById('pkremote');
- if(remote&&pkRemoteStream&&remote.srcObject!==pkRemoteStream){remote.srcObject=pkRemoteStream;remote.play&&remote.play().catch(()=>{})}
+ if(remote&&pkRemoteStream&&remote.srcObject!==pkRemoteStream){remote.srcObject=pkRemoteStream;fitRemoteVideo(remote);remote.play&&remote.play().catch(()=>{})}
  if(pkRtcBusy)return;pkRtcBusy=true;
  try{
   const rtcKey=(pk.kind||'pk')+':'+pk.id;
@@ -1232,7 +1313,7 @@ async function pkRtcEnsure(pk){
    pkPc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
    if(localStream)localStream.getTracks().forEach(tr=>pkPc.addTrack(tr,localStream));
    pkPc.ontrack=e=>{pkRemoteStream=e.streams[0];
-    const r=document.getElementById('pkremote');if(r){r.srcObject=pkRemoteStream;r.play&&r.play().catch(()=>{})}};
+    const r=document.getElementById('pkremote');if(r){r.srcObject=pkRemoteStream;fitRemoteVideo(r);r.play&&r.play().catch(()=>{})}};
    pkPc.onicecandidate=e=>{if(e.candidate)api('POST',signalPath,{...signalId,type:'ice',data:e.candidate}).catch(()=>{})};
    if(pk.hostA===me.id){const offer=await pkPc.createOffer();await pkPc.setLocalDescription(offer);
     await api('POST',signalPath,{...signalId,type:'offer',data:offer})}
@@ -1411,9 +1492,9 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
   <button onclick="toggleMic(this)" title="${micOn?'Mute microphone':'Unmute microphone'}" aria-label="Microphone">${micOn?'🎙️':'🔇'}<span class="slabel">${micOn?'Mic on':'Mic off'}</span></button>
   <button onclick="toggleCam(this)" title="${camOn?'Turn camera off':'Turn camera on'}" aria-label="Camera">${camOn?'📷':'🚫'}<span class="slabel">${camOn?'Camera':'Cam off'}</span></button>
   <button onclick="beautyOpen=!beautyOpen;openStream(${s.id},true)" title="Beauty and filters" aria-label="Beauty and filters">✨<span class="slabel">Beauty</span></button>
-  <button onclick="zoomStep(0.5)" title="Zoom in" aria-label="Zoom in">＋<span class="slabel">Zoom in</span></button>
+  <button onclick="zoomStep(0.25)" title="Zoom in" aria-label="Zoom in">＋<span class="slabel">Zoom in</span></button>
   <span class="zoomlabel" title="Camera zoom">${camZoom.toFixed(1)}x</span>
-  <button onclick="zoomStep(-0.5)" title="Zoom out" aria-label="Zoom out">－<span class="slabel">Zoom out</span></button>`
+  <button onclick="zoomStep(-0.25)" title="Zoom out" aria-label="Zoom out">－<span class="slabel">Zoom out</span></button>`
   :`
   ${s.hostId!==me.id?`<button id="followbtn" onclick="followUser(${s.hostId});setTimeout(()=>openStream(${s.id}),400)" title="Follow host" aria-label="Follow host">➕<span class="slabel" id="followlabel">${following?'Following':'Follow'}</span></button>`:''}
   <button onclick="document.getElementById('giftstrip').scrollIntoView({behavior:'smooth',block:'nearest'})" title="Send a gift" aria-label="Send a gift">🎁<span class="slabel">Gift</span></button>
@@ -1508,7 +1589,7 @@ async function endLive(){await api('POST','/api/stream/end',{});pkRtcCleanup();l
 async function setupPC(){pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
  if(!localStream)localStream=await startCameraStream();
  localStream.getTracks().forEach(tr=>pc.addTrack(tr,localStream));
- pc.ontrack=e=>{const v=document.getElementById('remote');if(v)v.srcObject=e.streams[0]};
+ pc.ontrack=e=>{const v=document.getElementById('remote');if(v){v.srcObject=e.streams[0];fitRemoteVideo(v)}};
  pc.onicecandidate=e=>{if(e.candidate&&currentCall)api('POST','/api/call/ice',{callId:currentCall,candidate:e.candidate})};
  return pc}
 function callUI(title){document.body.classList.remove('feedmode');app.innerHTML=`<div class="card"><h3>${title}</h3>
@@ -1518,7 +1599,7 @@ function callUI(title){document.body.classList.remove('feedmode');app.innerHTML=
  <button class="ghost" onclick="toggleMic(this)">🎙️ Mic</button>
  <button class="ghost" onclick="toggleCam(this)">📷 Cam</button>
  <button onclick="endCall()">End call</button></div>`;privacyShield();
- if(localStream){const v=document.getElementById('cam');v.srcObject=localStream;if(facing==='user')v.style.transform='scaleX(-1)'}}
+ if(localStream){const v=document.getElementById('cam');v.srcObject=localStream;fitCameraVideo(v);applyFilter();applyZoom()}}
 async function startCall(toId){try{await setupPC();const offer=await pc.createOffer();await pc.setLocalDescription(offer);
  const d=await api('POST','/api/call/start',{toId,offer});currentCall=d.callId;callUI('📹 Calling...');
  pollTimer=setInterval(async()=>{const c=await api('GET','/api/call?id='+currentCall);
