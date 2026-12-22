@@ -43,7 +43,7 @@ const WITHDRAW_METHODS = ['EasyPaisa', 'JazzCash', 'Bank Transfer', 'PayPal', 'W
 let db = null;
 let pgPool = null;
 function emptyState() {
-  return { users: [], streams: [], comments: [], messages: [], transactions: [], withdrawals: [], reports: [], follows: [], followRequests: [], blocks: [], calls: [], posts: [], pks: [], pkQueue: [], giftTotals: {}, ownerRevenueSar: 0, seq: 1 };
+  return { users: [], streams: [], comments: [], messages: [], transactions: [], withdrawals: [], reports: [], follows: [], followRequests: [], blocks: [], calls: [], posts: [], pks: [], pkQueue: [], cohosts: [], giftTotals: {}, ownerRevenueSar: 0, seq: 1 };
 }
 async function loadState() {
   if (process.env.DATABASE_URL) {
@@ -84,6 +84,9 @@ function ensureUser(u) {
   if (u.points === undefined) u.points = 0; // double-tap points: NOT coins/diamonds/money
   if (u.avatarUrl === undefined) u.avatarUrl = ''; // profile photo data URL ('' = initial avatar)
   if (u.bio === undefined) u.bio = '';
+  if (!u.providerIds) u.providerIds = {}; // { google: sub, facebook: id } — never public
+  if (u.profileComplete === undefined)
+    u.profileComplete = !!(u.isAdmin || (u.gender && u.dob && u.phone));
   return u;
 }
 function makeUser(u) {
@@ -96,7 +99,7 @@ function makeUser(u) {
 function publicUser(u) {
   if (!u) return null;
   ensureUser(u);
-  const { pwHash, salt, sessions, email, phone, dob, coins, diamonds, balanceSar, ...rest } = u;
+  const { pwHash, salt, sessions, email, phone, dob, coins, diamonds, balanceSar, providerIds, ...rest } = u;
   return { ...rest, settings: { privateAccount: !!u.settings.privateAccount } };
 }
 // Own view (and admin view): includes own contact details + full settings, never password data/sessions.
@@ -146,7 +149,7 @@ function finishPk(pk, reason) {
   return pk;
 }
 function expirePks() {
-  db.pks = db.pks || []; db.pkQueue = db.pkQueue || [];
+  db.pks = db.pks || []; db.pkQueue = db.pkQueue || []; db.cohosts = db.cohosts || [];
   let changed = false;
   for (const pk of db.pks) {
     if (pk.status === 'invited' && now() > pk.inviteExpiresAt) { pk.status = 'expired'; changed = true; }
@@ -202,12 +205,65 @@ function startPk(hostA, hostB) {
 }
 
 
+
+// ---------- Co-host (shared live screen WITHOUT PK) ----------
+// Two live hosts share one split screen, shared chat, gifts to either host
+// (normal 60/40). No timer, no score, no winner. Unlimited times/duration:
+// leave/end anytime, invite again anytime. Either host can turn an active
+// co-host into a 5-minute PK battle if both are still live (the other host
+// already accepted sharing the screen; PK invite rules then apply normally
+// via the battle itself). One duo at a time: a host cannot be in a PK and a
+// co-host (or two of either) at once.
+function cohostBusy(userId) {
+  return (db.cohosts || []).find(x => (x.status === 'invited' || x.status === 'active') &&
+    (x.hostA === userId || x.hostB === userId)) || null;
+}
+function duoBusy(userId) { return pkBusy(userId) || cohostBusy(userId); }
+function expireCohosts() {
+  db.cohosts = db.cohosts || [];
+  let changed = false;
+  for (const c of db.cohosts) {
+    if (c.status === 'invited' && now() > c.inviteExpiresAt) { c.status = 'expired'; changed = true; }
+    if (c.status === 'active' && (!liveStreamOf(c.hostA) || !liveStreamOf(c.hostB))) {
+      c.status = 'ended'; c.endedAt = now(); c.endReason = 'host-ended-live'; changed = true;
+    }
+  }
+  if (changed) save();
+}
+function cohostView(c, me) {
+  if (!c) return null;
+  const participant = me && (c.hostA === me.id || c.hostB === me.id);
+  const view = { id: c.id, kind: 'cohost', status: c.status, hostA: c.hostA, hostB: c.hostB,
+    streamA: c.streamA, streamB: c.streamB, createdAt: c.createdAt,
+    startedAt: c.startedAt || null, endedAt: c.endedAt || null, endReason: c.endReason || null,
+    inviteExpiresAt: c.inviteExpiresAt || null,
+    hostAUser: publicUser(db.users.find(u => u.id === c.hostA)),
+    hostBUser: publicUser(db.users.find(u => u.id === c.hostB)) };
+  if (participant) view.signal = { offer: c.offer || null, answer: c.answer || null,
+    ice: (c.ice || []).filter(i => i.from !== me.id) };
+  return view;
+}
+function cohostForStream(stream, me) {
+  expireCohosts();
+  const c = (db.cohosts || []).filter(x => x.hostA === stream.hostId || x.hostB === stream.hostId)
+    .sort((a, b) => b.id - a.id)
+    .find(x => x.status === 'active' || x.status === 'invited');
+  return c ? cohostView(c, me) : null;
+}
+function myCohost(me) {
+  expireCohosts();
+  const c = (db.cohosts || []).filter(x => x.hostA === me.id || x.hostB === me.id)
+    .sort((a, b) => b.id - a.id)
+    .find(x => x.status === 'active' || x.status === 'invited');
+  return c ? cohostView(c, me) : null;
+}
+
 function seedAdmin() {
   let admin = db.users.find(u => u.username === ADMIN_USERNAME);
   if (!admin) {
     admin = makeUser({ displayName: 'Shakir', username: ADMIN_USERNAME, email: '', phone: '', gender: 'male',
       dob: '', country: 'Saudi Arabia', bio: 'Owner of Glow Live', password: ADMIN_PASSWORD || crypto.randomBytes(24).toString('hex') });
-    admin.isAdmin = true; db.users.push(admin); save();
+    admin.isAdmin = true; admin.profileComplete = true; db.users.push(admin); save();
     console.log('Admin account created:', ADMIN_USERNAME, ADMIN_PASSWORD ? '(password from ADMIN_PASSWORD env)' : '(ADMIN_PASSWORD env not set — set it and restart to set admin password)');
   } else if (ADMIN_PASSWORD && hashPw(ADMIN_PASSWORD, admin.salt) !== admin.pwHash) {
     admin.pwHash = hashPw(ADMIN_PASSWORD, admin.salt); save();
@@ -246,7 +302,7 @@ const routes = {
     const live = db.streams.filter(s => s.live).filter(s => {
       const h = db.users.find(u => u.id === s.hostId);
       return h && !h.banned && canSeePrivate(me, h) && !isBlockedEither(me.id, h.id);
-    }).map(s => ({ ...s, host: publicUser(db.users.find(u => u.id === s.hostId)), pk: pkForStream(s, me) }));
+    }).map(s => ({ ...s, host: publicUser(db.users.find(u => u.id === s.hostId)), pk: pkForStream(s, me), cohost: cohostForStream(s, me) }));
     const creators = db.users.filter(u => !u.banned).map(u => ({ ...publicUser(u),
       isFollowing: isFollowing(me.id, u.id), isBlocked: db.blocks.some(x => x.from === me.id && x.to === u.id),
       liveStreamId: (db.streams.find(s => s.live && s.hostId === u.id) || {}).id || null }));
@@ -256,7 +312,7 @@ const routes = {
       blockedIds: db.blocks.filter(x => x.from === me.id).map(x => x.to),
       unreadMessages: db.messages.filter(m => m.to === me.id && !m.read).length,
       followRequests: (db.followRequests || []).filter(r => r.to === me.id).length,
-      pk: myPk(me), pkWaiting: (db.pkQueue || []).some(q => q.userId === me.id) });
+      pk: myPk(me), pkWaiting: (db.pkQueue || []).some(q => q.userId === me.id), cohost: myCohost(me), authProviders: authProviders() });
   },
   'GET /api/search': (req, res, me, url) => {
     const q = String(url.searchParams.get('q') || '').trim().toLowerCase();
@@ -266,7 +322,7 @@ const routes = {
         liveStreamId: (db.streams.find(s => s.live && s.hostId === u.id) || {}).id || null }));
     const live = db.streams.filter(s => s.live && (!q || s.title.toLowerCase().includes(q)))
       .filter(s => { const h = db.users.find(u => u.id === s.hostId); return h && canSeePrivate(me, h); })
-      .map(s => ({ ...s, host: publicUser(db.users.find(u => u.id === s.hostId)) }));
+      .map(s => ({ ...s, host: publicUser(db.users.find(u => u.id === s.hostId)), pk: pkForStream(s, me), cohost: cohostForStream(s, me) }));
     send(res, 200, { users: results, streams: live });
   },
   'GET /api/user': (req, res, me, url) => {
@@ -322,22 +378,48 @@ const routes = {
     if (!['male', 'female'].includes(b.gender)) return send(res, 400, { error: 'Select male or female' });
     if (!ageOk(b.dob)) return send(res, 400, { error: 'You must be 18 or older' });
     if (!b.mobile || !b.email || !/@/.test(b.email)) return send(res, 400, { error: 'Mobile number and valid email required' });
-    if (db.users.some(u => u.username.toLowerCase() === b.username.toLowerCase())) return send(res, 409, { error: 'Username already taken' });
+    if (db.users.some(u => u.username.toLowerCase() === b.username.toLowerCase())) return send(res, 409, { error: 'Username already taken. Try another username.' });
+    if (db.users.some(u => u.email && u.email.toLowerCase() === String(b.email).toLowerCase()))
+      return send(res, 409, { error: 'This email already has an account. Please log in with your email.' });
     const u = makeUser({ displayName: b.displayName, username: b.username, email: b.email, phone: b.mobile,
-      gender: b.gender, dob: b.dob, country: b.country || '', bio: b.bio || '', password: b.password });
+      gender: b.gender, dob: b.dob, country: b.country || '', bio: b.bio || '', profileComplete: true, password: b.password });
     db.users.push(u); tx(u.id, 'welcome', SETTINGS.welcomeCoins, 0, 'Welcome bonus — test coins, no real money');
     const t = sessionToken(u.id);
     send(res, 200, { me: ownUser(u) }, { 'Set-Cookie': `glow_session=${t}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000` });
   },
   'POST /api/login': async (req, res) => {
     const b = await readBody(req);
-    const u = db.users.find(x => x.username.toLowerCase() === String(b.username || '').toLowerCase());
-    if (!u || hashPw(String(b.password || ''), u.salt) !== u.pwHash) return send(res, 401, { error: 'Wrong username or password' });
+    const loginId = String(b.username || b.email || '').trim().toLowerCase();
+    const u = db.users.find(x => x.username.toLowerCase() === loginId ||
+      (x.email && x.email.toLowerCase() === loginId));
+    if (!u || hashPw(String(b.password || ''), u.salt) !== u.pwHash)
+      return send(res, 401, { error: 'Wrong username/email or password. Check and try again.' });
     if (u.banned) return send(res, 403, { error: 'Account banned by admin' });
     const t = sessionToken(u.id);
     send(res, 200, { me: ownUser(u) }, { 'Set-Cookie': `glow_session=${t}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000` });
   },
   'POST /api/logout': (req, res, me) => { me.sessions = []; save(); send(res, 200, { ok: true }, { 'Set-Cookie': 'glow_session=; Path=/; Max-Age=0' }); },
+  'GET /api/auth/providers': (req, res) => { send(res, 200, authProviders()); },
+  // Google/Facebook accounts finish signup here: gender, date of birth
+  // (18+ checked), mobile. Until then the account cannot go live/post/gift.
+  'POST /api/profile/complete': async (req, res, me) => {
+    const b = await readBody(req);
+    if (!['male', 'female'].includes(b.gender)) return send(res, 400, { error: 'Select male or female' });
+    if (!ageOk(b.dob)) return send(res, 400, { error: 'You must be 18 or older to use Glow Live' });
+    if (!b.mobile || String(b.mobile).trim().length < 6) return send(res, 400, { error: 'Enter your mobile number' });
+    if (b.username) {
+      const un = String(b.username).trim().replace(/^@/, '');
+      if (!/^[a-zA-Z0-9_.]{3,30}$/.test(un)) return send(res, 400, { error: 'Username: 3-30 letters, numbers, dot or underscore' });
+      if (db.users.some(u => u.id !== me.id && u.username.toLowerCase() === un.toLowerCase()))
+        return send(res, 409, { error: 'Username already taken. Try another username.' });
+      me.username = un;
+    }
+    if (b.displayName) me.displayName = String(b.displayName).slice(0, 60);
+    me.gender = b.gender; me.dob = b.dob; me.phone = String(b.mobile).trim();
+    if (b.country !== undefined) me.country = String(b.country).slice(0, 60);
+    me.profileComplete = true;
+    save(); send(res, 200, { me: ownUser(me) });
+  },
   'POST /api/profile': async (req, res, me) => {
     const b = await readBody(req);
     if (b.displayName) me.displayName = String(b.displayName).slice(0, 60);
@@ -392,6 +474,11 @@ const routes = {
       if (pk.status === 'invited') pk.status = 'cancelled';
     });
     db.pkQueue = (db.pkQueue || []).filter(q => q.userId !== me.id);
+    (db.cohosts || []).forEach(c => {
+      if (c.hostA !== me.id && c.hostB !== me.id) return;
+      if (c.status === 'active') { c.status = 'ended'; c.endedAt = now(); c.endReason = 'host-ended-live'; }
+      if (c.status === 'invited') c.status = 'cancelled';
+    });
     save(); send(res, 200, { ok: true });
   },
   'POST /api/stream/mode': async (req, res, me) => {
@@ -411,14 +498,16 @@ const routes = {
     if (!s.viewers.includes(me.id)) { s.viewers.push(me.id); save(); }
     const locked = s.mode === 'premium' && !s.unlockedBy.includes(me.id) && !me.isAdmin;
     const pk = pkForStream(s, me);
-    const commentStreamIds = pk && pk.status === 'active' ? [pk.streamA, pk.streamB] : [s.id];
+    const cohost = cohostForStream(s, me);
+    const duo = pk && pk.status === 'active' ? pk : cohost && cohost.status === 'active' ? cohost : null;
+    const commentStreamIds = duo ? [duo.streamA, duo.streamB] : [s.id];
     const allComments = db.comments.filter(c => commentStreamIds.includes(c.streamId));
     // Incremental polling: ?after=<lastCommentId> returns only new comments,
     // so the live room poll stays small and the camera never restarts.
     const after = +url.searchParams.get('after') || 0;
     const comments = after ? allComments.filter(c => c.id > after).slice(-50) : allComments.slice(-50);
     const { pointBy, unlockedBy, ...slimStream } = s;
-    send(res, 200, { stream: { ...slimStream, host: publicUser(db.users.find(u => u.id === s.hostId)) }, locked, pk,
+    send(res, 200, { stream: { ...slimStream, host: publicUser(db.users.find(u => u.id === s.hostId)) }, locked, pk, cohost,
       comments, commentCount: allComments.length });
   },
   'POST /api/stream/unlock': async (req, res, me) => {
@@ -459,6 +548,19 @@ const routes = {
     if (b.pkId) pk = (db.pks || []).find(x => x.id === b.pkId && x.status === 'active');
     else pk = (db.pks || []).find(x => x.status === 'active' && (x.hostA === s.hostId || x.hostB === s.hostId));
     let targetHostId = s.hostId;
+    expireCohosts();
+    let cohost = null;
+    if (!pk) {
+      if (b.cohostId) cohost = (db.cohosts || []).find(x => x.id === b.cohostId && x.status === 'active');
+      else cohost = (db.cohosts || []).find(x => x.status === 'active' && (x.hostA === s.hostId || x.hostB === s.hostId));
+      if (cohost) {
+        targetHostId = b.targetHostId || s.hostId;
+        if (targetHostId !== cohost.hostA && targetHostId !== cohost.hostB)
+          return send(res, 400, { error: 'Choose a co-host to gift' });
+        if (targetHostId === me.id) return send(res, 400, { error: 'You cannot gift yourself' });
+        if (isBlockedEither(me.id, targetHostId)) return send(res, 403, { error: 'Blocked' });
+      }
+    }
     if (pk) {
       targetHostId = b.targetHostId || s.hostId;
       if (targetHostId !== pk.hostA && targetHostId !== pk.hostB)
@@ -469,7 +571,7 @@ const routes = {
     }
     if (me.coins < gift.coins) return send(res, 400, { error: 'Not enough coins — recharge (test mode)' });
     me.coins -= gift.coins;
-    creditHost(targetHostId, gift.coins, me, gift.name + ' gift' + (pk ? ' (PK)' : ''));
+    creditHost(targetHostId, gift.coins, me, gift.name + ' gift' + (pk ? ' (PK)' : cohost ? ' (co-host)' : ''));
     if (s.mode === 'premium' && gift.coins >= s.entryCoins && !s.unlockedBy.includes(me.id)) s.unlockedBy.push(me.id);
     let pkScore = null;
     if (pk) {
@@ -479,11 +581,13 @@ const routes = {
     const targetUser = db.users.find(u => u.id === targetHostId);
     const giftText = pk
       ? `${gift.emoji} sent ${gift.name} (${gift.coins} coins) for @${targetUser ? targetUser.username : ''} · PK score ${pk.scoreA}-${pk.scoreB}`
+      : cohost
+      ? `${gift.emoji} sent ${gift.name} (${gift.coins} coins) for @${targetUser ? targetUser.username : ''} · Co-host live`
       : `${gift.emoji} sent ${gift.name} (${gift.coins} coins)`;
-    const commentStreams = pk ? [pk.streamA, pk.streamB].filter(Boolean) : [s.id];
+    const commentStreams = pk ? [pk.streamA, pk.streamB].filter(Boolean) : cohost ? [cohost.streamA, cohost.streamB].filter(Boolean) : [s.id];
     commentStreams.forEach(streamId => db.comments.push({ id: id(), streamId, userId: me.id,
       username: me.username, avatarUrl: me.avatarUrl || '', text: giftText, createdAt: now() }));
-    save(); send(res, 200, { coins: me.coins, pk: pk ? pkView(pk, me) : null, pkScore });
+    save(); send(res, 200, { coins: me.coins, pk: pk ? pkView(pk, me) : null, pkScore, cohost: cohost ? cohostView(cohost, me) : null });
   },
   // private messages: 3-message rule
   'POST /api/message': async (req, res, me) => {
@@ -715,7 +819,7 @@ const routes = {
     expirePks();
     const liveHosts = db.streams.filter(s => s.live && s.hostId !== me.id)
       .filter(s => { const h = db.users.find(u => u.id === s.hostId);
-        return h && !h.banned && canSeePrivate(me, h) && !isBlockedEither(me.id, h.id) && !pkBusy(h.id); })
+        return h && !h.banned && canSeePrivate(me, h) && !isBlockedEither(me.id, h.id) && !duoBusy(h.id); })
       .map(s => ({ streamId: s.id, title: s.title, host: publicUser(db.users.find(u => u.id === s.hostId)) }));
     send(res, 200, { pk: myPk(me), waiting: (db.pkQueue || []).some(q => q.userId === me.id),
       durationSec: PK_DURATION_SEC, liveHosts,
@@ -736,8 +840,8 @@ const routes = {
     if (!target || target.id === me.id) return send(res, 400, { error: 'Choose another live host' });
     if (isBlockedEither(me.id, target.id)) return send(res, 403, { error: 'Blocked' });
     if (!liveStreamOf(target.id)) return send(res, 400, { error: '@' + target.username + ' is not live right now' });
-    if (pkBusy(me.id)) return send(res, 409, { error: 'You are already in a PK invite or battle' });
-    if (pkBusy(target.id)) return send(res, 409, { error: '@' + target.username + ' is already in a PK invite or battle' });
+    if (duoBusy(me.id)) return send(res, 409, { error: 'You are already in a PK or co-host. Finish that first.' });
+    if (duoBusy(target.id)) return send(res, 409, { error: '@' + target.username + ' is already in a PK or co-host' });
     const pk = { id: id(), hostA: me.id, hostB: target.id,
       streamA: liveStreamOf(me.id).id, streamB: liveStreamOf(target.id).id,
       scoreA: 0, scoreB: 0, status: 'invited', durationSec: PK_DURATION_SEC,
@@ -757,15 +861,21 @@ const routes = {
     }
     pk.streamA = liveStreamOf(pk.hostA).id; pk.streamB = liveStreamOf(pk.hostB).id;
     pk.status = 'active'; pk.startedAt = now(); pk.endsAt = now() + PK_DURATION_SEC * 1000;
+    (db.cohosts || []).forEach(c => {
+      if (c.status === 'active' &&
+        ((c.hostA === pk.hostA && c.hostB === pk.hostB) || (c.hostA === pk.hostB && c.hostB === pk.hostA))) {
+        c.status = 'ended'; c.endedAt = now(); c.endReason = 'started-pk';
+      }
+    });
     db.pkQueue = db.pkQueue.filter(q => q.userId !== pk.hostA && q.userId !== pk.hostB);
     save(); send(res, 200, { pk: pkView(pk, me) });
   },
   'POST /api/pk/random': async (req, res, me) => {
     expirePks();
     if (!liveStreamOf(me.id)) return send(res, 400, { error: 'Go live first, then find a PK opponent' });
-    if (pkBusy(me.id)) return send(res, 409, { error: 'You are already in a PK invite or battle' });
+    if (duoBusy(me.id)) return send(res, 409, { error: 'You are already in a PK or co-host. Finish that first.' });
     const waiting = (db.pkQueue || []).find(q => q.userId !== me.id && liveStreamOf(q.userId) &&
-      !pkBusy(q.userId) && !isBlockedEither(me.id, q.userId));
+      !duoBusy(q.userId) && !isBlockedEither(me.id, q.userId));
     if (waiting) {
       const pk = startPk(waiting.userId, me.id);
       return send(res, 200, { matched: true, pk: pkView(pk, me) });
@@ -798,7 +908,7 @@ const routes = {
     const otherId = old.hostA === me.id ? old.hostB : old.hostA;
     if (!liveStreamOf(me.id) || !liveStreamOf(otherId))
       return send(res, 400, { error: 'Both hosts must be live for a rematch' });
-    if (pkBusy(me.id) || pkBusy(otherId)) return send(res, 409, { error: 'A PK invite or battle is already running' });
+    if (duoBusy(me.id) || duoBusy(otherId)) return send(res, 409, { error: 'A PK or co-host is already running' });
     const pk = { id: id(), hostA: me.id, hostB: otherId,
       streamA: liveStreamOf(me.id).id, streamB: liveStreamOf(otherId).id,
       scoreA: 0, scoreB: 0, status: 'invited', durationSec: PK_DURATION_SEC,
@@ -817,12 +927,99 @@ const routes = {
     else return send(res, 400, { error: 'Invalid PK signal' });
     save(); send(res, 200, { ok: true });
   },
+  // ---------- Co-host: shared live screen, no PK, no timer, no score ----------
+  'GET /api/cohost/state': (req, res, me) => {
+    expireCohosts(); expirePks();
+    const liveHosts = db.streams.filter(s => s.live && s.hostId !== me.id)
+      .filter(s => { const h = db.users.find(u => u.id === s.hostId);
+        return h && !h.banned && canSeePrivate(me, h) && !isBlockedEither(me.id, h.id) && !duoBusy(h.id); })
+      .map(s => ({ streamId: s.id, title: s.title, host: publicUser(db.users.find(u => u.id === s.hostId)) }));
+    send(res, 200, { cohost: myCohost(me), liveHosts,
+      note: 'Co-host live: share one split screen with another host. No timer, no score. Leave anytime, co-host as many times as you like.' });
+  },
+  'POST /api/cohost/invite': async (req, res, me) => {
+    const b = await readBody(req);
+    expireCohosts(); expirePks();
+    if (!liveStreamOf(me.id)) return send(res, 400, { error: 'Go live first, then invite a co-host' });
+    const target = db.users.find(u => u.id === b.toUserId ||
+      (b.username && u.username.toLowerCase() === String(b.username).replace(/^@/, '').toLowerCase()));
+    if (!target || target.id === me.id) return send(res, 400, { error: 'Choose another live host' });
+    if (isBlockedEither(me.id, target.id)) return send(res, 403, { error: 'Blocked' });
+    if (!liveStreamOf(target.id)) return send(res, 400, { error: '@' + target.username + ' is not live right now' });
+    if (duoBusy(me.id)) return send(res, 409, { error: 'You are already in a PK or co-host. Finish that first.' });
+    if (duoBusy(target.id)) return send(res, 409, { error: '@' + target.username + ' is already in a PK or co-host' });
+    const c = { id: id(), hostA: me.id, hostB: target.id,
+      streamA: liveStreamOf(me.id).id, streamB: liveStreamOf(target.id).id,
+      status: 'invited', createdAt: now(), inviteExpiresAt: now() + 60000,
+      offer: null, answer: null, ice: [] };
+    db.cohosts.push(c); save();
+    send(res, 200, { cohost: cohostView(c, me) });
+  },
+  'POST /api/cohost/respond': async (req, res, me) => {
+    const b = await readBody(req);
+    expireCohosts();
+    const c = (db.cohosts || []).find(x => x.id === b.cohostId && x.status === 'invited' && x.hostB === me.id);
+    if (!c) return send(res, 404, { error: 'Co-host invite not found or expired' });
+    if (!b.accept) { c.status = 'declined'; save(); return send(res, 200, { cohost: cohostView(c, me) }); }
+    if (!liveStreamOf(c.hostA) || !liveStreamOf(c.hostB)) {
+      c.status = 'cancelled'; save();
+      return send(res, 400, { error: 'Both hosts must be live to co-host' });
+    }
+    c.streamA = liveStreamOf(c.hostA).id; c.streamB = liveStreamOf(c.hostB).id;
+    c.status = 'active'; c.startedAt = now();
+    db.pkQueue = (db.pkQueue || []).filter(q => q.userId !== c.hostA && q.userId !== c.hostB);
+    save(); send(res, 200, { cohost: cohostView(c, me) });
+  },
+  'POST /api/cohost/end': async (req, res, me) => {
+    const b = await readBody(req);
+    expireCohosts();
+    const c = (db.cohosts || []).find(x => x.id === b.cohostId && (x.hostA === me.id || x.hostB === me.id));
+    if (!c) return send(res, 404, { error: 'Co-host not found' });
+    if (c.status === 'active') { c.status = 'ended'; c.endedAt = now(); c.endReason = 'left'; }
+    else if (c.status === 'invited') c.status = 'cancelled';
+    save(); send(res, 200, { cohost: cohostView(c, me), note: 'Co-host ended. Your live continues.' });
+  },
+  // Turn an active co-host into a 5-minute PK battle (both hosts are live
+  // and already sharing the screen). Co-host ends, PK starts immediately.
+  'POST /api/cohost/start-pk': async (req, res, me) => {
+    const b = await readBody(req);
+    expireCohosts(); expirePks();
+    const c = (db.cohosts || []).find(x => x.id === b.cohostId && x.status === 'active' &&
+      (x.hostA === me.id || x.hostB === me.id));
+    if (!c) return send(res, 404, { error: 'Active co-host not found' });
+    if (!liveStreamOf(c.hostA) || !liveStreamOf(c.hostB))
+      return send(res, 400, { error: 'Both hosts must be live to start PK' });
+    // Both must want it: this sends a PK invite; co-host continues until
+    // the other host accepts, then co-host ends and the battle starts.
+    if ((db.pks || []).some(x => x.status === 'invited' &&
+        ((x.hostA === c.hostA && x.hostB === c.hostB) || (x.hostA === c.hostB && x.hostB === c.hostA))))
+      return send(res, 409, { error: 'PK invite already sent. Waiting for your co-host to accept.' });
+    const otherId = c.hostA === me.id ? c.hostB : c.hostA;
+    const pk = { id: id(), hostA: me.id, hostB: otherId,
+      streamA: liveStreamOf(me.id).id, streamB: liveStreamOf(otherId).id,
+      scoreA: 0, scoreB: 0, status: 'invited', durationSec: PK_DURATION_SEC,
+      createdAt: now(), inviteExpiresAt: now() + 60000, winnerId: null, offer: null, answer: null, ice: [] };
+    db.pks.push(pk); save();
+    send(res, 200, { pk: pkView(pk, me), cohost: cohostView(c, me),
+      note: 'PK invite sent to your co-host (5-minute battle). Co-host continues until they accept.' });
+  },
+  'POST /api/cohost/signal': async (req, res, me) => {
+    const b = await readBody(req);
+    const c = (db.cohosts || []).find(x => x.id === b.cohostId && x.status === 'active' &&
+      (x.hostA === me.id || x.hostB === me.id));
+    if (!c) return send(res, 404, { error: 'Active co-host not found' });
+    if (b.type === 'offer' && me.id === c.hostA) c.offer = b.data || null;
+    else if (b.type === 'answer' && me.id === c.hostB) c.answer = b.data || null;
+    else if (b.type === 'ice' && b.data) { c.ice = c.ice || []; c.ice.push({ from: me.id, candidate: b.data }); }
+    else return send(res, 400, { error: 'Invalid co-host signal' });
+    save(); send(res, 200, { ok: true });
+  },
   // admin (Shakir only)
   'GET /api/admin': (req, res, me) => {
     if (!me.isAdmin) return send(res, 403, { error: 'Admin only' });
     send(res, 200, { users: db.users.map(ownUser), streams: db.streams.slice(-50).reverse(),
       transactions: db.transactions.slice(-100).reverse(), withdrawals: db.withdrawals.slice().reverse(),
-      reports: db.reports, pks: (db.pks || []).slice(-50).reverse().map(x => pkView(x, me)), ownerRevenueSar: +db.ownerRevenueSar.toFixed(2), settings: SETTINGS, gifts: GIFTS });
+      reports: db.reports, pks: (db.pks || []).slice(-50).reverse().map(x => pkView(x, me)), cohosts: (db.cohosts || []).slice(-50).reverse().map(x => cohostView(x, me)), ownerRevenueSar: +db.ownerRevenueSar.toFixed(2), settings: SETTINGS, gifts: GIFTS });
   },
   'POST /api/admin/withdraw': async (req, res, me) => {
     if (!me.isAdmin) return send(res, 403, { error: 'Admin only' });
@@ -849,6 +1046,142 @@ const routes = {
   },
 };
 
+
+// ---------- Google / Facebook sign-in (OAuth authorization-code flow) ----------
+// Credentials come ONLY from environment variables set by Shakir in the
+// Render dashboard — never hardcoded, never invented:
+//   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+//   FACEBOOK_APP_ID, FACEBOOK_APP_SECRET
+// Callback URLs to register in Google/Facebook developer consoles:
+//   https://glow-live.onrender.com/auth/google/callback
+//   https://glow-live.onrender.com/auth/facebook/callback
+// APP_BASE_URL overrides the public base (default below) for other domains.
+// *_TOKEN_URL / *_PROFILE_URL overrides exist only so tests can use a local
+// mock provider; leave them unset in production.
+const APP_BASE_URL = (process.env.APP_BASE_URL || 'https://glow-live.onrender.com').replace(/\/$/, '');
+function oauthConfig(provider) {
+  if (provider === 'google') return {
+    id: process.env.GOOGLE_CLIENT_ID || '', secret: process.env.GOOGLE_CLIENT_SECRET || '',
+    authUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
+    tokenUrl: process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token',
+    profileUrl: process.env.GOOGLE_USERINFO_URL || 'https://openidconnect.googleapis.com/v1/userinfo',
+    scope: 'openid email profile' };
+  return {
+    id: process.env.FACEBOOK_APP_ID || '', secret: process.env.FACEBOOK_APP_SECRET || '',
+    authUrl: 'https://www.facebook.com/v21.0/dialog/oauth',
+    tokenUrl: process.env.FACEBOOK_TOKEN_URL || 'https://graph.facebook.com/v21.0/oauth/access_token',
+    profileUrl: process.env.FACEBOOK_PROFILE_URL || 'https://graph.facebook.com/me?fields=id,name,email,picture.type(large)',
+    scope: 'public_profile,email' };
+}
+function authProviders() {
+  return { google: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    facebook: !!(process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET), email: true };
+}
+const oauthStates = new Map(); // state -> { provider, verifier, expires } (single instance)
+function redirect(res, location, headers) {
+  res.writeHead(302, { Location: location, ...(headers || {}) }); res.end();
+}
+function sessionCookie(t) { return `glow_session=${t}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000`; }
+function oauthStart(req, res, provider) {
+  const cfg = oauthConfig(provider);
+  if (!cfg.id || !cfg.secret) {
+    const name = provider === 'google' ? 'Google' : 'Facebook';
+    return redirect(res, '/?authError=' + encodeURIComponent(
+      name + ' sign-in is being set up and is not ready yet. Please use email sign-in for now.'));
+  }
+  const state = crypto.randomBytes(24).toString('hex');
+  const verifier = crypto.randomBytes(32).toString('base64url');
+  oauthStates.set(state, { provider, verifier, expires: now() + 10 * 60 * 1000 });
+  const params = new URLSearchParams({ client_id: cfg.id,
+    redirect_uri: APP_BASE_URL + '/auth/' + provider + '/callback',
+    response_type: 'code', scope: cfg.scope, state });
+  if (provider === 'google') {
+    params.set('code_challenge', crypto.createHash('sha256').update(verifier).digest('base64url'));
+    params.set('code_challenge_method', 'S256');
+    params.set('prompt', 'select_account');
+  }
+  redirect(res, cfg.authUrl + '?' + params.toString(),
+    { 'Set-Cookie': `glow_oauth_state=${state}; HttpOnly; Path=/auth; SameSite=Lax; Max-Age=600` });
+}
+function uniqueUsername(base) {
+  let root = String(base || 'glow').toLowerCase().replace(/[^a-z0-9_.]/g, '').slice(0, 24) || 'glow';
+  if (root.length < 3) root += 'live';
+  let candidate = root, n = 1;
+  while (db.users.some(u => u.username.toLowerCase() === candidate.toLowerCase()))
+    candidate = root + (++n);
+  return candidate;
+}
+// Find-or-create by provider id, else link by verified provider email,
+// else create a new account that must complete profile (gender/DOB/mobile).
+function oauthUser(provider, profile) {
+  const providerId = String(profile.id || '');
+  if (!providerId) throw new Error('provider profile has no id');
+  const email = String(profile.email || '').trim().toLowerCase();
+  // Google: only trust email for linking when Google says it is verified.
+  // Facebook Graph email comes from a Meta-confirmed account email.
+  const emailTrusted = !!email && (provider === 'facebook' || profile.emailVerified === true);
+  let u = db.users.find(x => x.providerIds && x.providerIds[provider] === providerId);
+  let created = false, linked = false;
+  if (!u && emailTrusted) {
+    u = db.users.find(x => x.email && x.email.toLowerCase() === email);
+    if (u) linked = true;
+  }
+  if (!u) {
+    const username = uniqueUsername(email ? email.split('@')[0] : profile.name);
+    u = makeUser({ displayName: profile.name || username, username,
+      email: emailTrusted ? email : '', phone: '', gender: '', dob: '', country: '',
+      bio: '', avatarUrl: profile.picture || '', profileComplete: false,
+      password: crypto.randomBytes(24).toString('hex') });
+    u.providerIds = { [provider]: providerId };
+    db.users.push(u);
+    tx(u.id, 'welcome', SETTINGS.welcomeCoins, 0, 'Welcome bonus — test coins, no real money');
+    created = true;
+  } else {
+    ensureUser(u);
+    u.providerIds[provider] = providerId;
+    if (!u.avatarUrl && profile.picture) u.avatarUrl = profile.picture;
+    if (emailTrusted && !u.email) u.email = email;
+  }
+  if (u.banned) throw new Error('banned');
+  save();
+  return { user: u, created, linked };
+}
+async function oauthCallback(req, res, provider, url) {
+  const fail = msg => redirect(res, '/?authError=' + encodeURIComponent(msg));
+  try {
+    const code = url.searchParams.get('code');
+    const state = url.searchParams.get('state') || '';
+    const cookieState = ((req.headers.cookie || '').match(/glow_oauth_state=([a-f0-9]+)/) || [])[1];
+    const saved = oauthStates.get(state);
+    oauthStates.delete(state);
+    if (!code || !saved || saved.provider !== provider || saved.expires < now() || cookieState !== state)
+      return fail('Sign-in expired or was cancelled. Please try again.');
+    const cfg = oauthConfig(provider);
+    if (!cfg.id || !cfg.secret) return fail('This sign-in is being set up. Please use email sign-in for now.');
+    const body = new URLSearchParams({ code, client_id: cfg.id, client_secret: cfg.secret,
+      redirect_uri: APP_BASE_URL + '/auth/' + provider + '/callback', grant_type: 'authorization_code' });
+    if (provider === 'google') body.set('code_verifier', saved.verifier);
+    const tokenRes = await fetch(cfg.tokenUrl, { method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() });
+    const tokenData = await tokenRes.json().catch(() => ({}));
+    if (!tokenRes.ok || !tokenData.access_token) return fail('Sign-in failed. Please try again or use email.');
+    const profRes = await fetch(cfg.profileUrl, { headers: { Authorization: 'Bearer ' + tokenData.access_token } });
+    const prof = await profRes.json().catch(() => ({}));
+    if (!profRes.ok || !(prof.sub || prof.id)) return fail('Could not read your profile. Please try again or use email.');
+    const profile = provider === 'google'
+      ? { id: prof.sub, name: prof.name, email: prof.email, emailVerified: prof.email_verified === true || prof.email_verified === 'true', picture: prof.picture }
+      : { id: prof.id, name: prof.name, email: prof.email, emailVerified: true,
+          picture: prof.picture && prof.picture.data ? prof.picture.data.url : '' };
+    const { user } = oauthUser(provider, profile);
+    const t = sessionToken(user.id);
+    redirect(res, user.profileComplete ? '/?auth=success' : '/?auth=complete-profile',
+      { 'Set-Cookie': [sessionCookie(t), 'glow_oauth_state=; Path=/auth; Max-Age=0'] });
+  } catch (e) {
+    console.error('oauth callback failed', provider, e.message);
+    fail(e.message === 'banned' ? 'Account banned by admin' : 'Sign-in failed. Please try again or use email.');
+  }
+}
+
 function creditHost(hostId, coins, fromUser, detail) {
   const host = db.users.find(u => u.id === hostId);
   if (!host) return;
@@ -864,14 +1197,24 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
     if (url.pathname === '/health') return send(res, 200, { ok: true, app: 'Glow Live', testMode: true });
+    if (url.pathname === '/auth/google') return oauthStart(req, res, 'google');
+    if (url.pathname === '/auth/facebook') return oauthStart(req, res, 'facebook');
+    if (url.pathname === '/auth/google/callback') return await oauthCallback(req, res, 'google', url);
+    if (url.pathname === '/auth/facebook/callback') return await oauthCallback(req, res, 'facebook', url);
     if (url.pathname.startsWith('/api/')) {
       const key = req.method + ' ' + url.pathname;
       const handler = routes[key];
-      if (!handler) return send(res, 404, { error: 'Not found' });
-      const open = ['POST /api/signup', 'POST /api/login'].includes(key);
+      if (!handler) return send(res, 404, { error: 'Not found. Please update the app and try again.' });
+      const open = ['POST /api/signup', 'POST /api/login', 'GET /api/auth/providers'].includes(key);
       const me = authUser(req);
-      if (!open && !me) return send(res, 401, { error: 'Login required' });
+      if (!open && !me) return send(res, 401, { error: 'Please log in first' });
       if (me && me.banned && !me.isAdmin) return send(res, 403, { error: 'Account banned' });
+      // Google/Facebook accounts must finish profile (18+ check) before
+      // going live, posting, messaging, gifting, etc.
+      if (me) ensureUser(me);
+      const profileGateOpen = ['GET /api/state', 'POST /api/profile/complete', 'POST /api/logout'].includes(key);
+      if (me && me.profileComplete === false && !profileGateOpen)
+        return send(res, 403, { error: 'Please complete your profile first (gender, date of birth, mobile number).' });
       return await handler(req, res, me, url);
     }
     // static files (PWA shell) + SPA fallback
@@ -893,7 +1236,7 @@ const server = http.createServer(async (req, res) => {
     res.end(fs.readFileSync(file));
   } catch (e) {
     console.error(e);
-    send(res, 500, { error: 'Server error' });
+    send(res, 500, { error: 'Something went wrong. Please try again in a moment.' });
   }
 });
 

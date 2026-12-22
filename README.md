@@ -10,7 +10,11 @@ Castle 10,000, Yacht 20,000, Crown 50,000 coins. Host can withdraw from one 100-
 > recorded in-app for admin approval only. No real money is taken or paid. Do not promise
 > hosts real earnings until a payment company + payout account are connected.
 
-Features: signup (male/female, date of birth 18+, mobile, email), public/premium live with coin
+Features: signup (male/female, date of birth 18+, mobile, email), login with username or email,
+Google/Facebook sign-in (OAuth, env keys below; new social accounts complete gender/date of
+birth 18+/mobile before going live), co-host live (two hosts share one split screen, no timer,
+no score, unlimited times; can start a 5-minute PK from co-host), PK battle (5 minutes,
+unlimited times), public/premium live with coin
 entry, live chat/likes/gifts, beauty filters with strength slider, 3-message rule (chat opens
 unlimited only if host replies), 1-to-1 WebRTC video call only after gifts reach the host's own
 coin target, watermark + privacy shield on live/call, wallet/convert/withdraw, admin dashboard
@@ -45,6 +49,13 @@ Render free web service: 512 MB RAM, sleeps after 15 min idle (~1 min to wake),
    Build `npm install`, Start `npm start`, Instance type **Free**.)
 3. Set environment variables in Render dashboard → service → Environment:
    - `ADMIN_PASSWORD` = a strong password Shakir chooses himself in the dashboard.
+   - Optional Google sign-in: create an OAuth web client in Google Cloud Console with
+     authorized redirect URI `https://glow-live.onrender.com/auth/google/callback`, then set
+     `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in Render.
+   - Optional Facebook sign-in: create a Meta app with Facebook Login, valid OAuth redirect URI
+     `https://glow-live.onrender.com/auth/facebook/callback`, then set `FACEBOOK_APP_ID` and
+     `FACEBOOK_APP_SECRET` in Render. Facebook may require app review before public users can
+     log in. Without these keys the buttons show a "being set up" message; email login works.
    - `DATABASE_URL` = free Postgres connection string (see below). Recommended.
 4. Deploy. First open may take ~1 minute while the free service wakes.
 
