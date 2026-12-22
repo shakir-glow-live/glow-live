@@ -137,17 +137,63 @@ function slimStream(me, s) {
     startedAt: s.startedAt, host: host ? searchCard(me, host) : null,
     pk: pkForStream(s, me), cohost: cohostForStream(s, me) };
 }
+// Persistent login: log in ONCE, stay logged in. Sessions last 1 year and
+// are extended (refreshed) on use, so an active user is never asked to log
+// in again. The token lives in an HttpOnly cookie AND is returned to the
+// client, which stores it in localStorage and sends it as a Bearer token —
+// that survives WebView/PWA cookie loss, app close/reopen and restarts.
+// Only an explicit Logout, a ban, or a password change ends a session.
+const SESSION_MAX_AGE_SEC = 365 * 24 * 60 * 60; // 1 year
+const SESSION_MAX_AGE_MS = SESSION_MAX_AGE_SEC * 1000;
+function normalizeSessions(u) {
+  const t = now();
+  u.sessions = (u.sessions || []).map(x => typeof x === 'string'
+    ? { t: x, createdAt: t, lastSeenAt: t, expiresAt: t + SESSION_MAX_AGE_MS } // legacy token: upgrade, do not log out
+    : x).filter(x => x && x.t && (!x.expiresAt || x.expiresAt > t));
+  return u.sessions;
+}
 function sessionToken(userId) {
   const t = crypto.randomBytes(32).toString('hex');
   const u = db.users.find(x => x.id === userId);
-  u.sessions = (u.sessions || []).concat(t).slice(-5); save();
+  normalizeSessions(u);
+  u.sessions.push({ t, createdAt: now(), lastSeenAt: now(), expiresAt: now() + SESSION_MAX_AGE_MS });
+  u.sessions = u.sessions.slice(-20); // up to 20 devices; a new login never kicks out the phone
+  save();
   return t;
 }
+function requestSessionToken(req) {
+  const auth = String(req.headers.authorization || '');
+  const bearer = auth.match(/^Bearer\s+([a-f0-9]{32,})$/i);
+  if (bearer) return bearer[1];
+  const hdr = String(req.headers['x-glow-session'] || '');
+  if (/^[a-f0-9]{32,}$/i.test(hdr)) return hdr;
+  const m = String(req.headers.cookie || '').match(/glow_session=([a-f0-9]+)/);
+  return m ? m[1] : null;
+}
+function sessionCookie(t, req) {
+  const proto = String((req && req.headers['x-forwarded-proto']) || '');
+  const secure = proto === 'https' || /^https:/.test(process.env.APP_BASE_URL || '');
+  return `glow_session=${t}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SESSION_MAX_AGE_SEC}` + (secure ? '; Secure' : '');
+}
 function authUser(req) {
-  const cookie = req.headers.cookie || '';
-  const m = cookie.match(/glow_session=([a-f0-9]+)/);
-  if (!m) return null;
-  return db.users.find(u => (u.sessions || []).includes(m[1])) || null;
+  const token = requestSessionToken(req);
+  if (!token) return null;
+  for (const u of db.users) {
+    const sess = normalizeSessions(u).find(x => x.t === token);
+    if (!sess) continue;
+    if (u.banned && !u.isAdmin) return null;
+    // Refresh/extend on use (throttled to once a day) — sliding 1-year expiry.
+    if (now() - (sess.lastSeenAt || 0) > 24 * 60 * 60 * 1000) {
+      sess.lastSeenAt = now();
+      sess.expiresAt = now() + SESSION_MAX_AGE_MS;
+      req._sessionRefreshed = token;
+      save();
+    }
+    req._sessionToken = token;
+    req._sessionExpiresAt = sess.expiresAt;
+    return u;
+  }
+  return null;
 }
 function tx(userId, type, coins, diamonds, detail) {
   db.transactions.push({ id: id(), userId, type, coins: coins || 0, diamonds: diamonds || 0, detail, createdAt: now() });
@@ -290,7 +336,7 @@ function seedAdmin() {
     admin.isAdmin = true; admin.profileComplete = true; db.users.push(admin); save();
     console.log('Admin account created:', ADMIN_USERNAME, ADMIN_PASSWORD ? '(password from ADMIN_PASSWORD env)' : '(ADMIN_PASSWORD env not set — set it and restart to set admin password)');
   } else if (ADMIN_PASSWORD && hashPw(ADMIN_PASSWORD, admin.salt) !== admin.pwHash) {
-    admin.pwHash = hashPw(ADMIN_PASSWORD, admin.salt); save();
+    admin.pwHash = hashPw(ADMIN_PASSWORD, admin.salt); admin.sessions = []; save(); // password changed: old sessions end
     console.log('Admin password updated from ADMIN_PASSWORD env');
   }
 }
@@ -336,7 +382,8 @@ const routes = {
       blockedIds: db.blocks.filter(x => x.from === me.id).map(x => x.to),
       unreadMessages: db.messages.filter(m => m.to === me.id && !m.read).length,
       followRequests: (db.followRequests || []).filter(r => r.to === me.id).length,
-      pk: myPk(me), pkWaiting: (db.pkQueue || []).some(q => q.userId === me.id), cohost: myCohost(me), authProviders: authProviders() });
+      pk: myPk(me), pkWaiting: (db.pkQueue || []).some(q => q.userId === me.id), cohost: myCohost(me), authProviders: authProviders(),
+      sessionToken: req._sessionToken || null, sessionExpiresAt: req._sessionExpiresAt || null, rememberMe: true });
   },
   'GET /api/search': (req, res, me, url) => {
     // Search any account by display name or @username: partial,
@@ -442,7 +489,8 @@ const routes = {
       gender: b.gender, dob: b.dob, country: b.country || '', bio: b.bio || '', profileComplete: true, password: b.password });
     db.users.push(u); tx(u.id, 'welcome', SETTINGS.welcomeCoins, 0, 'Welcome bonus — test coins, no real money');
     const t = sessionToken(u.id);
-    send(res, 200, { me: ownUser(u) }, { 'Set-Cookie': `glow_session=${t}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000` });
+    send(res, 200, { me: ownUser(u), sessionToken: t, sessionExpiresAt: now() + SESSION_MAX_AGE_MS, rememberMe: true },
+      { 'Set-Cookie': sessionCookie(t, req) });
   },
   'POST /api/login': async (req, res) => {
     const b = await readBody(req);
@@ -453,9 +501,24 @@ const routes = {
       return send(res, 401, { error: 'Wrong username/email or password. Check and try again.' });
     if (u.banned) return send(res, 403, { error: 'Account banned by admin' });
     const t = sessionToken(u.id);
-    send(res, 200, { me: ownUser(u) }, { 'Set-Cookie': `glow_session=${t}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000` });
+    send(res, 200, { me: ownUser(u), sessionToken: t, sessionExpiresAt: now() + SESSION_MAX_AGE_MS, rememberMe: true },
+      { 'Set-Cookie': sessionCookie(t, req) });
   },
-  'POST /api/logout': (req, res, me) => { me.sessions = []; save(); send(res, 200, { ok: true }, { 'Set-Cookie': 'glow_session=; Path=/; Max-Age=0' }); },
+  // Remember-me refresh: extends the current session to a full year from
+  // now and returns the token so the client can keep it in localStorage.
+  'POST /api/auth/remember': (req, res, me) => {
+    const token = req._sessionToken;
+    const sess = normalizeSessions(me).find(x => x.t === token);
+    if (sess) { sess.lastSeenAt = now(); sess.expiresAt = now() + SESSION_MAX_AGE_MS; save(); }
+    send(res, 200, { ok: true, rememberMe: true, sessionToken: token,
+      sessionExpiresAt: sess ? sess.expiresAt : now() + SESSION_MAX_AGE_MS },
+      { 'Set-Cookie': sessionCookie(token, req) });
+  },
+  // Logout ends ONLY this device's session; other logged-in devices stay in.
+  'POST /api/logout': (req, res, me) => {
+    me.sessions = normalizeSessions(me).filter(x => x.t !== req._sessionToken);
+    save(); send(res, 200, { ok: true }, { 'Set-Cookie': 'glow_session=; Path=/; Max-Age=0' });
+  },
   'GET /api/auth/providers': (req, res) => { send(res, 200, authProviders()); },
   // Google/Facebook accounts finish signup here: gender, date of birth
   // (18+ checked), mobile. Until then the account cannot go live/post/gift.
@@ -1146,7 +1209,6 @@ const oauthStates = new Map(); // state -> { provider, verifier, expires } (sing
 function redirect(res, location, headers) {
   res.writeHead(302, { Location: location, ...(headers || {}) }); res.end();
 }
-function sessionCookie(t) { return `glow_session=${t}; HttpOnly; Path=/; SameSite=Lax; Max-Age=2592000`; }
 function oauthStart(req, res, provider) {
   const cfg = oauthConfig(provider);
   if (!cfg.id || !cfg.secret) {
@@ -1240,7 +1302,7 @@ async function oauthCallback(req, res, provider, url) {
     const { user } = oauthUser(provider, profile);
     const t = sessionToken(user.id);
     redirect(res, user.profileComplete ? '/?auth=success' : '/?auth=complete-profile',
-      { 'Set-Cookie': [sessionCookie(t), 'glow_oauth_state=; Path=/auth; Max-Age=0'] });
+      { 'Set-Cookie': [sessionCookie(t, req), 'glow_oauth_state=; Path=/auth; Max-Age=0'] });
   } catch (e) {
     console.error('oauth callback failed', provider, e.message);
     fail(e.message === 'banned' ? 'Account banned by admin' : 'Sign-in failed. Please try again or use email.');
@@ -1277,9 +1339,17 @@ const server = http.createServer(async (req, res) => {
       // Google/Facebook accounts must finish profile (18+ check) before
       // going live, posting, messaging, gifting, etc.
       if (me) ensureUser(me);
-      const profileGateOpen = ['GET /api/state', 'POST /api/profile/complete', 'POST /api/logout'].includes(key);
+      const profileGateOpen = ['GET /api/state', 'POST /api/profile/complete', 'POST /api/logout', 'POST /api/auth/remember'].includes(key);
       if (me && me.profileComplete === false && !profileGateOpen)
         return send(res, 403, { error: 'Please complete your profile first (gender, date of birth, mobile number).' });
+      if (req._sessionRefreshed) { // sliding expiry: re-issue the 1-year cookie
+        const origWriteHead = res.writeHead.bind(res);
+        res.writeHead = (code, headers) => {
+          headers = { ...(headers || {}) };
+          if (!headers['Set-Cookie']) headers['Set-Cookie'] = sessionCookie(req._sessionRefreshed, req);
+          return origWriteHead(code, headers);
+        };
+      }
       return await handler(req, res, me, url);
     }
     // static files (PWA shell) + SPA fallback
