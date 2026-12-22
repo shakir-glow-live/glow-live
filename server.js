@@ -110,6 +110,7 @@ function ownUser(u) {
 }
 function isFollowing(fromId, toId) { return db.follows.some(f => f.from === fromId && f.to === toId); }
 function isBlockedEither(a, b) { return db.blocks.some(x => (x.from === a && x.to === b) || (x.from === b && x.to === a)); }
+function blockedByMe(meId, otherId) { return db.blocks.some(x => x.from === meId && x.to === otherId); }
 function canSeePrivate(me, u) {
   return !u.settings || !u.settings.privateAccount || me.id === u.id || me.isAdmin || isFollowing(me.id, u.id);
 }
@@ -123,7 +124,7 @@ function searchCard(me, u) {
   const live = visible ? db.streams.find(s => s.live && s.hostId === u.id) : null;
   const base = { id: u.id, displayName: u.displayName, username: u.username, avatarUrl: u.avatarUrl || '',
     followers: u.followers, following: u.following, points: u.points || 0, isAdmin: !!u.isAdmin,
-    isSelf: u.id === me.id, isFollowing: isFollowing(me.id, u.id),
+    isSelf: u.id === me.id, isFollowing: isFollowing(me.id, u.id), isBlocked: blockedByMe(me.id, u.id),
     followRequested: (db.followRequests || []).some(r => r.from === me.id && r.to === u.id),
     isPrivate: !!u.settings.privateAccount, visible,
     live: !!live, liveStreamId: live ? live.id : null,
@@ -433,14 +434,21 @@ const routes = {
     const u = db.users.find(x => x.id === +url.searchParams.get('id') ||
       x.username.toLowerCase() === String(url.searchParams.get('username') || '').toLowerCase());
     if (!u || u.banned) return send(res, 404, { error: 'User not found' });
-    const visible = canSeePrivate(me, u);
+    if (u.id !== me.id && blockedByMe(u.id, me.id)) return send(res, 404, { error: 'User not found' });
+    const iBlocked = blockedByMe(me.id, u.id);
+    const visible = !iBlocked && canSeePrivate(me, u);
     const live = db.streams.find(s => s.live && s.hostId === u.id);
-    send(res, 200, { user: u.id === me.id ? ownUser(u) : publicUser(u), visible,
-      isFollowing: isFollowing(me.id, u.id),
-      followRequested: (db.followRequests || []).some(r => r.from === me.id && r.to === u.id),
-      isBlocked: db.blocks.some(x => x.from === me.id && x.to === u.id),
+    const shownUser = u.id === me.id ? ownUser(u) : iBlocked
+      ? { id: u.id, displayName: u.displayName, username: u.username, avatarUrl: u.avatarUrl || '',
+          followers: u.followers, following: u.following, points: u.points || 0, isAdmin: !!u.isAdmin,
+          videoCallTarget: u.videoCallTarget, settings: { privateAccount: !!u.settings.privateAccount } }
+      : publicUser(u);
+    send(res, 200, { user: shownUser, visible, blocked: iBlocked,
+      isFollowing: !iBlocked && isFollowing(me.id, u.id),
+      followRequested: !iBlocked && (db.followRequests || []).some(r => r.from === me.id && r.to === u.id),
+      isBlocked: iBlocked,
       liveStreamId: visible && live ? live.id : null,
-      giftProgress: db.giftTotals[giftKey(me.id, u.id)] || 0 });
+      giftProgress: iBlocked ? 0 : db.giftTotals[giftKey(me.id, u.id)] || 0 });
   },
   'POST /api/settings': async (req, res, me) => {
     const b = await readBody(req);
@@ -463,15 +471,26 @@ const routes = {
     send(res, 200, { blocked: db.blocks.filter(x => x.from === me.id)
       .map(x => publicUser(db.users.find(u => u.id === x.to))).filter(Boolean) });
   },
+  'GET /api/follows': (req, res, me, url) => {
+    const target = db.users.find(u => u.id === +url.searchParams.get('userId'));
+    if (!target || target.banned || (target.id !== me.id && isBlockedEither(me.id, target.id)))
+      return send(res, 404, { error: 'User not found' });
+    const type = url.searchParams.get('type') === 'following' ? 'following' : 'followers';
+    const ids = db.follows.filter(f => type === 'followers' ? f.to === target.id : f.from === target.id)
+      .map(f => type === 'followers' ? f.from : f.to);
+    const users = ids.map(i => db.users.find(u => u.id === i))
+      .filter(u => u && !u.banned && !isBlockedEither(me.id, u.id)).map(u => searchCard(me, u));
+    send(res, 200, { type, user: searchCard(me, target), users });
+  },
   'GET /api/follow-requests': (req, res, me) => {
     send(res, 200, { requests: (db.followRequests || []).filter(r => r.to === me.id)
-      .map(r => publicUser(db.users.find(u => u.id === r.from))).filter(Boolean) });
+      .filter(r => !isBlockedEither(me.id, r.from)).map(r => publicUser(db.users.find(u => u.id === r.from))).filter(Boolean) });
   },
   'POST /api/follow-requests/respond': async (req, res, me) => {
     const b = await readBody(req);
     const from = db.users.find(u => u.id === b.userId);
     db.followRequests = (db.followRequests || []).filter(r => !(r.from === b.userId && r.to === me.id));
-    if (b.approve && from && !isFollowing(from.id, me.id)) {
+    if (b.approve && from && !isBlockedEither(me.id, from.id) && !isFollowing(from.id, me.id)) {
       db.follows.push({ from: from.id, to: me.id }); me.followers++; from.following++;
     }
     save(); send(res, 200, { ok: true });
@@ -621,7 +640,7 @@ const routes = {
     const cohost = cohostForStream(s, me);
     const duo = pk && pk.status === 'active' ? pk : cohost && cohost.status === 'active' ? cohost : null;
     const commentStreamIds = duo ? [duo.streamA, duo.streamB] : [s.id];
-    const allComments = db.comments.filter(c => commentStreamIds.includes(c.streamId));
+    const allComments = db.comments.filter(c => commentStreamIds.includes(c.streamId) && !isBlockedEither(me.id, c.userId));
     // Incremental polling: ?after=<lastCommentId> returns only new comments,
     // so the live room poll stays small and the camera never restarts.
     const after = +url.searchParams.get('after') || 0;
@@ -634,6 +653,7 @@ const routes = {
     const b = await readBody(req);
     const s = db.streams.find(x => x.id === b.streamId && x.live);
     if (!s) return send(res, 404, { error: 'Stream not found' });
+    if (isBlockedEither(me.id, s.hostId)) return send(res, 403, { error: 'Blocked' });
     if (s.unlockedBy.includes(me.id)) return send(res, 200, { ok: true });
     if (me.coins < s.entryCoins) return send(res, 400, { error: 'Not enough coins' });
     me.coins -= s.entryCoins; s.unlockedBy.push(me.id);
@@ -650,6 +670,7 @@ const routes = {
   'POST /api/like': async (req, res, me) => {
     const b = await readBody(req);
     const s = db.streams.find(x => x.id === b.streamId);
+    if (s && isBlockedEither(me.id, s.hostId)) return send(res, 403, { error: 'Blocked' });
     if (s) { s.likes++; save(); }
     send(res, 200, { likes: s ? s.likes : 0 });
   },
@@ -751,13 +772,16 @@ const routes = {
     const theyReplied = thread.some(m => m.from === otherId);
     const mine = thread.filter(m => m.from === me.id).length;
     const host = db.users.find(u => u.id === otherId);
-    send(res, 200, { messages: thread, chatOpen: theyReplied || me.isAdmin, remaining: theyReplied ? null : Math.max(0, 3 - mine),
+    const iBlocked = blockedByMe(me.id, otherId), theyBlocked = blockedByMe(otherId, me.id);
+    send(res, 200, { messages: theyBlocked ? [] : thread, chatOpen: !iBlocked && !theyBlocked && (theyReplied || me.isAdmin),
+      remaining: iBlocked || theyBlocked ? 0 : theyReplied ? null : Math.max(0, 3 - mine),
+      isBlocked: iBlocked, blockedByMe: iBlocked, blockedMe: theyBlocked,
       giftProgress: db.giftTotals[giftKey(me.id, otherId)] || 0, videoCallTarget: host ? host.videoCallTarget : 500 });
   },
   'GET /api/conversations': (req, res, me) => {
     const ids = new Set();
     db.messages.forEach(m => { if (m.from === me.id) ids.add(m.to); if (m.to === me.id) ids.add(m.from); });
-    const conversations = [...ids].map(i => {
+    const conversations = [...ids].filter(i => !isBlockedEither(me.id, i)).map(i => {
       const thread = db.messages.filter(m => (m.from === me.id && m.to === i) || (m.from === i && m.to === me.id));
       const last = thread[thread.length - 1];
       return { user: publicUser(db.users.find(u => u.id === i)), lastMessage: last ? last.text : '',
@@ -778,20 +802,20 @@ const routes = {
     db.calls.push(call); save(); send(res, 200, { callId: call.id });
   },
   'GET /api/call/incoming': (req, res, me) => {
-    const c = db.calls.find(x => x.to === me.id && x.status === 'ringing');
+    const c = db.calls.find(x => x.to === me.id && x.status === 'ringing' && !isBlockedEither(me.id, x.from));
     send(res, 200, { call: c ? { id: c.id, from: publicUser(db.users.find(u => u.id === c.from)), offer: c.offer } : null });
   },
   'POST /api/call/answer': async (req, res, me) => {
     const b = await readBody(req);
     const c = db.calls.find(x => x.id === b.callId && x.to === me.id);
-    if (!c) return send(res, 404, { error: 'Call not found' });
+    if (!c || isBlockedEither(me.id, c.from)) return send(res, 403, { error: 'Blocked' });
     c.status = b.decline ? 'declined' : 'active'; c.answer = b.answer || null; save();
     send(res, 200, { ok: true });
   },
   'POST /api/call/ice': async (req, res, me) => {
     const b = await readBody(req);
     const c = db.calls.find(x => x.id === b.callId && (x.from === me.id || x.to === me.id));
-    if (!c) return send(res, 404, { error: 'Call not found' });
+    if (!c || isBlockedEither(me.id, c.from === me.id ? c.to : c.from)) return send(res, 403, { error: 'Blocked' });
     c.ice.push({ from: me.id, candidate: b.candidate }); save(); send(res, 200, { ok: true });
   },
   'GET /api/call': (req, res, me, url) => {
@@ -838,7 +862,14 @@ const routes = {
     if (!target || target.id === me.id) return send(res, 400, { error: 'Invalid user' });
     const wantBlock = b.block !== false;
     if (wantBlock) {
-      if (!db.blocks.some(x => x.from === me.id && x.to === target.id)) db.blocks.push({ from: me.id, to: target.id });
+      if (!db.blocks.some(x => x.from === me.id && x.to === target.id)) db.blocks.push({ from: me.id, to: target.id, createdAt: now() });
+      db.followRequests = (db.followRequests || []).filter(r =>
+        !((r.from === me.id && r.to === target.id) || (r.from === target.id && r.to === me.id)));
+      db.calls = (db.calls || []).map(c =>
+        ((c.from === me.id && c.to === target.id) || (c.from === target.id && c.to === me.id)) && c.status !== 'ended'
+          ? { ...c, status: 'ended' } : c);
+      db.streams.forEach(st => { if (st.hostId === me.id) st.viewers = (st.viewers || []).filter(v => v !== target.id);
+        if (st.hostId === target.id) st.viewers = (st.viewers || []).filter(v => v !== me.id); });
       // blocking also removes follows both ways (TikTok-style)
       db.follows = db.follows.filter(f => {
         const drop = (f.from === me.id && f.to === target.id) || (f.from === target.id && f.to === me.id);
@@ -849,7 +880,7 @@ const routes = {
     } else {
       db.blocks = db.blocks.filter(x => !(x.from === me.id && x.to === target.id));
     }
-    save(); send(res, 200, { blocked: wantBlock });
+    save(); send(res, 200, { blocked: wantBlock, user: publicUser(target) });
   },
   'GET /api/wallet': (req, res, me) => {
     send(res, 200, { coins: me.coins, diamonds: me.diamonds, balanceSar: me.balanceSar,
@@ -881,8 +912,8 @@ const routes = {
     const author = post && db.users.find(u => u.id === post.userId);
     if (!post || !author || author.banned || !canSeePrivate(me, author) || isBlockedEither(me.id, author.id))
       return send(res, 404, { error: 'Post not found' });
-    send(res, 200, { post: { ...post, author: publicUser(author),
-      liked: post.likedBy.includes(me.id), likeCount: post.likedBy.length } });
+    send(res, 200, { post: { ...post, comments: (post.comments || []).filter(c => !isBlockedEither(me.id, c.userId)),
+      author: publicUser(author), liked: post.likedBy.includes(me.id), likeCount: post.likedBy.length } });
   },
   'GET /api/feed': (req, res, me, url) => {
     const userId = +url.searchParams.get('userId') || 0;
@@ -893,7 +924,8 @@ const routes = {
     posts = posts.filter(x => {
       const a = db.users.find(u => u.id === x.userId);
       return a && !a.banned && canSeePrivate(me, a) && !isBlockedEither(me.id, a.id);
-    }).slice(0, 50).map(x => ({ ...x, author: publicUser(db.users.find(u => u.id === x.userId)),
+    }).slice(0, 50).map(x => ({ ...x, comments: (x.comments || []).filter(c => !isBlockedEither(me.id, c.userId)),
+      author: publicUser(db.users.find(u => u.id === x.userId)),
       liked: x.likedBy.includes(me.id), likeCount: x.likedBy.length }));
     send(res, 200, { posts });
   },
@@ -901,6 +933,7 @@ const routes = {
     const b = await readBody(req);
     const post = (db.posts || []).find(x => x.id === b.postId);
     if (!post) return send(res, 404, { error: 'Post not found' });
+    if (isBlockedEither(me.id, post.userId)) return send(res, 403, { error: 'Blocked' });
     const i = post.likedBy.indexOf(me.id);
     if (i >= 0) post.likedBy.splice(i, 1); else post.likedBy.push(me.id);
     save(); send(res, 200, { liked: i < 0, likeCount: post.likedBy.length });
@@ -951,7 +984,7 @@ const routes = {
       likeCount: b.kind === 'post' ? target.likedBy.length : target.likes });
   },
   'GET /api/leaderboard': (req, res, me) => {
-    const top = db.users.filter(u => !u.banned).map(u => { ensureUser(u); return u; })
+    const top = db.users.filter(u => !u.banned && !isBlockedEither(me.id, u.id)).map(u => { ensureUser(u); return u; })
       .sort((a, b) => (b.points || 0) - (a.points || 0)).slice(0, 20)
       .map(u => ({ ...publicUser(u), points: u.points || 0 }));
     send(res, 200, { leaderboard: top, note: 'Points are popularity score only — not coins/diamonds/money.' });
