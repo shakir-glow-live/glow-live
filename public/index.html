@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0614">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10,11 +10,15 @@
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <title>Glow Live — Go Live · Earn · Glow</title>
 <style>
-*{box-sizing:border-box}html,body{max-width:100%;overflow-x:hidden}body{margin:0;font-family:system-ui,-apple-system,Arial;background:#000;color:#fff}
+*{box-sizing:border-box}html,body{max-width:100%;overflow-x:hidden}
+html{min-height:100dvh}body{margin:0;font-family:system-ui,-apple-system,Arial;background:#000;color:#fff;
+ min-height:100dvh;width:100%;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body:not(.livemode):not(.golivemode){height:auto;overflow-y:auto}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:#0b0614;position:sticky;top:0;z-index:30}
 .logo{font-weight:900;font-size:20px;white-space:nowrap}.logo span{color:#ff4fd8}.tag{font-size:10px;letter-spacing:2px;color:#d9b8ff}
-main{max-width:560px;margin:0 auto;padding:12px 14px calc(92px + env(safe-area-inset-bottom))}
-body.feedmode main{max-width:none;padding:0}
+main{width:100%;max-width:560px;margin:0 auto;padding:12px 14px calc(92px + env(safe-area-inset-bottom))}
+body.feedmode main{max-width:none;padding:0;display:flex;flex-direction:column;
+ height:calc(100dvh - 57px - 62px - env(safe-area-inset-bottom))}
 body.feedmode #installbar{display:none}
 .card{background:#16101f;border:1px solid #2c1b47;border-radius:16px;padding:16px;margin:12px 0;overflow-wrap:anywhere}
 input,select,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #3b2560;background:#120826;color:#fff;font-size:16px}
@@ -44,7 +48,7 @@ nav .createbtn{flex:0 0 58px}
 .feedtabs{display:flex;justify-content:center;gap:22px;padding:10px 8px 4px;background:#000;position:sticky;top:57px;z-index:25}
 .feedtabs button{background:none;margin:0;padding:6px 2px;font-size:16px;color:#b9b0cc;border-radius:0}
 .feedtabs button.active{color:#fff;border-bottom:3px solid #fff}
-.feed{height:calc(100dvh - 57px - 46px - 62px - env(safe-area-inset-bottom));overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+.feed{flex:1;min-height:0;height:auto;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;touch-action:pan-y}
 .feed::-webkit-scrollbar{display:none}
 .feeditem{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:linear-gradient(160deg,#3b0a63,#120826 70%)}
 .feeditem .media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0;aspect-ratio:auto}
@@ -113,7 +117,7 @@ nav .createbtn{flex:0 0 58px}
 .pack b{font-size:17px}
 /* ---- Full-screen live room ---- */
 body.livemode{overflow:hidden;height:100dvh}
-.liveroom{position:fixed;inset:0;height:100svh;height:100dvh;z-index:40;background:#000;display:flex;flex-direction:column;overflow:hidden}
+.liveroom{position:fixed;inset:0;height:100svh;height:100dvh;z-index:40;background:#000;display:flex;flex-direction:column;overflow:hidden;touch-action:none}
 .livestage{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 30%,#3b0a63,#000 78%)}
 .livestage video{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center;border-radius:0}
 .livestage .thumb{position:absolute;inset:0;height:100%;border-radius:0}
@@ -238,10 +242,11 @@ button:disabled{opacity:.55}
 body.golivemode{overflow:hidden;height:100dvh}
 body.golivemode header,body.golivemode nav,body.golivemode #installbar{display:none!important}
 body.golivemode main{max-width:none;padding:0}
-.goscreen{position:fixed;inset:0;height:100svh;height:100dvh;z-index:45;overflow:hidden;background:radial-gradient(circle at 50% 28%,#5b0a86,#1a0f2e 62%,#000)}
+.goscreen{position:fixed;inset:0;height:100svh;height:100dvh;z-index:45;overflow:hidden;touch-action:none;background:radial-gradient(circle at 50% 28%,#5b0a86,#1a0f2e 62%,#000)}
 .gostage{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 30%,#6a0dad,#241040 58%,#000)}
 .gostage video{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center 38%;border-radius:0;transform-origin:center}
 .gostage .wm{z-index:3}
+.facefx{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 /* Zoomed-out wide view: blurred camera backdrop fills the whole screen
    edge-to-edge behind the wide main picture — no empty side space. */
 .cambg{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center;border-radius:0;z-index:0;filter:blur(16px) brightness(.62) saturate(1.25);transform:scale(1.18)}
@@ -314,7 +319,9 @@ let camBaseScale=0.51, camContainScale=1, camShift=0, liveRoomKey='', liveCommen
 let camFraming=(()=>{try{const v=localStorage.getItem('glowFraming');
  if(['wide','normal'].includes(v))return v}catch(e){}return 'wide'})();
 camZoom=camFraming==='wide'?0.6:1; // Wide default = strongly zoomed out 0.6x
-let goTitle='',goMode='public',goEntry=100,filterStrength=60;
+let goTitle='',goMode='public',goEntry=100;
+let filterStrength=(()=>{try{const v=+localStorage.getItem('glowFilterStrength');
+ return v>=0&&v<=100&&localStorage.getItem('glowFilterStrength')!==null?v:60}catch(e){return 60}})();
 let smoothMode=(()=>{try{const v=localStorage.getItem('glowSmooth');if(v!==null)return v==='1';
  return (navigator.hardwareConcurrency||8)<=8||(navigator.deviceMemory||4)<=4}catch(e){return true}})();
 function applySmooth(){document.body.classList.toggle('smooth',smoothMode)}
@@ -370,18 +377,96 @@ function avatarHtml(u,size){const name=(u&&u.displayName)||(u&&u.username)||'?';
  if(u&&u.avatarUrl)return `<div class="avatar ${size||''}"><img src="${esc(u.avatarUrl)}" alt=""></div>`;
  let h=0;for(const c of String(u&&u.username||name))h=(h*31+c.charCodeAt(0))%360;
 return `<div class="avatar ${size||''}" style="background:linear-gradient(135deg,hsl(${h},80%,45%),hsl(${(h+70)%360},85%,55%))">${esc(name.trim()[0]||'?').toUpperCase()}</div>`}
-async function api(method,path,body){let r;try{r=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})}
-catch(e){throw new Error('No internet connection. Check your connection and try again.')}
-const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Something went wrong. Please try again.');return d}
-async function load(){const q=new URLSearchParams(location.search);
- try{await refresh();document.getElementById('nav').style.display='flex';
+// ---------- Persistent login: log in ONCE, stay logged in ----------
+// Token is kept in localStorage (survives app close/reopen, WebView/PWA
+// cookie loss) and also in a 1-year cookie. Cached profile lets the app
+// open logged-in even offline / while the free server wakes up. Only
+// tapping Logout (or a ban / password change) ends the session.
+let offlineMode=false;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const lsDel=k=>{try{localStorage.removeItem(k)}catch(e){}};
+function storedToken(){const t=lsGet('glowSessionToken');return t&&/^[a-f0-9]{32,}$/i.test(t)?t:null}
+function slimMe(m){if(!m)return null;const c={...m};
+ if(c.avatarUrl&&c.avatarUrl.length>200000)c.avatarUrl='';return c}
+function cachedProfile(){try{const m=JSON.parse(lsGet('glowMeCache')||'null');
+ return m&&m.username?m:null}catch(e){return null}}
+function cachedState(){try{const st=JSON.parse(lsGet('glowStateCache')||'null');
+ return st&&st.me?st:null}catch(e){return null}}
+function storeSession(token,meObj){if(token)lsSet('glowSessionToken',token);
+ if(meObj)lsSet('glowMeCache',JSON.stringify(slimMe(meObj)))}
+function storeStateCache(st){if(!st||!st.me)return;
+ const strip=u=>u?{...u,avatarUrl:(u.avatarUrl&&u.avatarUrl.length>20000)?'':(u.avatarUrl||'')}:u;
+ try{lsSet('glowStateCache',JSON.stringify({me:slimMe(st.me),gifts:st.gifts||[],packs:st.packs||[],
+  settings:st.settings||{},withdrawMethods:st.withdrawMethods||[],
+  streams:(st.streams||[]).map(x=>({...x,host:strip(x.host)})),
+  creators:(st.creators||[]).slice(0,50).map(strip),
+  followingIds:st.followingIds||[],blockedIds:st.blockedIds||[],
+  unreadMessages:st.unreadMessages||0,followRequests:st.followRequests||0,
+  pk:null,pkWaiting:false,cohost:null,authProviders:st.authProviders||null}))}catch(e){}}
+function clearSession(){lsDel('glowSessionToken');lsDel('glowMeCache');
+ lsDel('glowStateCache');lsDel('glowRememberAt');me=null;S=null;offlineMode=false}
+async function rememberSession(){ // extend server session to a full year, throttled
+ const last=+(lsGet('glowRememberAt')||0);
+ if(Date.now()-last<12*60*60*1000)return;
+ try{const d=await api('POST','/api/auth/remember',{});
+  storeSession(d.sessionToken,me);lsSet('glowRememberAt',String(Date.now()))}catch(e){}}
+async function api(method,path,body){let r;
+ const headers={'Content-Type':'application/json'};
+ const tok=storedToken();if(tok)headers['Authorization']='Bearer '+tok;
+ try{r=await fetch(path,{method,headers,credentials:'same-origin',
+  body:body?JSON.stringify(body):undefined})}
+ catch(e){const err=new Error('No internet connection. Check your connection and try again.');
+  err.status=0;err.transient=true;throw err}
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok){const err=new Error(d.error||'Something went wrong. Please try again.');
+  err.status=r.status;err.transient=r.status>=500;throw err}
+ return d}
+function showAppChrome(){document.getElementById('nav').style.display='flex';
  document.getElementById('livebtn').style.display='';document.getElementById('searchbtn').style.display='';
  applyLang();
- if(me.profileComplete===false)return completeProfileView();
- if(q.get('stream'))return openStream(+q.get('stream'));
- if(q.get('user'))return openProfile(null,q.get('user'));
- view('home')}catch(e){authView(q.get('authError')||'')}}
-async function refresh(){S=await api('GET','/api/state');me=S.me;
+ if(me)document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds}
+function showCachedHome(){showAppChrome();document.body.classList.remove('feedmode','livemode','golivemode');
+ app.innerHTML=`<div class="card" style="text-align:center"><h2>Welcome back, ${esc(me.displayName||me.username)} ⭐</h2>
+ ${avatarHtml(me,'big')}<p><b>@${esc(me.username)}</b></p>
+ <p class="small">📴 You are still logged in. Internet/server is reconnecting — your account stays saved on this phone, no need to log in again.</p>
+ <button onclick="load()">Try again</button>
+ <button class="gold" onclick="view('golive')">🔴 Go Live</button>
+ <button class="ghost" onclick="view('discover')">🧭 Discover creators</button></div>`}
+async function load(){const q=new URLSearchParams(location.search);
+ const cached=cachedProfile();
+ if(cached&&(storedToken()||cached)){ // open logged-in instantly from cache
+  me=cached;S=cachedState()||{me:cached,gifts:[],packs:[],settings:{},streams:[],creators:[],
+   followingIds:[],blockedIds:[],unreadMessages:0,followRequests:0,authProviders:null};
+  if(me.profileComplete!==false)showCachedHome()}
+ // Retry silently while the free server wakes up; never dump a logged-in
+ // user back to the login screen for a transient error.
+ let lastErr=null;
+ for(let attempt=0;attempt<6;attempt++){
+  try{await refresh();showAppChrome();
+   if(me.profileComplete===false)return completeProfileView();
+   if(q.get('stream'))return openStream(+q.get('stream'));
+   if(q.get('user'))return openProfile(null,q.get('user'));
+   if(offlineMode){showCachedHome();return}
+   view('home');return}
+  catch(e){lastErr=e;
+   if(e.status===401||(e.status===403&&/banned/i.test(e.message))){
+    clearSession();authView(q.get('authError')||'Your session ended. Please log in once — after that you will stay logged in on this phone.');return}
+   if(cachedProfile()){me=cachedProfile();showCachedHome();return}
+   if(attempt<5)await new Promise(r=>setTimeout(r,2500*(attempt+1)))}}
+ authView(q.get('authError')||(lastErr?lastErr.message:''))}
+window.addEventListener('online',()=>{if(offlineMode&&me)load()});
+async function refresh(){try{S=await api('GET','/api/state')}catch(e){
+  if(e.status===401||(e.status===403&&/banned/i.test(e.message))){clearSession();throw e}
+  const cached=cachedProfile(); // transient/offline: stay logged in from cache
+  if(cached){me=cached;S=cachedState()||S||{me:cached,gifts:[],packs:[],settings:{},
+    streams:[],creators:[],followingIds:[],blockedIds:[],unreadMessages:0,followRequests:0};
+   offlineMode=true;
+   document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds;
+   return S}
+  throw e}
+ me=S.me;offlineMode=false;
+ storeSession(S.sessionToken,me);storeStateCache(S);rememberSession();
  document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds;
  const n=(S.unreadMessages||0)+(S.followRequests||0);
  document.getElementById('inboxbadge').innerHTML=n?`<span class="badge">${n}</span>`:''}
@@ -396,7 +481,7 @@ function authView(msg=''){document.getElementById('nav').style.display='none';do
 <button class="socialbtn facebook" id="facebookbtn" onclick="socialLogin('facebook')"><b style="font-size:20px">f</b> Continue with Facebook</button>
 <p class="small" id="socialnote">Fast sign-in with Google or Facebook, or use email below.</p>
 <div class="ordiv">OR WITH EMAIL</div>
-<h3>Login</h3><input id="lun" placeholder="Username or email" autocomplete="username"><input id="lpw" type="password" placeholder="Password" autocomplete="current-password"
+<h3>Login</h3><p class="small">✅ Log in once and you stay logged in on this phone — Glow Live will not ask again every time you open the app.</p><input id="lun" placeholder="Username or email" autocomplete="username"><input id="lpw" type="password" placeholder="Password" autocomplete="current-password"
  onkeydown="if(event.key==='Enter')login()">
 <button id="loginbtn" onclick="login()">Login with email</button></div>
 <div class="card"><h2>Create account with email</h2>
@@ -418,10 +503,12 @@ function socialLogin(provider){
  location.href='/auth/'+provider}
 function busyBtn(id,text){const b=document.getElementById(id);if(b){b.disabled=true;b.textContent=text}}
 async function signup(){busyBtn('signupbtn','Creating account...');
- try{await api('POST','/api/signup',{displayName:dn.value.trim(),username:un.value.trim(),gender:gender.value,dob:dob.value,mobile:mobile.value.trim(),email:email.value.trim(),country:country.value.trim(),password:pw.value});load()}
+ try{const d=await api('POST','/api/signup',{displayName:dn.value.trim(),username:un.value.trim(),gender:gender.value,dob:dob.value,mobile:mobile.value.trim(),email:email.value.trim(),country:country.value.trim(),password:pw.value});
+  storeSession(d.sessionToken,d.me);load()}
  catch(e){authView(e.message)}}
 async function login(){busyBtn('loginbtn','Logging in...');
- try{await api('POST','/api/login',{username:lun.value.trim(),password:lpw.value});load()}catch(e){authView(e.message)}}
+ try{const d=await api('POST','/api/login',{username:lun.value.trim(),password:lpw.value});
+  storeSession(d.sessionToken,d.me);lsSet('glowRememberAt',String(Date.now()));load()}catch(e){authView(e.message)}}
 function completeProfileView(msg=''){document.body.classList.remove('feedmode','livemode','golivemode');
  document.getElementById('nav').style.display='none';
  app.innerHTML=`<div class="card"><h2>Almost done ⭐</h2>
@@ -440,9 +527,30 @@ function completeProfileView(msg=''){document.body.classList.remove('feedmode','
 async function submitCompleteProfile(){busyBtn('cpbtn','Saving...');
  try{const d=await api('POST','/api/profile/complete',{username:cpun.value.trim(),displayName:cpdn.value.trim(),
   gender:cpgender.value,dob:cpdob.value,mobile:cpmobile.value.trim(),country:cpcountry.value.trim()});
-  me=d.me;load()}catch(e){completeProfileView(e.message)}}
+  me=d.me;storeSession(storedToken(),me);load()}catch(e){completeProfileView(e.message)}}
+// Restore the FULL normal app layout after Go Live / live room: the live
+// screens are fixed 100dvh with header/nav hidden, and pinch/page-zoom or
+// the keyboard can leave the whole app shrunk/minimized afterwards.
+function restoreLayout(){
+ document.body.classList.remove('livemode','golivemode');
+ document.body.style.height='';document.body.style.overflow='';
+ document.body.style.transform='';document.documentElement.style.height='';
+ document.documentElement.style.overflow='';document.documentElement.style.transform='';
+ const header=document.querySelector('header');if(header)header.style.display='';
+ const nav=document.getElementById('nav');if(nav&&me)nav.style.display='flex';
+ const bar=document.getElementById('installbar');if(bar)bar.style.display='';
+ const main=document.querySelector('main');
+ if(main){main.style.maxWidth='';main.style.padding='';main.style.height='';main.style.transform=''}
+ if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+ window.scrollTo(0,0);
+ // Reset any pinch/page zoom left over from the camera screen.
+ const meta=document.querySelector('meta[name="viewport"]');
+ if(meta){meta.setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover')}}
+function stopLocalCamera(){stopFaceFx();
+ if(localStream){localStream.getTracks().forEach(tr=>tr.stop());localStream=null}}
 function view(v){if(me&&me.profileComplete===false)return completeProfileView();
- clearInterval(pollTimer);pkRtcCleanup();pkPanelOpen=false;cohostPanelOpen=false;liveUiHidden=false;liveRoomKey='';liveCommentIds=new Set();document.body.classList.remove('livemode','golivemode');
+ clearInterval(pollTimer);pkRtcCleanup();pkPanelOpen=false;cohostPanelOpen=false;liveUiHidden=false;liveRoomKey='';liveCommentIds=new Set();
+ if(v!=='golive')restoreLayout();
  document.body.classList.toggle('feedmode',v==='home');setNav(v==='messages'?'inbox':v==='search'?'discover':v);
  ({home,discover,search:searchView,upload,inbox,messages:inbox,golive,wallet,profile,settings,admin}[v]||home)()}
 async function shareLink(path,title){const url=location.origin+path;
@@ -770,6 +878,8 @@ async function settings(){await refresh();pendingAvatar=undefined;const st=me.se
  <label class="small">📹 Video call coin target (no call without gifts)</label>
  <input id="ptarget" type="number" value="${me.videoCallTarget}">
  <button onclick="saveSettings()">Save profile</button></div>
+ <div class="card"><h3>🔑 Stay logged in</h3>
+ <p class="small">✅ You are logged in on this phone and will stay logged in — closing and reopening the app will not ask for login again. Only tap Logout if you want to sign out.</p></div>
  <div class="card"><h3>🔒 Privacy</h3>
  <div class="setrow"><div class="lab"><b>Private account</b><div class="small">Only approved followers can see your posts and live streams. Others must send a follow request.</div></div>
  <label class="switch"><input type="checkbox" id="setprivate" ${st.privateAccount?'checked':''} onchange="saveSettings()"><span class="track"></span></label></div>
@@ -793,7 +903,7 @@ async function settings(){await refresh();pendingAvatar=undefined;const st=me.se
  <button class="ghost smallbtn" onclick="blockUser(${u.id},true)">Unblock</button></div>`).join('')
   :'<span class="small">No blocked users.</span>'}</div>
  <div class="card"><h3>📷 Camera & filters</h3>${framingControlsHtml()}${qualityControlsHtml()}
- <p class="small">30 beauty and fair filters are in the strip at the bottom of the Go Live camera. Tap Beauty during live to change filter or quality.</p></div>
+ <p class="small">48 filters are in the strip at the bottom of the Go Live camera — beauty, fair and Snapchat-style Snap face effects. Tap Beauty during live to change filter or quality.</p></div>
  <div class="card"><h3>👛 Wallet & coins</h3>
  <p>🪙 ${me.coins} coins · 💎 ${me.diamonds} diamonds · ⭐ ${me.points||0} points</p>
  <button onclick="view('wallet')">Open wallet</button>
@@ -841,7 +951,8 @@ async function saveSettings(){try{const payload={
  const d=await api('POST','/api/settings',payload);
  me=d.me;pendingAvatar=undefined;applyLang();await refresh();alert('Settings saved ✅')}catch(e){alert(e.message)}}
 async function respondFollow(id,approve){await api('POST','/api/follow-requests/respond',{userId:id,approve});settings()}
-async function logout(){await api('POST','/api/logout',{});location.reload()}
+async function logout(){try{await api('POST','/api/logout',{})}catch(e){}
+ clearSession();authView('You have logged out. Log in once to stay logged in again on this phone.')}
 // ---------- Inbox ----------
 async function inbox(){await refresh();
  const d=await api('GET','/api/conversations');
@@ -950,7 +1061,7 @@ function camDiagText(){const tr=camTrack();const v=document.getElementById('cam'
   ' · framing: '+(camFraming==='wide'?'Wide':'Normal')+' full screen · frame scale: '+camBaseScale.toFixed(2)+'<br>'+
   'Quality: '+CAM_QUALITY[camQuality].label+' (asked '+CAM_QUALITY[camQuality].w+' x '+CAM_QUALITY[camQuality].h+
   ', actual '+(st.width||'?')+' x '+(st.height||'?')+')<br>'+
-  'Filter: '+FILTERNAMES[filterIdx]+' · Smooth mode: '+(smoothMode?'ON (no blur, light effects)':'OFF')+
+  'Filter: '+FILTERNAMES[filterIdx]+(currentEffect()?' (Snap effect: '+currentEffect()+', face '+(fxFace&&Date.now()-fxFaceAt<2500?'tracked':'centred — adjust in Beauty')+')':'')+' · Smooth mode: '+(smoothMode?'ON (no blur, light effects)':'OFF')+
   (q?'<br>Frames: '+q.totalVideoFrames+' shown, '+q.droppedVideoFrames+' dropped':'')}
 function updateCamDiag(){document.querySelectorAll('.camdiag').forEach(e=>e.innerHTML=camDiagText())}
 function camTrack(){return localStream?localStream.getVideoTracks()[0]:null}
@@ -1014,7 +1125,8 @@ function attachSwipeHide(el,room,onToggle){if(!el||el.dataset.swipe)return;el.da
   if(room.dataset.suppressClick&&Date.now()-+room.dataset.suppressClick<400){
    e.stopPropagation();e.preventDefault()}},true)}
 // ---------- Go Live setup ----------
-let filterIdx=0; // Natural by default: no filter pass over live video = smooth first
+let filterIdx=(()=>{try{const v=+localStorage.getItem('glowFilter');
+ return Number.isInteger(v)&&v>=0&&v<48?v:0}catch(e){return 0}})(); // saved filter, Natural first time
 // 30 filters, each with its own look. Fair filters brighten, lift shadows
 // (lower contrast) and reduce yellow/red cast (lower saturation, small hue
 // shift) so dark skin looks fairer without a grey washout.
@@ -1048,11 +1160,238 @@ const FILTERS=[
  [1.06,1.08,1,0,0,1],                   // Mono
  [1.00,1.28,1,0,0,1],                   // Noir
  [1.15,1.06,1.28,4,0.02,0],             // Sparkle
- [1.12,1.03,1.42,-10,0.03,0]];          // Candy
-const FILTERNAMES=['Natural','Beauty','Glow Skin','Soft','Clear','Bright','Studio','Fair','Extra Fair','White Glow','Porcelain','Ivory','Peach','Rosy','Warm','Cool','Fresh','Vivid','Sunset','Ocean','Pink','Purple Dream','Night Glow','Vintage','Film','Sepia','Mono','Noir','Sparkle','Candy'];
-const FILTERCATS=['Beauty','Beauty','Beauty','Beauty','Beauty','Beauty','Beauty','Fair','Fair','Fair','Fair','Fair','Fair','Fair','Vibe','Vibe','Vibe','Vibe','Vibe','Vibe','Vibe','Vibe','Vibe','Retro','Retro','Retro','Retro','Retro','Fun','Fun'];
-const FILTERICONS=['🚫','✨','🌟','☁️','💎','☀️','🎬','🤍','⚪','🌕','🏺','🦢','🍑','🌸','🔥','❄️','🌿','🌈','🌅','🌊','🎀','💜','🌙','🎞️','🎥','📜','⬜','⬛','💫','🍬'];
-const FILTERDOTS=['linear-gradient(135deg,#3a3350,#16101f)','linear-gradient(135deg,#ffb6d9,#ff7eb6)','linear-gradient(135deg,#ffe3a3,#ffb300)','linear-gradient(135deg,#f3e8ff,#c9a7eb)','linear-gradient(135deg,#d6f5ff,#38b6ff)','linear-gradient(135deg,#fff6c9,#ffd54f)','linear-gradient(135deg,#c9d6ff,#5a6bff)','linear-gradient(135deg,#fff3e0,#ffcc9e)','linear-gradient(135deg,#ffffff,#ffe0bd)','linear-gradient(135deg,#ffffff,#f7e8ff)','linear-gradient(135deg,#fdfbfb,#e8d8f0)','linear-gradient(135deg,#fffaf0,#f0d9b5)','linear-gradient(135deg,#ffd9b3,#ff9e7a)','linear-gradient(135deg,#ffc2d1,#ff5d8f)','linear-gradient(135deg,#ffd29d,#ff8c42)','linear-gradient(135deg,#b8ecff,#4dabf7)','linear-gradient(135deg,#d3f9d8,#51cf66)','linear-gradient(135deg,#69db7c,#9775fa)','linear-gradient(135deg,#ffb347,#ff5e78)','linear-gradient(135deg,#7ee8fa,#0061ff)','linear-gradient(135deg,#ffc2e2,#ff4fa3)','linear-gradient(135deg,#d0bfff,#7b2ff7)','linear-gradient(135deg,#2b2d5c,#7b2ff7)','linear-gradient(135deg,#d8b48f,#8a6242)','linear-gradient(135deg,#a8a29e,#44403c)','linear-gradient(135deg,#e6c79c,#9c6642)','linear-gradient(135deg,#f8f9fa,#868e96)','linear-gradient(135deg,#495057,#000000)','linear-gradient(135deg,#fff3bf,#f59f00)','linear-gradient(135deg,#ff8fab,#8ec5fc)'];
+ [1.12,1.03,1.42,-10,0.03,0],           // Candy
+ [1.13,0.96,1.06,-3,0.02,0],            // Snap Beauty
+ [1.11,0.98,1.12,-9,0.04,0],            // Rosy Cheeks
+ [1.09,1.00,1.16,-11,0.03,0],           // Lip Tint
+ [1.14,1.05,1.10,3,0.01,0],             // Eye Glow
+ [1.12,1.04,1.18,6,0.01,0],             // Sparkle Stars
+ [1.10,1.01,1.20,-13,0.04,0],           // Hearts
+ [1.12,0.99,1.14,-5,0.05,0],            // Flower Crown
+ [1.08,1.02,1.10,-2,0.08,0],            // Dog Ears
+ [1.09,1.01,1.08,5,0.02,0],             // Cat Ears
+ [1.05,1.10,1.14,0,0.06,0],             // Sunglasses
+ [1.13,1.04,1.16,-4,0.10,0],            // Crown
+ [1.16,0.98,1.04,7,0.02,0],            // Halo
+ [1.10,1.05,1.30,14,0.01,0],            // Rainbow
+ [1.11,1.00,1.18,-7,0.03,0],            // Butterfly
+ [1.12,0.97,1.05,-6,0.03,0],            // Bunny Ears
+ [1.06,1.08,1.16,-16,0.05,0],           // Devil Horns
+ [1.18,0.96,1.02,9,0.01,0],             // Angel Glow
+ [1.07,1.12,1.38,24,0.01,0]];           // Neon Glow
+const FILTERNAMES=['Natural','Beauty','Glow Skin','Soft','Clear','Bright','Studio','Fair','Extra Fair','White Glow','Porcelain','Ivory','Peach','Rosy','Warm','Cool','Fresh','Vivid','Sunset','Ocean','Pink','Purple Dream','Night Glow','Vintage','Film','Sepia','Mono','Noir','Sparkle','Candy','Snap Beauty','Rosy Cheeks','Lip Tint','Eye Glow','Sparkle Stars','Hearts','Flower Crown','Dog Ears','Cat Ears','Sunglasses','Crown','Halo','Rainbow','Butterfly','Bunny Ears','Devil Horns','Angel Glow','Neon Glow'];
+const FILTERCATS=['Beauty','Beauty','Beauty','Beauty','Beauty','Beauty','Beauty','Fair','Fair','Fair','Fair','Fair','Fair','Fair','Vibe','Vibe','Vibe','Vibe','Vibe','Vibe','Vibe','Vibe','Vibe','Retro','Retro','Retro','Retro','Retro','Fun','Fun','Snap','Snap','Snap','Snap','Snap','Snap','Snap','Snap','Snap','Snap','Snap','Snap','Snap','Snap','Snap','Snap','Snap','Snap'];
+const FILTERICONS=['🚫','✨','🌟','☁️','💎','☀️','🎬','🤍','⚪','🌕','🏺','🦢','🍑','🌸','🔥','❄️','🌿','🌈','🌅','🌊','🎀','💜','🌙','🎞️','🎥','📜','⬜','⬛','💫','🍬','😍','🌸','💋','👁️','⭐','💖','🌺','🐶','🐱','🕶️','👑','😇','🌈','🦋','🐰','😈','🪽','💜'];
+const FILTERDOTS=['linear-gradient(135deg,#3a3350,#16101f)','linear-gradient(135deg,#ffb6d9,#ff7eb6)','linear-gradient(135deg,#ffe3a3,#ffb300)','linear-gradient(135deg,#f3e8ff,#c9a7eb)','linear-gradient(135deg,#d6f5ff,#38b6ff)','linear-gradient(135deg,#fff6c9,#ffd54f)','linear-gradient(135deg,#c9d6ff,#5a6bff)','linear-gradient(135deg,#fff3e0,#ffcc9e)','linear-gradient(135deg,#ffffff,#ffe0bd)','linear-gradient(135deg,#ffffff,#f7e8ff)','linear-gradient(135deg,#fdfbfb,#e8d8f0)','linear-gradient(135deg,#fffaf0,#f0d9b5)','linear-gradient(135deg,#ffd9b3,#ff9e7a)','linear-gradient(135deg,#ffc2d1,#ff5d8f)','linear-gradient(135deg,#ffd29d,#ff8c42)','linear-gradient(135deg,#b8ecff,#4dabf7)','linear-gradient(135deg,#d3f9d8,#51cf66)','linear-gradient(135deg,#69db7c,#9775fa)','linear-gradient(135deg,#ffb347,#ff5e78)','linear-gradient(135deg,#7ee8fa,#0061ff)','linear-gradient(135deg,#ffc2e2,#ff4fa3)','linear-gradient(135deg,#d0bfff,#7b2ff7)','linear-gradient(135deg,#2b2d5c,#7b2ff7)','linear-gradient(135deg,#d8b48f,#8a6242)','linear-gradient(135deg,#a8a29e,#44403c)','linear-gradient(135deg,#e6c79c,#9c6642)','linear-gradient(135deg,#f8f9fa,#868e96)','linear-gradient(135deg,#495057,#000000)','linear-gradient(135deg,#fff3bf,#f59f00)','linear-gradient(135deg,#ff8fab,#8ec5fc)','linear-gradient(135deg,#ffe0ec,#ff8fab)','linear-gradient(135deg,#ffc2d1,#ff7096)','linear-gradient(135deg,#ffb3c6,#e53888)','linear-gradient(135deg,#caf0f8,#48cae4)','linear-gradient(135deg,#fff3bf,#ffd43b)','linear-gradient(135deg,#ffd6e0,#ff4d6d)','linear-gradient(135deg,#d8f3dc,#ff8fab)','linear-gradient(135deg,#e6ccb2,#9c6644)','linear-gradient(135deg,#e0aaff,#7b2ff7)','linear-gradient(135deg,#495057,#000000)','linear-gradient(135deg,#ffe066,#f59f00)','linear-gradient(135deg,#ffffff,#a5d8ff)','linear-gradient(135deg,#ff6b6b,#4dabf7)','linear-gradient(135deg,#bdb2ff,#ff8fab)','linear-gradient(135deg,#ffffff,#ffc2d1)','linear-gradient(135deg,#ff8787,#c92a2a)','linear-gradient(135deg,#ffffff,#d0bfff)','linear-gradient(135deg,#3bc9db,#9775fa)'];
+
+// Snapchat-style face effects: canvas overlay drawn over the camera.
+// Face position comes from the FaceDetector API when the phone/browser
+// supports it; otherwise a centred estimate is used and the host can
+// adjust effect position/size in the Beauty panel. Animated sparkles,
+// hearts and butterflies; beauty effects add a soft blurred-skin glow.
+const FILTEREFFECTS=[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'sparkles','hearts',
+ 'snapbeauty','blush','liptint','eyeglow','sparkles','hearts','flowercrown','dog','cat','sunglasses','crown','halo','rainbow','butterfly','bunny','devil','angel','neon'];
+let fxDy=(()=>{try{return +localStorage.getItem('glowFxDy')||0}catch(e){return 0}})();
+let fxScale=(()=>{try{const v=+localStorage.getItem('glowFxScale');return v>=0.6&&v<=1.6?v:1}catch(e){return 1}})();
+let fxRaf=null,fxLastDraw=0,fxDetector=null,fxFace=null,fxFaceAt=0,fxDetectBusy=false,fxSmoothBox=null;
+function setFxDy(v){fxDy=+v||0;try{localStorage.setItem('glowFxDy',fxDy)}catch(e){}}
+function setFxScale(v){fxScale=Math.min(1.6,Math.max(0.6,+v||1));try{localStorage.setItem('glowFxScale',fxScale)}catch(e){}}
+function currentEffect(){return FILTEREFFECTS[filterIdx]||null}
+function ensureFaceFx(v){const parent=v&&v.parentElement;if(!parent)return null;
+ if(!/(gostage|livestage|pkpane|stage)/.test(parent.className||''))return null;
+ let c=parent.querySelector(':scope > .facefx');
+ if(!c){c=document.createElement('canvas');c.className='facefx';c.setAttribute('aria-hidden','true');
+  const wm=parent.querySelector(':scope > .wm');
+  if(wm)parent.insertBefore(c,wm);else parent.appendChild(c)}
+ return c}
+function stopFaceFx(){if(fxRaf)cancelAnimationFrame(fxRaf);fxRaf=null;
+ document.querySelectorAll('.facefx').forEach(c=>{const x=c.getContext('2d');
+  if(x)x.clearRect(0,0,c.width,c.height)})}
+function startFaceFx(){const v=document.getElementById('cam');
+ if(!v||!currentEffect()){stopFaceFx();return}
+ ensureFaceFx(v);
+ if(!fxRaf)fxRaf=requestAnimationFrame(drawFaceFx)}
+function fxPictureRect(v,pw,ph){ // where the camera picture sits on screen
+ const va=v.videoWidth&&v.videoHeight?v.videoWidth/v.videoHeight:9/16;
+ let picW=Math.min(pw,ph*va),picH=picW/va;
+ if(picH>ph){picH=ph;picW=picH*va}
+ picW*=camContainScale;picH*=camContainScale;
+ const cx=pw/2,cy=ph/2+(camShift/100)*ph;
+ return {x:cx-picW/2,y:cy-picH/2,w:picW,h:picH,cx,cy}}
+async function fxDetectFace(v){if(fxDetectBusy||!v.videoWidth)return;
+ if(!('FaceDetector' in window))return;
+ try{if(!fxDetector)fxDetector=new window.FaceDetector({fastMode:true,maxDetectedFaces:1});
+  fxDetectBusy=true;
+  const faces=await fxDetector.detect(v);
+  if(faces&&faces.length){const b=faces[0].boundingBox;
+   const lm={};(faces[0].landmarks||[]).forEach(l=>{if(l.locations&&l.locations[0])lm[l.type]=l.locations[0]});
+   fxFace={x:b.x/v.videoWidth,y:b.y/v.videoHeight,w:b.width/v.videoWidth,h:b.height/v.videoHeight,
+    landmarks:Object.fromEntries(Object.entries(lm).map(([k,pt])=>[k,{x:pt.x/v.videoWidth,y:pt.y/v.videoHeight}]))};
+   fxFaceAt=Date.now()}}catch(e){}finally{fxDetectBusy=false}}
+function fxFaceGeometry(v,pw,ph){
+ const rect=fxPictureRect(v,pw,ph),mirror=facing==='user'?-1:1;
+ const mapX=nx=>rect.cx+mirror*(nx-0.5)*rect.w;
+ const mapY=ny=>rect.y+ny*rect.h;
+ let box=null;
+ if(fxFace&&Date.now()-fxFaceAt<2500){
+  const f=fxFace;
+  box={cx:mapX(f.x+f.w/2),cy:mapY(f.y+f.h/2),fw:Math.abs(f.w*rect.w),fh:f.h*rect.h};
+  const lm=f.landmarks||{};
+  if(lm.eye)box.eye={x:mapX(lm.eye.x),y:mapY(lm.eye.y)};
+  if(lm.nose)box.nose={x:mapX(lm.nose.x),y:mapY(lm.nose.y)};
+  if(lm.mouth)box.mouth={x:mapX(lm.mouth.x),y:mapY(lm.mouth.y)};
+ }else{ // centred estimate: wide zoom-out face, host can adjust in Beauty
+  const fw=Math.min(pw*0.58,ph*0.36);
+  box={cx:pw/2,cy:ph*0.37,fw,fh:fw*1.28}}
+ box.cy+=fxDy;box.fw*=fxScale;box.fh*=fxScale;
+ // smooth movement so effects do not jitter
+ if(fxSmoothBox){const a=0.35;
+  ['cx','cy','fw','fh'].forEach(k=>box[k]=fxSmoothBox[k]+(box[k]-fxSmoothBox[k])*a)}
+ fxSmoothBox={cx:box.cx,cy:box.cy,fw:box.fw,fh:box.fh};
+ box.eyeL=box.eye||{x:box.cx-box.fw*0.19,y:box.cy-box.fh*0.12};
+ box.eyeR={x:box.cx+(box.cx-box.eyeL.x),y:box.eyeL.y};
+ box.nose=box.nose||{x:box.cx,y:box.cy+box.fh*0.08};
+ box.mouth=box.mouth||{x:box.cx,y:box.cy+box.fh*0.31};
+ return {box,rect}}
+function fxEllipse(ctx,x,y,rx,ry,fill){ctx.beginPath();
+ ctx.ellipse(x,y,Math.max(1,rx),Math.max(1,ry),0,0,Math.PI*2);
+ ctx.fillStyle=fill;ctx.fill()}
+function fxSoftSkin(ctx,v,rect,box,k){ // blurred bright copy over face = smooth skin look
+ ctx.save();ctx.beginPath();
+ ctx.ellipse(box.cx,box.cy,box.fw*0.52,box.fh*0.54,0,0,Math.PI*2);ctx.clip();
+ ctx.globalAlpha=0.36*k;
+ try{ctx.filter='blur('+(smoothMode?5:8)+'px) brightness(1.10) saturate(1.04)'}catch(e){}
+ if(facing==='user'){ctx.translate(rect.cx*2,0);ctx.scale(-1,1)}
+ ctx.drawImage(v,rect.x,rect.y,rect.w,rect.h);
+ ctx.restore();
+ const g=ctx.createRadialGradient(box.cx,box.cy-box.fh*0.1,box.fw*0.1,box.cx,box.cy,box.fw*0.75);
+ g.addColorStop(0,'rgba(255,240,245,'+(0.20*k)+')');g.addColorStop(1,'rgba(255,240,245,0)');
+ ctx.fillStyle=g;ctx.fillRect(box.cx-box.fw,box.cy-box.fh,box.fw*2,box.fh*2)}
+function fxParticles(ctx,pw,ph,t,kind,k){
+ const n=smoothMode?14:26;
+ for(let i=0;i<n;i++){const seed=Math.sin(i*127.1)*43758.5453;
+  const rx=seed-Math.floor(seed),ry=Math.sin(i*311.7)*12543.2;
+  const x=((rx+ (kind==='hearts'?0.015:0.008)*Math.sin(t/700+i))*pw);
+  const y=(((ry-Math.floor(ry)) - (t/(kind==='hearts'?9000:12000))*(0.4+rx*0.6))%1+1)%1*ph;
+  const size=(kind==='hearts'?15:11)+rx*17;
+  const tw=0.45+0.55*Math.abs(Math.sin(t/420+i*1.7));
+  ctx.save();ctx.globalAlpha=tw*k;ctx.font=size+'px serif';ctx.textAlign='center';
+  ctx.fillText(kind==='hearts'?(i%3?'💖':'💗'):(i%3?'✨':'⭐'),x,y);ctx.restore()}}
+function drawFaceFx(t){fxRaf=null;
+ const v=document.getElementById('cam'),effect=currentEffect();
+ if(!v||!effect)return;
+ const canvas=ensureFaceFx(v);if(!canvas)return;
+ const parent=canvas.parentElement,pw=parent.clientWidth,ph=parent.clientHeight;
+ if(!pw||!ph){fxRaf=requestAnimationFrame(drawFaceFx);return}
+ const minGap=smoothMode?42:33; // ~24-30fps: smooth on mid-range phones
+ if(t-fxLastDraw<minGap){fxRaf=requestAnimationFrame(drawFaceFx);return}
+ fxLastDraw=t;
+ if(!document.hidden&&v.videoWidth&&Date.now()-fxFaceAt>320)fxDetectFace(v);
+ const dpr=Math.min(window.devicePixelRatio||1,smoothMode?1:1.5);
+ if(canvas.width!==Math.round(pw*dpr)||canvas.height!==Math.round(ph*dpr)){
+  canvas.width=Math.round(pw*dpr);canvas.height=Math.round(ph*dpr)}
+ const ctx=canvas.getContext('2d');
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,pw,ph);
+ const k=Math.max(0.15,Math.min(1,(filterStrength/100)*(smoothMode?0.9:1)+0.15));
+ const {box,rect}=fxFaceGeometry(v,pw,ph);
+ const {cx,cy,fw,fh}=box,top=cy-fh/2;
+ ctx.save();ctx.globalAlpha=k;ctx.lineCap='round';ctx.lineJoin='round';
+ const emoji=(ch,x,y,size)=>{ctx.font=size+'px serif';ctx.textAlign='center';
+  ctx.textBaseline='middle';ctx.fillText(ch,x,y)};
+ if(['snapbeauty','blush','liptint','eyeglow','angel','flowercrown'].includes(effect)&&v.videoWidth)
+  fxSoftSkin(ctx,v,rect,box,k);
+ if(effect==='blush'||effect==='snapbeauty'||effect==='angel'){
+  [-1,1].forEach(side=>{const x=cx+side*fw*0.30,y=cy+fh*0.10;
+   const g=ctx.createRadialGradient(x,y,2,x,y,fw*0.20);
+   g.addColorStop(0,'rgba(255,105,150,'+(0.55*k)+')');g.addColorStop(1,'rgba(255,105,150,0)');
+   ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y,fw*0.20,fw*0.13,0,0,Math.PI*2);ctx.fill()})}
+ if(effect==='liptint'||effect==='snapbeauty')
+  fxEllipse(ctx,box.mouth.x,box.mouth.y,fw*0.13,fh*0.035,'rgba(232,30,95,'+(0.55*k)+')');
+ if(effect==='eyeglow'||effect==='snapbeauty'||effect==='angel'){
+  [box.eyeL,box.eyeR].forEach(e=>{emoji('✨',e.x,e.y-fh*0.05,fw*0.16);
+   fxEllipse(ctx,e.x,e.y,fw*0.055,fw*0.035,'rgba(255,255,255,'+(0.35*k)+')')})}
+ if(effect==='sparkles')fxParticles(ctx,pw,ph,t,'sparkles',k);
+ if(effect==='hearts'){fxParticles(ctx,pw,ph,t,'hearts',k);
+  emoji('💖',cx-fw*0.42,top-fh*0.02,fw*0.24);emoji('💗',cx+fw*0.42,top-fh*0.02,fw*0.24)}
+ if(effect==='flowercrown'){const flowers=['🌸','🌺','🌼','🌷','🌹','🌻','🌸'];
+  flowers.forEach((f,i)=>{const a=Math.PI*(0.08+0.84*i/(flowers.length-1));
+   emoji(f,cx-Math.cos(a)*fw*0.46,top+fh*0.03-Math.sin(a)*fh*0.10,fw*0.20)})}
+ if(effect==='dog'){[-1,1].forEach(side=>{
+   ctx.save();ctx.translate(cx+side*fw*0.38,top+fh*0.02);ctx.rotate(side*0.5);
+   fxEllipse(ctx,0,fh*0.10,fw*0.13,fh*0.24,'rgba(122,72,38,0.95)');
+   fxEllipse(ctx,0,fh*0.12,fw*0.07,fh*0.16,'rgba(232,170,140,0.95)');ctx.restore()});
+  fxEllipse(ctx,box.nose.x,box.nose.y,fw*0.11,fh*0.055,'rgba(25,18,22,0.95)');
+  fxEllipse(ctx,box.mouth.x,box.mouth.y+fh*0.055,fw*0.10,fh*0.075,'rgba(255,110,150,0.95)')}
+ if(effect==='cat'||effect==='bunny'){[-1,1].forEach(side=>{
+   ctx.save();ctx.translate(cx+side*fw*0.30,top+fh*0.01);ctx.rotate(side*(effect==='cat'?0.28:0.16));
+   if(effect==='cat'){ctx.beginPath();ctx.moveTo(-fw*0.14,0);ctx.lineTo(0,-fh*0.30);
+    ctx.lineTo(fw*0.14,0);ctx.closePath();ctx.fillStyle='rgba(45,35,60,0.96)';ctx.fill();
+    ctx.beginPath();ctx.moveTo(-fw*0.07,-fh*0.03);ctx.lineTo(0,-fh*0.20);
+    ctx.lineTo(fw*0.07,-fh*0.03);ctx.closePath();ctx.fillStyle='rgba(255,150,190,0.95)';ctx.fill()}
+   else{fxEllipse(ctx,0,-fh*0.24,fw*0.10,fh*0.30,'rgba(255,255,255,0.97)');
+    fxEllipse(ctx,0,-fh*0.24,fw*0.05,fh*0.21,'rgba(255,160,195,0.97)')}
+   ctx.restore()});
+  if(effect==='cat'){ctx.strokeStyle='rgba(255,255,255,0.9)';ctx.lineWidth=Math.max(2,fw*0.012);
+   [-1,1].forEach(side=>[-0.03,0.03].forEach(dy=>{ctx.beginPath();
+    ctx.moveTo(cx+side*fw*0.16,box.nose.y+fh*dy);
+    ctx.lineTo(cx+side*fw*0.52,box.nose.y+fh*(dy*2.2));ctx.stroke()}));
+   fxEllipse(ctx,box.nose.x,box.nose.y,fw*0.045,fh*0.028,'rgba(255,105,150,0.95)')}}
+ if(effect==='sunglasses'){const y=(box.eyeL.y+box.eyeR.y)/2;
+  ctx.fillStyle='rgba(12,10,20,0.94)';
+  [box.eyeL,box.eyeR].forEach(e=>{ctx.beginPath();
+   const w=fw*0.30,h=fh*0.15;
+   if(ctx.roundRect)ctx.roundRect(e.x-w/2,y-h/2,w,h,h*0.42);else ctx.rect(e.x-w/2,y-h/2,w,h);
+   ctx.fill()});
+  ctx.strokeStyle='rgba(12,10,20,0.94)';ctx.lineWidth=Math.max(4,fw*0.025);
+  ctx.beginPath();ctx.moveTo(box.eyeL.x+fw*0.14,y-fh*0.02);
+  ctx.lineTo(box.eyeR.x-fw*0.14,y-fh*0.02);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,0.55)';ctx.lineWidth=Math.max(2,fw*0.012);
+  [box.eyeL,box.eyeR].forEach(e=>{ctx.beginPath();
+   ctx.moveTo(e.x-fw*0.09,y+fh*0.035);ctx.lineTo(e.x+fw*0.02,y-fh*0.045);ctx.stroke()})}
+ if(effect==='crown'){const y=top-fh*0.03,w=fw*0.72,h=fh*0.24;
+  ctx.beginPath();ctx.moveTo(cx-w/2,y);ctx.lineTo(cx-w/2,y-h*0.72);ctx.lineTo(cx-w*0.24,y-h*0.34);
+  ctx.lineTo(cx,y-h);ctx.lineTo(cx+w*0.24,y-h*0.34);ctx.lineTo(cx+w/2,y-h*0.72);
+  ctx.lineTo(cx+w/2,y);ctx.closePath();
+  const g=ctx.createLinearGradient(cx,y-h,cx,y);
+  g.addColorStop(0,'#ffe873');g.addColorStop(1,'#f5a300');
+  ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#b97a00';ctx.lineWidth=2;ctx.stroke();
+  ['#ff2e63','#38b6ff','#7b2ff7'].forEach((c,i)=>
+   fxEllipse(ctx,cx+(i-1)*w*0.24,y-h*0.18,fw*0.035,fw*0.035,c));
+  fxParticles(ctx,pw,ph,t,'sparkles',k*0.8)}
+ if(effect==='halo'||effect==='angel'){const y=top-fh*0.14;
+  ctx.save();ctx.shadowColor='rgba(255,220,90,0.95)';ctx.shadowBlur=22;
+  ctx.strokeStyle='rgba(255,226,110,0.98)';ctx.lineWidth=Math.max(4,fw*0.035);
+  ctx.beginPath();ctx.ellipse(cx,y,fw*0.34,fh*0.065,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+  if(effect==='angel'){[-1,1].forEach(side=>emoji('🪽',cx+side*fw*0.62,cy+fh*0.02,fw*0.42));
+   fxParticles(ctx,pw,ph,t,'sparkles',k*0.7)}}
+ if(effect==='rainbow'){const cols=['#ff3b30','#ff9500','#ffcc00','#34c759','#0a84ff','#bf5af2'];
+  cols.forEach((c,i)=>{ctx.strokeStyle=c;ctx.globalAlpha=0.82*k;
+   ctx.lineWidth=Math.max(5,fw*0.045);ctx.beginPath();
+   ctx.arc(cx,top+fh*0.16,fw*(0.62-i*0.055),Math.PI*1.04,Math.PI*1.96);ctx.stroke()});
+  ctx.globalAlpha=k;emoji('☁️',cx-fw*0.62,top+fh*0.14,fw*0.30);
+  emoji('☁️',cx+fw*0.62,top+fh*0.14,fw*0.30);
+  fxParticles(ctx,pw,ph,t,'sparkles',k*0.7)}
+ if(effect==='butterfly'){for(let i=0;i<(smoothMode?5:8);i++){
+   const a=t/900+i*1.35,x=cx+Math.sin(a)*fw*(0.55+0.12*Math.sin(i*2.1)),
+    y=top+fh*(0.02+0.30*(0.5+0.5*Math.cos(a*0.8+i)));
+   emoji(i%2?'🦋':'✨',x,y,fw*(0.16+0.03*Math.sin(t/300+i)))}}
+ if(effect==='devil'){[-1,1].forEach(side=>{ctx.save();
+   ctx.translate(cx+side*fw*0.30,top+fh*0.02);ctx.rotate(side*0.35);
+   ctx.beginPath();ctx.moveTo(-fw*0.10,0);ctx.quadraticCurveTo(0,-fh*0.34,fw*0.10,-fh*0.02);
+   ctx.quadraticCurveTo(0,-fh*0.10,-fw*0.10,0);ctx.fillStyle='rgba(210,25,45,0.97)';ctx.fill();
+   ctx.restore()});
+  const g=ctx.createRadialGradient(cx,cy,fw*0.2,cx,cy,fw*0.9);
+  g.addColorStop(0,'rgba(255,45,70,0)');g.addColorStop(1,'rgba(255,45,70,'+(0.22*k)+')');
+  ctx.fillStyle=g;ctx.fillRect(cx-fw,cy-fh,fw*2,fh*2)}
+ if(effect==='neon'){ctx.save();ctx.shadowColor='#ff2fd6';ctx.shadowBlur=24;
+  ctx.strokeStyle='rgba(255,47,214,0.95)';ctx.lineWidth=Math.max(3,fw*0.022);
+  ctx.beginPath();ctx.ellipse(cx,cy,fw*0.56,fh*0.57,0,0,Math.PI*2);ctx.stroke();
+  ctx.shadowColor='#00e5ff';ctx.strokeStyle='rgba(0,229,255,0.9)';
+  ctx.beginPath();ctx.ellipse(cx,cy,fw*0.62,fh*0.63,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+  fxParticles(ctx,pw,ph,t,'sparkles',k)}
+ ctx.restore();
+ if(currentEffect()&&document.getElementById('cam'))fxRaf=requestAnimationFrame(drawFaceFx)}
+
 function filterStripHtml(){let lastCat='';
  return `<div class="filterstrip" aria-label="Filters, swipe and tap">${FILTERNAMES.map((f,i)=>{
  const cat=FILTERCATS[i]!==lastCat?`<span class="filtercat">${FILTERCATS[i]}</span>`:'';
@@ -1060,9 +1399,13 @@ function filterStripHtml(){let lastCat='';
  return cat+`<button class="${i===filterIdx?'active':''}" data-filter="${i}" onclick="setFilter(${i})" aria-label="Filter ${f}">
  <span class="fdot" style="background:${FILTERDOTS[i]}">${FILTERICONS[i]}</span><span class="fname">${f}</span></button>`}).join('')}</div>`}
 function beautySettingsControls(){return `${framingControlsHtml()}${qualityControlsHtml()}<label class="small">✨ Beauty/filter strength</label>
-<input id="fstrength" type="range" min="0" max="100" value="${filterStrength}" oninput="filterStrength=+this.value;applyFilter()">
+<input id="fstrength" type="range" min="0" max="100" value="${filterStrength}" oninput="filterStrength=+this.value;try{localStorage.setItem('glowFilterStrength',filterStrength)}catch(e){};applyFilter()">
+<label class="small">🎭 Snap effect position</label>
+<input type="range" min="-120" max="120" value="${fxDy}" oninput="setFxDy(this.value)" aria-label="Effect position up down">
+<label class="small">🎭 Snap effect size</label>
+<input type="range" min="0.6" max="1.6" step="0.05" value="${fxScale}" oninput="setFxScale(this.value)" aria-label="Effect size">
 <label class="small" style="display:block;margin-top:4px"><input type="checkbox" class="smoothcheck" style="width:auto" ${smoothMode?'checked':''} onchange="setSmooth(this.checked)"> ⚡ Smooth mode (recommended — no blur, light effects, stops live stutter)</label>
-<p class="small">30 filters: swipe the strip below the camera and tap to preview live. Fair, Extra Fair and White Glow make skin look fairer. Natural is smoothest.</p>
+<p class="small">48 filters: swipe the strip below the camera and tap to preview live. Snap filters add Snapchat-style face effects (ears, crown, hearts, sparkles, blush). Fair, Extra Fair and White Glow make skin look fairer. Natural is smoothest.</p>
 <details><summary>Camera info (screenshot this if camera is still wrong)</summary><div class="camdiag"></div></details>`}
 function filterControls(){return `${filterStripHtml()}${beautySettingsControls()}`}
 function setGoMode(m){goMode=m;
@@ -1072,9 +1415,7 @@ function toggleGoPanel(id){const p=document.getElementById(id);if(!p)return;
  const open=!p.classList.contains('open');
  document.querySelectorAll('.gopanel').forEach(x=>x.classList.remove('open'));
  if(open){p.classList.add('open');updateCamDiag()}}
-function closeGoLive(){document.body.classList.remove('golivemode');
- if(localStream){localStream.getTracks().forEach(tr=>tr.stop());localStream=null}
- view('home')}
+function closeGoLive(){stopLocalCamera();restoreLayout();view('home')}
 function golive(){document.body.classList.remove('feedmode','livemode');
  document.body.classList.add('golivemode');setNav('');
  app.innerHTML=`<div class="goscreen" id="goscreen">
@@ -1118,7 +1459,10 @@ function golive(){document.body.classList.remove('feedmode','livemode');
    <button id="startlivebtn" class="gostart" onclick="startLive()">🔴 Start Live</button>
   </div>
  </div></div>`;previewCam()}
-function setFilter(i){filterIdx=i;document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',+b.dataset.filter===i));applyFilter();updateCamDiag()}
+function setFilter(i){filterIdx=i;fxSmoothBox=null;
+ try{localStorage.setItem('glowFilter',i)}catch(e){}
+ document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',+b.dataset.filter===i));
+ applyFilter();updateCamDiag()}
 function applyFilter(){const v=document.getElementById('cam');if(!v)return;
  const preset=FILTERS[filterIdx];
  // Strength slider interpolates from neutral, so preview changes smoothly.
@@ -1126,6 +1470,7 @@ function applyFilter(){const v=document.getElementById('cam');if(!v)return;
  // filter still clearly applies. One light CSS filter pass only: no blur,
  // no opacity() — those force full-screen compositing and live stutter.
  const k=(filterStrength/100)*(smoothMode?0.85:1);
+ startFaceFx(); // Snapchat-style overlay for Snap filters, instant preview
  if(!preset||k<0.05){v.style.filter='none';return}
  const mix=(target,neutral)=>+(neutral+(target-neutral)*k).toFixed(3);
  v.style.filter='brightness('+mix(preset[0],1)+') contrast('+mix(preset[1],1)+
@@ -1564,7 +1909,7 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
  const nc=document.getElementById('livechat');if(nc)nc.scrollTop=chatTop===null?nc.scrollHeight:chatTop;
  const ng=document.getElementById('giftstrip');if(ng)ng.scrollLeft=giftLeft;
  if(newGift&&newGift.userId!==me.id)giftEffect(newGift.text.split(' ')[0],newGift.text);
- privacyShield();}catch(e){if(!liveRoomKey){document.body.classList.remove('livemode');
+ privacyShield();}catch(e){if(!liveRoomKey){restoreLayout();
   app.innerHTML='<div class="card err">'+esc(e.message)+'<br><button onclick="view(\'home\')">Home</button></div>'}}
   finally{livePollBusy=false}};
  await render();clearInterval(pollTimer);pollTimer=setInterval(render,3000)}
@@ -1584,7 +1929,11 @@ async function gift(id,g){try{const giftObj=S.gifts.find(x=>x.id===g);
  giftEffect(giftObj.emoji,giftObj.name+(d.pkScore?' sent! PK score '+d.pkScore.scoreA+'-'+d.pkScore.scoreB+' ⚔️':' sent! Host 60% 💎'));
  setTimeout(()=>openStream(id),900)}catch(e){alert(e.message)}}
 async function setMode(id,m){await api('POST','/api/stream/mode',{streamId:id,mode:m,entryCoins:100});openStream(id,true)}
-async function endLive(){await api('POST','/api/stream/end',{});pkRtcCleanup();liveRoomKey='';pkPanelOpen=false;cohostPanelOpen=false;currentCohostId=null;currentPkId=null;currentIsHost=false;beautyOpen=false;liveUiHidden=false;view('home')}
+async function endLive(){stopLocalCamera();
+ try{await api('POST','/api/stream/end',{})}catch(e){}
+ pkRtcCleanup();liveRoomKey='';pkPanelOpen=false;cohostPanelOpen=false;currentCohostId=null;
+ currentPkId=null;currentStream=null;currentIsHost=false;beautyOpen=false;liveUiHidden=false;
+ restoreLayout();view('home')}
 // ---------- 1-to-1 video call (gift target rule) ----------
 async function setupPC(){pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
  if(!localStream)localStream=await startCameraStream();
@@ -1618,7 +1967,7 @@ async function checkIncoming(){try{if(document.body.classList.contains('livemode
  if(c.status==='ended'){clearInterval(pollTimer);view('home')}},2000)}
  else if(d.call)await api('POST','/api/call/answer',{callId:d.call.id,decline:true})}catch(e){}}
 setInterval(()=>{if(me)checkIncoming()},8000);
-async function endCall(){if(currentCall)await api('POST','/api/call/end',{callId:currentCall});if(pc)pc.close();view('home')}
+async function endCall(){stopLocalCamera();try{if(currentCall)await api('POST','/api/call/end',{callId:currentCall})}catch(e){}if(pc)pc.close();restoreLayout();view('home')}
 // ---------- Admin (Shakir) ----------
 async function admin(){document.body.classList.remove('feedmode');const d=await api('GET','/api/admin');
  app.innerHTML=`<div class="card"><h2>🛡️ Admin Dashboard — Shakir 👑</h2>
