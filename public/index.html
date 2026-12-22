@@ -27,7 +27,7 @@ button.smallbtn{padding:7px 13px;font-size:13px}
 .small{font-size:12px;color:#cbb3ea}.err{color:#ff8a80}.ok{color:#8affc1}
 .gift{display:inline-block;background:#241040;border:1px solid #4a2a7a;border-radius:12px;padding:8px;margin:4px;text-align:center;cursor:pointer;min-width:70px}
 video{width:100%;border-radius:16px;background:#000;aspect-ratio:9/13;object-fit:cover}
-.stage{position:relative}.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-24deg);opacity:.32;font-weight:900;pointer-events:none;font-size:20px;text-align:center;z-index:3}
+.stage{position:relative}.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-24deg);opacity:.2;font-weight:800;pointer-events:none;font-size:15px;text-align:center;z-index:3}
 .shield{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:5;border-radius:16px}
 .chat{max-height:46dvh;overflow:auto}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}
 /* ---- Bottom navigation: Home / Discover / + / Inbox / Profile ---- */
@@ -61,7 +61,7 @@ nav .createbtn{flex:0 0 58px}
 .followplus{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#fe2c55;color:#fff;width:20px;height:20px;border-radius:50%;font-size:15px;line-height:20px;text-align:center;font-weight:900}
 .floatheart{position:absolute;z-index:9;font-size:44px;pointer-events:none;animation:floatUp 1.4s ease-out forwards}
 @keyframes floatUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-240px) translateX(30px) scale(1.25) rotate(14deg);opacity:0}}
-.gifteffect{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font-size:110px;animation:giftPop 2.2s ease-out forwards;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.gifteffect{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font-size:88px;animation:giftPop 2.2s ease-out forwards;text-shadow:0 4px 24px rgba(0,0,0,.6)}
 .gifteffect div{font-size:20px;font-weight:900}
 @keyframes giftPop{0%{transform:scale(.3);opacity:0}18%{transform:scale(1.15);opacity:1}30%{transform:scale(1)}80%{opacity:1}100%{transform:translateY(-70px);opacity:0}}
 /* ---- Profile / grid / settings ---- */
@@ -94,7 +94,7 @@ nav .createbtn{flex:0 0 58px}
 /* ---- Full-screen live room ---- */
 body.livemode{overflow:hidden;height:100dvh}
 .liveroom{position:fixed;inset:0;height:100svh;height:100dvh;z-index:40;background:#000;display:flex;flex-direction:column;overflow:hidden}
-.livestage{position:absolute;inset:0;overflow:hidden;background:#000}
+.livestage{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 30%,#3b0a63,#000 78%)}
 .livestage video{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center;border-radius:0}
 .livestage .thumb{position:absolute;inset:0;height:100%;border-radius:0}
 .livestage .shield{border-radius:0;z-index:6}
@@ -124,7 +124,8 @@ body.livemode{overflow:hidden;height:100dvh}
 .livecontrols .likebtn{flex:0 0 auto;width:46px;height:46px;margin:0;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center}
 .stage.preview{aspect-ratio:9/14;max-height:52dvh;margin:0 auto;width:min(100%,calc(52dvh * 9 / 14))}
 .stage.preview video{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center}
-.livestage video,.stage.preview video{transform-origin:center;transition:transform .15s ease-out}
+.livestage video,.stage.preview video{transform-origin:center}
+body.smooth .rail .ricon{filter:none}body.smooth .livechat div,body.smooth .hostinfo{text-shadow:none}body.smooth .gifteffect{font-size:72px}body.smooth .wm{opacity:.14;font-size:13px}
 .zoombar{display:flex;align-items:center;gap:8px;padding:6px 10px;pointer-events:auto}
 .zoombar button{flex:0 0 auto;width:42px;height:42px;margin:0;padding:0;font-size:22px;border-radius:50%}
 .zoombar input[type=range]{flex:1;min-width:0;margin:0;padding:0;accent-color:#ff2e63}
@@ -193,6 +194,12 @@ let feedTab='foryou', lastGiftCommentId=0, facing='user', micOn=true, camOn=true
 let camZoom=1, camZoomMin=1, camZoomMax=3, nativeZoom=false, liveUiHidden=false, pendingAvatar=undefined;
 let pkGiftSide=null,currentPkId=null,pkPanelOpen=false,pkDismissedId=0,pkPromptedId=0;
 let pkPc=null,pkPcId=0,pkRemoteStream=null,pkIceSeen=0,pkRtcBusy=false;
+let camBaseScale=1, liveRoomKey='', liveCommentIds=new Set(), livePollBusy=false, liveLastCommentId=0;
+let smoothMode=(()=>{try{const v=localStorage.getItem('glowSmooth');if(v!==null)return v==='1';
+ return (navigator.hardwareConcurrency||8)<=8||(navigator.deviceMemory||4)<=4}catch(e){return true}})();
+function applySmooth(){document.body.classList.toggle('smooth',smoothMode)}
+function setSmooth(on){smoothMode=!!on;try{localStorage.setItem('glowSmooth',on?'1':'0')}catch(e){}applySmooth();applyFilter()}
+applySmooth();
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const I18N={home:'Home',discover:'Discover',inbox:'Inbox',profile:'Profile',following:'Following',foryou:'For You',settings:'Settings and privacy',upload:'Upload'};
@@ -230,13 +237,13 @@ function authView(msg=''){document.getElementById('nav').style.display='none';do
 <button onclick="login()">Login</button></div>`}
 async function signup(){try{await api('POST','/api/signup',{displayName:dn.value,username:un.value,gender:gender.value,dob:dob.value,mobile:mobile.value,email:email.value,country:country.value,password:pw.value});load()}catch(e){authView(e.message)}}
 async function login(){try{await api('POST','/api/login',{username:lun.value,password:lpw.value});load()}catch(e){authView(e.message)}}
-function view(v){clearInterval(pollTimer);pkRtcCleanup();liveUiHidden=false;document.body.classList.remove('livemode');
+function view(v){clearInterval(pollTimer);pkRtcCleanup();liveUiHidden=false;liveRoomKey='';liveCommentIds=new Set();document.body.classList.remove('livemode');
  document.body.classList.toggle('feedmode',v==='home');setNav(v==='messages'?'inbox':v);
  ({home,discover,upload,inbox,messages:inbox,golive,wallet,profile,settings,admin}[v]||home)()}
 async function shareLink(path,title){const url=location.origin+path;
  try{if(navigator.share){await navigator.share({title:title||'Glow Live',url});return}}catch(e){if(e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(url);alert('Link copied:\n'+url)}catch(e){prompt('Copy this link:',url)}}
-function spawnHearts(container){if(!container)return;for(let i=0;i<6;i++){const h=document.createElement('div');h.className='floatheart';h.textContent='❤️';
+function spawnHearts(container){if(!container)return;for(let i=0;i<(smoothMode?3:6);i++){const h=document.createElement('div');h.className='floatheart';h.textContent='❤️';
  h.style.right=(18+Math.random()*46)+'px';h.style.bottom=(110+Math.random()*60)+'px';h.style.animationDelay=(i*0.09)+'s';
  container.appendChild(h);setTimeout(()=>h.remove(),1900)}}
 function giftEffect(emoji,text){const room=document.querySelector('.liveroom')||document.querySelector('.feeditem');if(!room)return;
@@ -244,7 +251,7 @@ function giftEffect(emoji,text){const room=document.querySelector('.liveroom')||
  room.appendChild(d);setTimeout(()=>d.remove(),2300)}
 // ---------- Double-tap points ----------
 let lastTap={t:0,x:0,y:0};
-function heartsAt(container,x,y){if(!container)return;for(let i=0;i<7;i++){const h=document.createElement('div');
+function heartsAt(container,x,y){if(!container)return;for(let i=0;i<(smoothMode?4:7);i++){const h=document.createElement('div');
  h.className='floatheart';h.textContent=['❤️','💖','💗'][i%3];
  h.style.left=(x-22+(Math.random()*50-25))+'px';h.style.top=(y-22)+'px';h.style.animationDelay=(i*0.07)+'s';
  container.appendChild(h);setTimeout(()=>h.remove(),2000)}}
@@ -601,11 +608,17 @@ async function withdraw(){try{await api('POST','/api/withdraw',{method:wmethod.v
 // with object-fit:cover is centre-cropped into an extreme close-up (the
 // "too zoomed" bug). Landscape tracks use contain (full wide frame visible);
 // portrait tracks use cover like TikTok.
+// TikTok framing: portrait track fills the screen (cover, small crop).
+// A landscape track with cover would crop ~75% of the width = extreme
+// close-up, and contain leaves huge bars. Balanced wide-cover instead:
+// cover + slight scale-down so more of the frame (face/shoulders) shows.
 function fitCameraVideo(v){if(!v)return;const apply=()=>{if(!v.videoWidth||!v.videoHeight)return;
- const va=v.videoWidth/v.videoHeight;const box=v.parentElement?v.parentElement.getBoundingClientRect():null;
- const ba=box&&box.height?box.width/box.height:9/16;
- v.style.objectFit=va>ba*1.15?'contain':'cover'};
- v.addEventListener('loadedmetadata',apply);apply()}
+ const va=v.videoWidth/v.videoHeight;
+ v.style.objectFit='cover';v.style.objectPosition='center 38%';
+ camBaseScale=va>=1?0.8:(va>0.75?0.92:1);
+ applyZoom()};
+ if(!v.dataset.fitBound){v.dataset.fitBound='1';v.addEventListener('loadedmetadata',apply);
+  v.addEventListener('resize',apply)}apply()}
 function camTrack(){return localStream?localStream.getVideoTracks()[0]:null}
 async function setupZoom(){nativeZoom=false;camZoomMin=1;camZoomMax=3;camZoom=1;
  const tr=camTrack();if(!tr)return;
@@ -622,9 +635,10 @@ function applyZoom(){camZoom=Math.min(camZoomMax,Math.max(camZoomMin,camZoom));
  document.querySelectorAll('.zoomslider').forEach(e=>{e.min=camZoomMin;e.max=camZoomMax;e.value=camZoom});
  const v=document.getElementById('cam');
  if(nativeZoom){const tr=camTrack();
-  if(tr)tr.applyConstraints({advanced:[{zoom:camZoom}]}).catch(()=>{nativeZoom=false;applyZoom()});
-  if(v)v.style.transform='';
- }else if(v)v.style.transform=camZoom>1.001?'scale('+camZoom+')':''}
+  if(tr)tr.applyConstraints({advanced:[{zoom:camZoom}]}).catch(()=>{nativeZoom=false;applyZoom()})}
+ if(v){const mirror=facing==='user'?-1:1;
+  const sc=camBaseScale*(nativeZoom?1:camZoom);
+  v.style.transform='scaleX('+mirror+') scale('+sc+')'}}
 function setZoom(z){camZoom=parseFloat(z)||1;applyZoom()}
 function zoomStep(d){setZoom(camZoom+d)}
 function zoomControls(){return `<div class="zoombar" aria-label="Camera zoom">
@@ -664,7 +678,8 @@ const FILTERS=['none','brightness(1.12) saturate(1.25) contrast(1.05)','brightne
 const FILTERNAMES=['Natural','Beauty','Glow Skin','Fair','Rosy','Neon Night','Royal','Vintage','Sparkle'];
 function filterControls(){return `<div class="filters">${FILTERNAMES.map((f,i)=>`<button class="ghost" onclick="setFilter(${i})">${f}</button>`).join('')}</div>
 <label class="small">✨ Beauty/filter strength</label>
-<input id="fstrength" type="range" min="0" max="100" value="85" oninput="applyFilter()">`}
+<input id="fstrength" type="range" min="0" max="100" value="85" oninput="applyFilter()">
+<label class="small" style="display:block;margin-top:4px"><input type="checkbox" style="width:auto" ${smoothMode?'checked':''} onchange="setSmooth(this.checked)"> ⚡ Smooth mode (recommended — stops live stutter)</label>`}
 function golive(){document.body.classList.remove('feedmode');app.innerHTML=`<div class="card"><h2>🔴 Go Live</h2>
 <input id="title" placeholder="Live title — what is your live about?">
 <div class="row"><select id="mode"><option value="public">🌐 Public Live</option><option value="premium">👑 Premium Live</option></select>
@@ -687,10 +702,24 @@ function setFilter(i){filterIdx=i;applyFilter()}
 function applyFilter(){const v=document.getElementById('cam');if(!v)return;
  const str=document.getElementById('fstrength');
  const k=str?str.value/100:0.85;
- v.style.filter=FILTERS[filterIdx]==='none'?'none':FILTERS[filterIdx]+` opacity(${0.35+0.65*k}) saturate(${0.7+0.5*k})`}
+ if(FILTERS[filterIdx]==='none'||k<0.08){v.style.filter='none';return}
+ // One light CSS filter pass only. The old stacked opacity()+saturate()
+ // forced a full-screen offscreen composite every frame = stutter.
+ v.style.filter=smoothMode
+  ?'brightness('+(1+0.1*k).toFixed(3)+') saturate('+(1+0.18*k).toFixed(3)+')'
+  :FILTERS[filterIdx]}
+async function startCameraStream(){
+ // Portrait 720x1280 max (not 1080x1920): TikTok framing + smooth on
+ // mid-range phones. aspectRatio + crop-and-scale ask the phone camera
+ // for a true portrait frame instead of a landscape sensor frame.
+ const base={facingMode:{ideal:facing},width:{ideal:720,max:720},height:{ideal:1280,max:1280},
+  aspectRatio:{ideal:9/16},frameRate:{ideal:30,max:30}};
+ try{return await navigator.mediaDevices.getUserMedia({video:{...base,resizeMode:'crop-and-scale'},audio:true})}
+ catch(e){try{return await navigator.mediaDevices.getUserMedia({video:base,audio:true})}
+ catch(e2){return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:720},height:{ideal:1280},frameRate:{ideal:30,max:30}},audio:true})}}}
 async function previewCam(){try{
  if(localStream)localStream.getTracks().forEach(tr=>tr.stop());
- localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:720,max:1280},height:{ideal:1280,max:1920},frameRate:{ideal:30}},audio:true});
+ localStream=await startCameraStream();
  localStream.getAudioTracks().forEach(tr=>tr.enabled=micOn);
  localStream.getVideoTracks().forEach(tr=>tr.enabled=camOn);
  const v=document.getElementById('cam');if(v){v.srcObject=localStream;fitCameraVideo(v);applyFilter();
@@ -720,15 +749,15 @@ function pkPaneHtml(pk,side,roomHostId){
  ${isMe?'<span class="small">Your camera</span>':(pk.hostA===me.id||pk.hostB===me.id)
    ?'<span class="small">Opponent host video connects here</span>'
    :'<span class="small">PK host stage</span>'}</div>
- <div class="pkname">${winner?'👑 ':''}@${esc(user?user.username:'')} · 🪙 ${score}</div></div>`}
+ <div class="pkname">${winner?'👑 ':''}@${esc(user?user.username:'')} · 🪙 <span data-pkname="${side}">${score}</span></div></div>`}
 function pkBattleHtml(pk){
  const total=Math.max(1,pk.scoreA+pk.scoreB);
  const pctA=pk.scoreA+pk.scoreB?Math.round(pk.scoreA/total*100):50;
  return `<div class="pkbattle"><div class="pkscores">
- <span class="side">⚔️ @${esc(pk.hostAUser?pk.hostAUser.username:'')} · 🪙 ${pk.scoreA}</span>
+ <span class="side">⚔️ @${esc(pk.hostAUser?pk.hostAUser.username:'')} · 🪙 <span id="pkscoreA">${pk.scoreA}</span></span>
  <span class="pktimer" id="pktimer" data-ends="${pk.endsAt||0}">⏱️ ${fmtPkTime(pk.remainingSec)}</span>
- <span class="side right">🪙 ${pk.scoreB} · @${esc(pk.hostBUser?pk.hostBUser.username:'')} ⚔️</span></div>
- <div class="pkbar"><div class="a" style="width:${pctA}%"></div><div class="b" style="width:${100-pctA}%"></div></div>
+ <span class="side right">🪙 <span id="pkscoreB">${pk.scoreB}</span> · @${esc(pk.hostBUser?pk.hostBUser.username:'')} ⚔️</span></div>
+ <div class="pkbar"><div class="a" id="pkbarA" style="width:${pctA}%"></div><div class="b" id="pkbarB" style="width:${100-pctA}%"></div></div>
  <div class="small" style="text-align:center">PK Battle · 5 minutes · Only viewer gifts count · Hosts cannot gift in their own PK</div></div>`}
 function pkPanelHtml(pk,pkState,roomStreamId){
  if(pk&&pk.status==='invited'&&pk.hostB===me.id)return `<div class="pkpanel"><h3>⚔️ PK invite</h3>
@@ -791,7 +820,7 @@ async function pkRtcEnsure(pk){
  if(pkRtcBusy)return;pkRtcBusy=true;
  try{
   if(pkPcId!==pk.id){pkRtcCleanup();pkPcId=pk.id;
-   if(!localStream){try{localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing}},audio:true})}catch(e){}}
+   if(!localStream){try{localStream=await startCameraStream()}catch(e){}}
    pkPc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
    if(localStream)localStream.getTracks().forEach(tr=>pkPc.addTrack(tr,localStream));
    pkPc.ontrack=e=>{pkRemoteStream=e.streams[0];
@@ -823,9 +852,24 @@ async function checkIncomingPk(){try{
  }catch(e){}}
 setInterval(()=>{if(me)checkIncomingPk()},8000);
 // ---------- Live room ----------
-async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)currentIsHost=!!isHost;const host=currentIsHost;
- document.body.classList.remove('feedmode');document.body.classList.add('livemode');lastGiftCommentId=0;
- const render=async()=>{try{const d=await api('GET','/api/stream?id='+id);const s=d.stream;
+// The room DOM (especially the camera <video>) is built ONCE and then only
+// chat/counts/scores are updated. Rebuilding innerHTML every poll used to
+// destroy and restart the camera element = freeze/stutter during live.
+function liveCommentHtml(c){return `<div><span>${avatarHtml({displayName:c.username,username:c.username,avatarUrl:c.avatarUrl||''},'tiny')}<b>@${esc(c.username)}:</b> ${esc(c.text)}</span></div>`}
+function appendLiveComments(comments){
+ const chat=document.getElementById('livechat');if(!chat)return;
+ const nearBottom=chat.scrollHeight-chat.scrollTop-chat.clientHeight<90;
+ let added=false;
+ for(const c of comments){if(liveCommentIds.has(c.id))continue;liveCommentIds.add(c.id);
+  chat.insertAdjacentHTML('beforeend',liveCommentHtml(c));added=true}
+ while(chat.children.length>60)chat.firstChild.remove();
+ if(added&&nearBottom)chat.scrollTop=chat.scrollHeight}
+async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;liveRoomKey='';liveCommentIds=new Set();liveLastCommentId=0}
+ currentStream=id;if(isHost!==undefined)currentIsHost=!!isHost;const host=currentIsHost;
+ document.body.classList.remove('feedmode');document.body.classList.add('livemode');
+ const render=async()=>{if(livePollBusy)return;if(document.hidden&&liveRoomKey)return;
+  livePollBusy=true;try{
+  let d=await api('GET','/api/stream?id='+id+(liveRoomKey?'&after='+liveLastCommentId:''));let s=d.stream;
  const oldInput=document.getElementById('ctext');const draft=oldInput?oldInput.value:'';
  const wasFocused=oldInput&&document.activeElement===oldInput;
  const oldChat=document.getElementById('livechat');const chatTop=oldChat?oldChat.scrollTop:null;
@@ -835,8 +879,38 @@ async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)curr
  const following=S.followingIds.includes(s.hostId);
  const pk=d.pk||null;currentPkId=pk&&pk.status==='active'?pk.id:null;
  if(pk&&pk.status==='active'&&pkGiftSide!==pk.hostA&&pkGiftSide!==pk.hostB)pkGiftSide=s.hostId;
- const pkState=host?await api('GET','/api/pk/state').catch(()=>null):null;
+ const pkState=(host&&pkPanelOpen)?await api('GET','/api/pk/state').catch(()=>null):null;
  const showPkStage=pk&&(pk.status==='active'||(pk.status==='finished'&&pkDismissedId!==pk.id));
+ const roomKey=[id,host?1:0,showPkStage?1:0,pk?pk.id:0,pk?pk.status:'',d.locked?1:0,
+  beautyOpen?1:0,pkPanelOpen?1:0,pkDismissedId].join('|');
+ if(liveRoomKey===roomKey&&document.getElementById('liveroom')){
+  // Partial update only: camera video, gift strip, host bar stay untouched.
+  const set=(eid,val)=>{const e=document.getElementById(eid);if(e)e.textContent=val};
+  set('liveviewers',s.viewers.length);set('livelikes',s.likes);set('raillikes',s.likes);
+  set('railcomments',d.commentCount??d.comments.length);
+  document.querySelectorAll('[data-points-for="stream-'+s.id+'"]').forEach(e=>e.textContent='⭐ '+(s.points||0)+' pts');
+  const fb=document.getElementById('followbtn');if(fb)fb.textContent=following?'Following':'+ Follow';
+  if(pk&&pk.status==='active'){set('pkscoreA',pk.scoreA);set('pkscoreB',pk.scoreB);
+   const pct=pk.scoreA+pk.scoreB?Math.round(pk.scoreA/(pk.scoreA+pk.scoreB)*100):50;
+   const ba=document.getElementById('pkbarA'),bb=document.getElementById('pkbarB');
+   if(ba)ba.style.width=pct+'%';if(bb)bb.style.width=(100-pct)+'%';
+   document.querySelectorAll('[data-pkname="A"]').forEach(e=>e.textContent=pk.scoreA);
+   document.querySelectorAll('[data-pkname="B"]').forEach(e=>e.textContent=pk.scoreB);
+   document.querySelectorAll('.pkside button').forEach(b=>{
+    const isA=+b.dataset.side===pk.hostA;
+    b.textContent='🎁 Gift to @'+(isA?(pk.hostAUser||{}).username:(pk.hostBUser||{}).username)+' · 🪙 '+(isA?pk.scoreA:pk.scoreB)});
+   const pkt=document.getElementById('pktimer');if(pkt)pkt.dataset.ends=pk.endsAt||0}
+  appendLiveComments(d.comments);
+  if(d.comments.length)liveLastCommentId=Math.max(liveLastCommentId,...d.comments.map(c=>c.id));
+  pkRtcEnsure(pk);
+  if(newGift&&newGift.userId!==me.id)giftEffect(newGift.text.split(' ')[0],newGift.text);
+  return}
+ if(liveRoomKey){ // structural change: need full comment history once
+  d=await api('GET','/api/stream?id='+id);s=d.stream;
+  if(d.comments.length)lastGiftCommentId=Math.max(lastGiftCommentId,...d.comments.map(c=>c.id))}
+ liveRoomKey=roomKey;
+ const preservedCam=document.getElementById('cam');
+ const preservedRemote=document.getElementById('pkremote');
  app.innerHTML=`<div class="liveroom${liveUiHidden?' ui-hidden':''}" id="liveroom">
  <div class="livestage" id="livestage">${showPkStage
   ?`<div class="pkstage">${pkPaneHtml(pk,'A',s.hostId)}${pkPaneHtml(pk,'B',s.hostId)}</div>`
@@ -847,24 +921,24 @@ async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)curr
  <div class="liveui">
  <div class="livetop">${avatarHtml(s.host)}
  <div class="hostinfo"><span class="livebadge">● LIVE</span> <b>${esc(s.host.displayName)}</b> @${esc(s.host.username)}
- <div class="small">👁 ${s.viewers.length} watching · ❤️ ${s.likes} · <span data-points-for="stream-${s.id}" style="color:#ffd54f;font-weight:800">⭐ ${s.points||0} pts</span></div>
+ <div class="small">👁 <span id="liveviewers">${s.viewers.length}</span> watching · ❤️ <span id="livelikes">${s.likes}</span> · <span data-points-for="stream-${s.id}" style="color:#ffd54f;font-weight:800">⭐ ${s.points||0} pts</span></div>
  <div class="small">🔒 Privacy protected · watermark on · Double tap = ❤️ + ⭐ point</div>
  ${pk&&pk.status==='active'?'<div><span class="pkbadge">⚔️ PK BATTLE · 5 minutes</span></div>':''}<div class="swipehint">Swipe left to hide options · swipe right or tap to show them</div></div>
- ${!host&&s.hostId!==me.id?`<button onclick="followUser(${s.hostId});setTimeout(()=>openStream(${s.id}),400)">${following?'Following':'+ Follow'}</button>`:''}
+ ${!host&&s.hostId!==me.id?`<button id="followbtn" onclick="followUser(${s.hostId});setTimeout(()=>openStream(${s.id}),400)">${following?'Following':'+ Follow'}</button>`:''}
  <button class="ghost" onclick="shareLink('/?stream=${s.id}','Glow Live live')">↗️</button>
  ${host?'<button onclick="endLive()">End Live</button>':'<button class="ghost" onclick="view(\'home\')">✕</button>'}</div>
  ${pk&&pk.status==='active'?pkBattleHtml(pk):''}
  ${host?pkPanelHtml(pk,pkState,s.id):(pk&&pk.status==='invited'&&pk.hostB===me.id?pkPanelHtml(pk,pkState,s.id):'')}
  <div class="livespacer"></div>
  <div class="rail liverail">
-  <button onclick="railLike('stream',${s.id},this)"><span class="ricon">❤️</span><span>${s.likes}</span></button>
-  <button onclick="document.getElementById('ctext').focus()"><span class="ricon">💬</span><span>${d.comments.length}</span></button>
+  <button onclick="railLike('stream',${s.id},this)"><span class="ricon">❤️</span><span id="raillikes">${s.likes}</span></button>
+  <button onclick="document.getElementById('ctext').focus()"><span class="ricon">💬</span><span id="railcomments">${d.commentCount??d.comments.length}</span></button>
   <button onclick="shareLink('/?stream=${s.id}','Glow Live live')"><span class="ricon">↗️</span><span>Share</span></button>
   ${!host?`<button onclick="liveMenu(${s.hostId})"><span class="ricon">•••</span><span>More</span></button>`:''}
  </div>
  ${d.locked?`<div class="lockedbox"><h3>👑 Premium Live locked</h3><p>Entry: ${s.entryCoins} coins (or a gift of that value)</p>
  <button class="gold" onclick="unlock(${s.id})">Unlock with coins</button></div>`:''}
- <div class="livechat" id="livechat">${d.comments.map(c=>`<div><span>${avatarHtml({displayName:c.username,username:c.username,avatarUrl:c.avatarUrl||''},'tiny')}<b>@${esc(c.username)}:</b> ${esc(c.text)}</span></div>`).join('')}</div>
+ <div class="livechat" id="livechat">${d.comments.map(liveCommentHtml).join('')}</div>
  ${pk&&pk.status==='active'?`<div class="giftlabel">⚔️ PK gifts: choose a host, then send a gift. Gift coins = PK score (host 60% · owner Shakir 40%)</div>
  <div class="pkside">
  <button data-side="${pk.hostA}" class="${pkGiftSide===pk.hostA?'chosen':''}" onclick="pkChooseSide(${pk.hostA})">🎁 Gift to @${esc(pk.hostAUser?pk.hostAUser.username:'')} · 🪙 ${pk.scoreA}</button>
@@ -888,13 +962,23 @@ async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)curr
  <button class="sendbtn" onclick="comment(${s.id})">Send</button>
  <button class="ghost likebtn" onclick="railLike('stream',${s.id},this)" aria-label="Like">❤️</button></div>
  </div><div class="showhint">Tap to show options</div></div>`;
+ liveCommentIds=new Set(d.comments.map(c=>c.id));
+ if(d.comments.length)liveLastCommentId=Math.max(0,...d.comments.map(c=>c.id));
+ {const ph=document.getElementById('cam');
+  if(ph&&preservedCam&&preservedCam!==ph&&preservedCam.srcObject&&preservedCam.srcObject===localStream)
+   ph.replaceWith(preservedCam);
+  const pr=document.getElementById('pkremote');
+  if(pr&&preservedRemote&&preservedRemote!==pr&&preservedRemote.srcObject)
+   pr.replaceWith(preservedRemote)}
  if(localStream&&(host||(pk&&(pk.hostA===me.id||pk.hostB===me.id)))){const v=document.getElementById('cam');
-  if(v){v.srcObject=localStream;fitCameraVideo(v);applyFilter();applyZoom();v.play&&v.play().catch(()=>{})}}
+  if(v){if(v.srcObject!==localStream)v.srcObject=localStream;
+   fitCameraVideo(v);applyFilter();applyZoom();
+   if(v.paused)v.play&&v.play().catch(()=>{})}}
  pkRtcEnsure(pk);
  const pkt=document.getElementById('pktimer');
  if(pkt){const tick=()=>{const el=document.getElementById('pktimer');if(!el)return;
    el.textContent='⏱️ '+fmtPkTime(Math.ceil((+el.dataset.ends-Date.now())/1000))};
-  tick();const iv=setInterval(()=>{if(!document.getElementById('pktimer')){clearInterval(iv);return}tick()},1000)}
+  tick();clearInterval(window.__pkTimerIv);window.__pkTimerIv=setInterval(()=>{if(!document.getElementById('pktimer')){clearInterval(window.__pkTimerIv);return}tick()},1000)}
  const stage=document.getElementById('livestage');
  const room=document.getElementById('liveroom');
  attachSwipeHide(stage,room,hide=>{liveUiHidden=hide});
@@ -904,9 +988,10 @@ async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)curr
  const nc=document.getElementById('livechat');if(nc)nc.scrollTop=chatTop===null?nc.scrollHeight:chatTop;
  const ng=document.getElementById('giftstrip');if(ng)ng.scrollLeft=giftLeft;
  if(newGift&&newGift.userId!==me.id)giftEffect(newGift.text.split(' ')[0],newGift.text);
- privacyShield();}catch(e){document.body.classList.remove('livemode');
-  app.innerHTML='<div class="card err">'+esc(e.message)+'<br><button onclick="view(\'home\')">Home</button></div>'}};
- await render();clearInterval(pollTimer);pollTimer=setInterval(render,4000)}
+ privacyShield();}catch(e){if(!liveRoomKey){document.body.classList.remove('livemode');
+  app.innerHTML='<div class="card err">'+esc(e.message)+'<br><button onclick="view(\'home\')">Home</button></div>'}}
+  finally{livePollBusy=false}};
+ await render();clearInterval(pollTimer);pollTimer=setInterval(render,3000)}
 function liveMenu(hostId){const choice=prompt('1 = Report\n2 = Block\nEnter a number:');
  if(choice==='1')reportUser(hostId);else if(choice==='2')blockUser(hostId)}
 function privacyShield(){const sh=document.getElementById('shield');if(!sh)return;
@@ -922,10 +1007,10 @@ async function gift(id,g){try{const giftObj=S.gifts.find(x=>x.id===g);
  giftEffect(giftObj.emoji,giftObj.name+(d.pkScore?' sent! PK score '+d.pkScore.scoreA+'-'+d.pkScore.scoreB+' ⚔️':' sent! Host 60% 💎'));
  setTimeout(()=>openStream(id),900)}catch(e){alert(e.message)}}
 async function setMode(id,m){await api('POST','/api/stream/mode',{streamId:id,mode:m,entryCoins:100});openStream(id,true)}
-async function endLive(){await api('POST','/api/stream/end',{});pkRtcCleanup();pkPanelOpen=false;currentIsHost=false;beautyOpen=false;liveUiHidden=false;view('home')}
+async function endLive(){await api('POST','/api/stream/end',{});pkRtcCleanup();liveRoomKey='';pkPanelOpen=false;currentIsHost=false;beautyOpen=false;liveUiHidden=false;view('home')}
 // ---------- 1-to-1 video call (gift target rule) ----------
 async function setupPC(){pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
- if(!localStream)localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+ if(!localStream)localStream=await startCameraStream();
  localStream.getTracks().forEach(tr=>pc.addTrack(tr,localStream));
  pc.ontrack=e=>{const v=document.getElementById('remote');if(v)v.srcObject=e.streams[0]};
  pc.onicecandidate=e=>{if(e.candidate&&currentCall)api('POST','/api/call/ice',{callId:currentCall,candidate:e.candidate})};
@@ -937,7 +1022,7 @@ function callUI(title){document.body.classList.remove('feedmode');app.innerHTML=
  <button class="ghost" onclick="toggleMic(this)">🎙️ Mic</button>
  <button class="ghost" onclick="toggleCam(this)">📷 Cam</button>
  <button onclick="endCall()">End call</button></div>`;privacyShield();
- if(localStream)document.getElementById('cam').srcObject=localStream}
+ if(localStream){const v=document.getElementById('cam');v.srcObject=localStream;if(facing==='user')v.style.transform='scaleX(-1)'}}
 async function startCall(toId){try{await setupPC();const offer=await pc.createOffer();await pc.setLocalDescription(offer);
  const d=await api('POST','/api/call/start',{toId,offer});currentCall=d.callId;callUI('📹 Calling...');
  pollTimer=setInterval(async()=>{const c=await api('GET','/api/call?id='+currentCall);
