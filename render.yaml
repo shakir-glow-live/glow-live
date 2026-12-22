@@ -1,0 +1,25 @@
+# Glow Live on Render (free plan, no card).
+# Service name "glow-live" gives https://glow-live.onrender.com if available,
+# otherwise Render adds a suffix, e.g. glow-live-xxxx.onrender.com.
+services:
+  - type: web
+    name: glow-live
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ADMIN_USERNAME
+        value: Shakir_live
+      # Shakir sets this himself in the Render dashboard (never in git/chat):
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Optional but strongly recommended for data that survives restarts:
+      # free Postgres connection string (Neon/Supabase/Render free Postgres).
+      # Without it, data is a JSON file on an ephemeral disk and is lost
+      # when the free service spins down/redeploys.
+      - key: DATABASE_URL
+        sync: false
