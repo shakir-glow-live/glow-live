@@ -148,10 +148,8 @@ let S=null, me=null, currentStream=null, currentIsHost=false, pollTimer=null, lo
 let feedTab='foryou', lastGiftCommentId=0, facing='user', micOn=true, camOn=true, beautyOpen=false;
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const I18N={en:{home:'Home',discover:'Discover',inbox:'Inbox',profile:'Profile',following:'Following',foryou:'For You',settings:'Settings and privacy',upload:'Upload'},
-ur:{home:'Home',discover:'Discover',inbox:'Inbox',profile:'Profile',following:'Following',foryou:'For You',settings:'Settings aur privacy',upload:'Upload karo'}};
-const lang=()=> (me&&me.settings&&me.settings.language)||'en';
-const t=k=> (I18N[lang()]||I18N.en)[k]||k;
+const I18N={home:'Home',discover:'Discover',inbox:'Inbox',profile:'Profile',following:'Following',foryou:'For You',settings:'Settings and privacy',upload:'Upload'};
+const t=k=>I18N[k]||k;
 function applyLang(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n))}
 function setNav(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.nav===v))}
 function avatarHtml(u,size){const name=(u&&u.displayName)||'?';let h=0;for(const c of String(u&&u.username||name))h=(h*31+c.charCodeAt(0))%360;
@@ -188,7 +186,7 @@ function view(v){clearInterval(pollTimer);document.body.classList.remove('livemo
  ({home,discover,upload,inbox,messages:inbox,golive,wallet,profile,settings,admin}[v]||home)()}
 async function shareLink(path,title){const url=location.origin+path;
  try{if(navigator.share){await navigator.share({title:title||'Glow Live',url});return}}catch(e){if(e.name==='AbortError')return}
- try{await navigator.clipboard.writeText(url);alert('Link copy ho gaya / Link copied:\n'+url)}catch(e){prompt('Copy this link:',url)}}
+ try{await navigator.clipboard.writeText(url);alert('Link copied:\n'+url)}catch(e){prompt('Copy this link:',url)}}
 function spawnHearts(container){if(!container)return;for(let i=0;i<6;i++){const h=document.createElement('div');h.className='floatheart';h.textContent='❤️';
  h.style.right=(18+Math.random()*46)+'px';h.style.bottom=(110+Math.random()*60)+'px';h.style.animationDelay=(i*0.09)+'s';
  container.appendChild(h);setTimeout(()=>h.remove(),1900)}}
@@ -233,7 +231,7 @@ async function railLike(kind,id,btn){
   if(d.liked)spawnHearts(btn.closest('.feeditem'));}
  else{await api('POST','/api/like',{streamId:id});spawnHearts(btn.closest('.feeditem')||document.querySelector('.liveroom'))}}
 async function followUser(id,stay){try{const d=await api('POST','/api/follow',{userId:id});
- if(d.requested)alert('Follow request bhej di / Follow request sent (private account)');
+ if(d.requested)alert('Follow request sent (private account)');
  await refresh();if(!stay)home();else home()}catch(e){alert(e.message)}}
 async function home(){await refresh();
  const feed=await api('GET','/api/feed'+(feedTab==='following'?'?following=1':'')).catch(()=>({posts:[]}));
@@ -251,8 +249,8 @@ async function home(){await refresh();
   el.addEventListener('click',tapHandler(el.dataset.kind,+el.dataset.id));});
 }
 function emptyFeed(){return `<div class="feeditem"><div class="livethumb">⭐</div>
- <div class="feedinfo"><h2>Glow Live</h2><p>Abhi koi live/post nahi. Pehle star bano ✨</p>
- <p class="small">Double tap = ❤️ + ⭐ points (points sirf popularity hain, paisay nahi)</p>
+ <div class="feedinfo"><h2>Glow Live</h2><p>No live streams or posts yet. Be the first star ✨</p>
+ <p class="small">Double tap = ❤️ + ⭐ points (points are popularity only, not money)</p>
  <button onclick="view('golive')">🔴 Go Live</button> <button class="gold" onclick="view('upload')">⬆️ Upload photo/video</button>
  <button class="ghost" onclick="view('discover')">🧭 Discover creators</button></div></div>`}
 function liveFeedItem(s){return `<div class="feeditem" data-kind="stream" data-id="${s.id}">
@@ -267,7 +265,7 @@ function postFeedItem(p){const media=p.type==='video'
  :`<img class="media" src="${p.dataUrl}" alt="">`;
  return `<div class="feeditem" data-kind="post" data-id="${p.id}">${media}
  <div class="feedinfo"><h3>@${esc(p.author.username)}</h3><p>${esc(p.caption||'')}</p>
- <p class="small">Double tap = ❤️ + ⭐ point · Points paisay nahi hain</p></div>
+ <p class="small">Double tap = ❤️ + ⭐ point · Points are not money</p></div>
  ${railHtml('post',p.id,p.author,p.likeCount,p.comments.length,p.points,p.liked)}</div>`}
 // ---------- Discover / search ----------
 async function discover(){await refresh();
@@ -277,11 +275,11 @@ async function discover(){await refresh();
  <div id="searchresults"></div>
  <h3>🔴 Live now</h3>${S.streams.length?`<div class="liverow">${S.streams.map(s=>`
   <div class="livechip" onclick="openStream(${s.id})">${avatarHtml(s.host)}<div class="small">@${esc(s.host.username)}</div><span class="livebadge">LIVE</span></div>`).join('')}</div>`
-  :'<div class="card small">Abhi koi live nahi hai.</div>'}
- <h3>⭐ Points leaderboard</h3><p class="small">Double-tap points = popularity score. Ye coins/diamonds/paisay nahi hain.</p>
+  :'<div class="card small">No one is live right now.</div>'}
+ <h3>⭐ Points leaderboard</h3><p class="small">Double-tap points = popularity score. They are not coins, diamonds, or money.</p>
  <div class="card">${lb.leaderboard.length?lb.leaderboard.map((u,i)=>`<div class="creatorrow"><b>${i+1}.</b>${avatarHtml(u)}
   <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}<div class="small">⭐ ${u.points||0} points · ${u.followers} followers</div></div>
-  <button class="ghost smallbtn" onclick="openProfile(${u.id})">Profile</button></div>`).join(''):'<span class="small">Abhi points nahi.</span>'}</div>
+  <button class="ghost smallbtn" onclick="openProfile(${u.id})">Profile</button></div>`).join(''):'<span class="small">No points yet.</span>'}</div>
  <h3>Creators</h3><div class="card" id="creatorlist">${creatorRows(S.creators.filter(u=>u.id!==me.id))}</div>`}
 function creatorRows(list){return list.length?list.map(u=>`<div class="creatorrow">${avatarHtml(u)}
  <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)} ${u.isAdmin?'👑':''} ${u.settings&&u.settings.privateAccount?'🔒':''}
@@ -289,7 +287,7 @@ function creatorRows(list){return list.length?list.map(u=>`<div class="creatorro
  ${u.liveStreamId?`<button class="smallbtn" onclick="openStream(${u.liveStreamId})">Watch</button>`:''}
  <button class="ghost smallbtn" onclick="openProfile(${u.id})">Profile</button>
  <button class="smallbtn" onclick="followUser(${u.id})">${u.isFollowing?'Following':'Follow'}</button></div>`).join('')
- :'<span class="small">Koi creator nahi mila.</span>'}
+ :'<span class="small">No creators found.</span>'}
 let searchTimer=null;
 function doSearch(){clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{
  const d=await api('GET','/api/search?q='+encodeURIComponent(q.value));
@@ -302,15 +300,15 @@ let uploadData=null,uploadType=null;
 function upload(){uploadData=null;uploadType=null;document.body.classList.remove('feedmode');app.innerHTML=`
 <h2>⬆️ ${t('upload')}</h2>
 <div class="uploadbox" id="upbox"><div style="font-size:52px">📸🎬</div>
-<p><b>Picture ya video upload karo</b></p>
-<p class="small">Photo max ~1.5 MB (auto chhoti ho jayegi) · Video max ~8 MB, short video rakho.<br>
-⚠️ Free hosting hai: lasting database na ho to restart par upload gayab ho sakta hai.</p>
+<p><b>Upload a picture or video</b></p>
+<p class="small">Photo max ~1.5 MB (automatically resized) · Video max ~8 MB, keep it short.<br>
+⚠️ Free hosting: without a lasting database, uploads may disappear when the service restarts.</p>
 <input type="file" id="upfile" accept="image/*,video/*" onchange="pickUpload(this)">
 <div id="uppreview"></div></div>
-<textarea id="upcaption" rows="3" placeholder="Caption likho... #GlowLive"></textarea>
+<textarea id="upcaption" rows="3" placeholder="Write a caption... #GlowLive"></textarea>
 <p id="upmsg" class="small"></p>
-<button class="gold" style="width:100%;padding:15px" onclick="submitUpload()">⬆️ Post karo / Post</button>
-<button class="ghost" style="width:100%" onclick="view('golive')">🔴 Ya Go Live karo</button>`}
+<button class="gold" style="width:100%;padding:15px" onclick="submitUpload()">⬆️ Post</button>
+<button class="ghost" style="width:100%" onclick="view('golive')">🔴 Or go live</button>`}
 async function pickUpload(input){const f=input.files[0];if(!f)return;const msg=document.getElementById('upmsg');
  if(f.type.startsWith('image/')){uploadType='image';
   const img=new Image();const url=URL.createObjectURL(f);
@@ -319,24 +317,24 @@ async function pickUpload(input){const f=input.files[0];if(!f)return;const msg=d
    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
    uploadData=c.toDataURL('image/jpeg',0.82);URL.revokeObjectURL(url);
    document.getElementById('uppreview').innerHTML=`<img src="${uploadData}">`;
-   msg.textContent='Photo ready hai ✅';};
+   msg.textContent='Photo is ready ✅';};
   img.src=url;
  }else if(f.type.startsWith('video/')){uploadType='video';
-  if(f.size>8*1024*1024){msg.innerHTML='<span class="err">Video bohat bari hai (max ~8 MB). Chhoti/short video chuno.</span>';uploadData=null;return}
+  if(f.size>8*1024*1024){msg.innerHTML='<span class="err">Video is too large (max ~8 MB). Please choose a shorter video.</span>';uploadData=null;return}
   const r=new FileReader();r.onload=()=>{uploadData=r.result;
    document.getElementById('uppreview').innerHTML=`<video src="${uploadData}" controls playsinline></video>`;
-   msg.textContent='Video ready hai ✅';};r.readAsDataURL(f);
- }else msg.innerHTML='<span class="err">Sirf picture ya video chuno.</span>'}
+   msg.textContent='Video is ready ✅';};r.readAsDataURL(f);
+ }else msg.innerHTML='<span class="err">Please choose a picture or video only.</span>'}
 async function submitUpload(){const msg=document.getElementById('upmsg');
- if(!uploadData){msg.innerHTML='<span class="err">Pehle picture/video chuno.</span>';return}
- msg.textContent='Upload ho raha hai...';
+ if(!uploadData){msg.innerHTML='<span class="err">Please choose a picture or video first.</span>';return}
+ msg.textContent='Uploading...';
  try{await api('POST','/api/post/create',{type:uploadType,dataUrl:uploadData,caption:upcaption.value});
-  alert('Post ho gaya ✅ For You feed aur profile par nazar ayega.');view('profile')}
+  alert('Posted ✅ It will appear in the For You feed and on your profile.');view('profile')}
  catch(e){msg.innerHTML='<span class="err">'+esc(e.message)+'</span>'}}
 async function openPost(id){document.body.classList.remove('feedmode');
  const d=await api('GET','/api/feed');let p=d.posts.find(x=>x.id===id);
  if(!p){const all=await api('GET','/api/feed?userId='+me.id);p=all.posts.find(x=>x.id===id)}
- if(!p){app.innerHTML='<div class="card">Post nahi mila (private/blocked ho sakta hai).</div>';return}
+ if(!p){app.innerHTML='<div class="card">Post not found (it may be private or blocked).</div>';return}
  const media=p.type==='video'?`<video src="${p.dataUrl}" controls autoplay loop playsinline style="max-height:62dvh"></video>`
   :`<img src="${p.dataUrl}" style="width:100%;border-radius:16px;max-height:62dvh;object-fit:contain;background:#000">`;
  app.innerHTML=`<div class="card" id="postcard" style="position:relative">${media}
@@ -347,22 +345,22 @@ async function openPost(id){document.body.classList.remove('feedmode');
  <button class="ghost" onclick="railLike('post',${p.id},this);setTimeout(()=>openPost(${p.id}),350)"><span class="ricon">${p.liked?'❤️':'🤍'}</span> <span>${p.likeCount}</span></button>
  <button class="ghost" onclick="shareLink('/?post=${p.id}','Glow Live post')">↗️ Share</button>
  <span style="font-weight:800;color:#ffd54f" data-points-for="post-${p.id}">⭐ ${p.points||0} pts</span></div>
- <p class="small">Double tap photo/video par = ❤️ + ⭐ 1 point (har user se 1 point). Points paisay nahi hain.</p>
+ <p class="small">Double-tap a photo/video = ❤️ + ⭐ 1 point (1 point per user). Points are not money.</p>
  ${p.userId===me.id||me.isAdmin?`<button class="ghost" onclick="deletePost(${p.id})">🗑️ Delete post</button>`
   :`<button class="ghost" onclick="reportUser(${p.author.id})">🚩 Report</button><button class="ghost" onclick="blockUser(${p.author.id})">🚫 Block</button>`}
  <h3>💬 Comments (${p.comments.length})</h3>
- <div class="chat">${p.comments.map(c=>`<div><b>@${esc(c.username)}:</b> ${esc(c.text)}</div>`).join('')||'<span class="small">Pehla comment karo.</span>'}</div>
- <div class="row"><input id="postcomment" placeholder="Comment likho..."><button style="flex:0 0 auto" onclick="commentPost(${p.id})">Send</button></div></div>`;
+ <div class="chat">${p.comments.map(c=>`<div><b>@${esc(c.username)}:</b> ${esc(c.text)}</div>`).join('')||'<span class="small">Be the first to comment.</span>'}</div>
+ <div class="row"><input id="postcomment" placeholder="Write a comment..."><button style="flex:0 0 auto" onclick="commentPost(${p.id})">Send</button></div></div>`;
  const card=document.getElementById('postcard');
  card.addEventListener('click',tapHandler('post',p.id));}
 async function commentPost(id){try{await api('POST','/api/post/comment',{postId:id,text:postcomment.value});openPost(id)}catch(e){alert(e.message)}}
-async function deletePost(id){if(!confirm('Ye post delete kar dein?'))return;
+async function deletePost(id){if(!confirm('Delete this post?'))return;
  await api('POST','/api/post/delete',{postId:id});view('profile')}
-async function reportUser(id){const reason=prompt('Report ki wajah / Reason:');if(!reason)return;
- await api('POST','/api/report',{userId:id,reason});alert('Report admin ko bhej di.')}
-async function blockUser(id,unblock){if(!unblock&&!confirm('Is user ko block kar dein?'))return;
+async function reportUser(id){const reason=prompt('Reason for report:');if(!reason)return;
+ await api('POST','/api/report',{userId:id,reason});alert('Report sent to admin.')}
+async function blockUser(id,unblock){if(!unblock&&!confirm('Block this user?'))return;
  await api('POST','/api/block',{userId:id,block:!unblock});await refresh();
- alert(unblock?'Unblock ho gaya.':'Block ho gaya.');view('discover')}
+ alert(unblock?'User unblocked.':'User blocked.');view('discover')}
 // ---------- Profile ----------
 let profileTab='posts';
 async function profile(){openProfile(me.id)}
@@ -378,12 +376,12 @@ async function openProfile(id,username){document.body.classList.remove('feedmode
  app.innerHTML=`<div class="prohead">${avatarHtml(u,'big')}
  <h2 style="margin:10px 0 2px">${esc(u.displayName)} ${u.isAdmin?'👑':''} ${u.settings&&u.settings.privateAccount?'🔒':''}</h2>
  <div class="small">@${esc(u.username)} · ${esc(u.country||'')}</div>
- ${d.visible?`<p>${esc(u.bio||'')}</p>`:'<p class="small">🔒 Private account — follow request approve honay par posts/live nazar ayenge.</p>'}
+ ${d.visible?`<p>${esc(u.bio||'')}</p>`:'<p class="small">🔒 Private account — posts and live streams are visible after your follow request is approved.</p>'}
  <div class="stats"><div><b>${u.following}</b><span>Following</span></div>
  <div><b>${u.followers}</b><span>Followers</span></div>
  <div><b>${totalLikes}</b><span>Likes</span></div>
  <div><b>⭐ ${u.points||0}</b><span>Points</span></div></div>
- <p class="small">⭐ Points = double-tap popularity. Coins/diamonds/paisay nahi hain.</p>
+ <p class="small">⭐ Points = double-tap popularity. They are not coins, diamonds, or money.</p>
  ${isMe?`<button onclick="view('settings')">✏️ Edit profile</button>
   <button class="ghost" onclick="shareLink('/?user=${esc(u.username)}','Glow Live profile')">↗️ Share profile</button>
   <button class="ghost" onclick="view('wallet')">👛 Wallet</button>
@@ -396,7 +394,7 @@ async function openProfile(id,username){document.body.classList.remove('feedmode
   ${d.liveStreamId?`<button onclick="openStream(${d.liveStreamId})">🔴 Watch LIVE</button>`:''}
   <br><button class="ghost smallbtn" onclick="reportUser(${u.id})">🚩 Report</button>
   <button class="ghost smallbtn" onclick="blockUser(${u.id},${d.isBlocked})">${d.isBlocked?'Unblock':'🚫 Block'}</button>
-  <p class="small">🎁 Video call target: ${u.videoCallTarget} coins gifts (tum ne ${d.giftProgress} bheje). Gift baghair video call nahi.</p>`}
+  <p class="small">🎁 Video call target: ${u.videoCallTarget} coins in gifts (you sent ${d.giftProgress}). No video call without reaching the gift target.</p>`}
  </div>
  <div class="protabs"><button class="${profileTab==='posts'?'active':''}" onclick="profileTab='posts';openProfile(${u.id})">▦</button>
  ${isMe?`<button class="${profileTab==='liked'?'active':''}" onclick="profileTab='liked';openProfile(${u.id})">❤️</button>`:''}
@@ -404,7 +402,7 @@ async function openProfile(id,username){document.body.classList.remove('feedmode
  ${d.visible?(gridPosts.length?`<div class="grid">${gridPosts.map(p=>`<div class="cell" onclick="openPost(${p.id})">
    ${p.type==='video'?`<video src="${p.dataUrl}" muted playsinline preload="metadata"></video>`:`<img src="${p.dataUrl}">`}
    <span class="views">${p.type==='video'?'▶️':'📸'} ❤️ ${p.likeCount} ⭐ ${p.points||0}</span></div>`).join('')}</div>`
-  :'<div class="card" style="text-align:center">Abhi koi post nahi.<br><button class="gold" onclick="view(\'upload\')">⬆️ Pehli picture/video upload karo</button></div>')
+  :'<div class="card" style="text-align:center">No posts yet.<br><button class="gold" onclick="view(\'upload\')">⬆️ Upload your first picture/video</button></div>')
  :'<div class="card" style="text-align:center">🔒 Private account</div>'}`}
  // ---------- Settings and privacy ----------
 async function settings(){await refresh();const st=me.settings||{};
@@ -417,23 +415,22 @@ async function settings(){await refresh();const st=me.settings||{};
  <input id="pname" value="${esc(me.displayName)}" placeholder="Display name">
  <input id="pbio" value="${esc(me.bio||'')}" placeholder="Bio">
  <input id="pcountry" value="${esc(me.country||'')}" placeholder="Country">
- <label class="small">📹 Video call coin target (gift baghair call nahi)</label>
+ <label class="small">📹 Video call coin target (no call without gifts)</label>
  <input id="ptarget" type="number" value="${me.videoCallTarget}">
  <button onclick="saveSettings()">Save profile</button></div>
  <div class="card"><h3>🔒 Privacy</h3>
- <div class="setrow"><div class="lab"><b>Private account</b><div class="small">Sirf approved followers posts/live dekhenge. Follow request ayegi.</div></div>
+ <div class="setrow"><div class="lab"><b>Private account</b><div class="small">Only approved followers can see your posts and live streams. Others must send a follow request.</div></div>
  <label class="switch"><input type="checkbox" id="setprivate" ${st.privateAccount?'checked':''} onchange="saveSettings()"><span class="track"></span></label></div>
- <div class="setrow"><div class="lab"><b>Messages kis se ayen?</b><div class="small">3-message rule hamesha rahega: host reply na kare to 3 se zyada nahi.</div></div>
+ <div class="setrow"><div class="lab"><b>Who can message you?</b><div class="small">The 3-message rule always applies: if the host does not reply, no more than 3 messages can be sent.</div></div>
  <select id="setmsg" onchange="saveSettings()">
  <option value="everyone" ${st.messagePrivacy==='everyone'?'selected':''}>Everyone</option>
  <option value="followers" ${st.messagePrivacy==='followers'?'selected':''}>Followers</option>
  <option value="nobody" ${st.messagePrivacy==='nobody'?'selected':''}>Nobody</option></select></div>
  <div class="setrow"><div class="lab"><b>Notifications</b><div class="small">Inbox badge / call alerts</div></div>
  <label class="switch"><input type="checkbox" id="setnotif" ${st.notifications?'checked':''} onchange="saveSettings()"><span class="track"></span></label></div>
- <div class="setrow"><div class="lab"><b>Language / Zaban</b></div>
- <select id="setlang" onchange="saveSettings()">
- <option value="en" ${st.language==='en'?'selected':''}>English</option>
- <option value="ur" ${st.language==='ur'?'selected':''}>Roman Urdu</option></select></div></div>
+ <div class="setrow"><div class="lab"><b>Language</b><div class="small">Glow Live is for everyone, worldwide.</div></div>
+ <select id="setlang" onchange="saveSettings()" aria-label="Language">
+ <option value="en" selected>English</option></select></div></div>
  ${reqs.requests.length?`<div class="card"><h3>👥 Follow requests (${reqs.requests.length})</h3>
  ${reqs.requests.map(u=>`<div class="creatorrow">${avatarHtml(u)}<div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}</div>
  <button class="smallbtn" onclick="respondFollow(${u.id},true)">Approve</button>
@@ -442,18 +439,18 @@ async function settings(){await refresh();const st=me.settings||{};
  ${blocked.blocked.length?blocked.blocked.map(u=>`<div class="creatorrow">${avatarHtml(u)}
  <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}</div>
  <button class="ghost smallbtn" onclick="blockUser(${u.id},true)">Unblock</button></div>`).join('')
- :'<span class="small">Koi blocked nahi.</span>'}</div>
+  :'<span class="small">No blocked users.</span>'}</div>
  <div class="card"><h3>👛 Wallet & coins</h3>
  <p>🪙 ${me.coins} coins · 💎 ${me.diamonds} diamonds · ⭐ ${me.points||0} points</p>
- <button onclick="view('wallet')">Wallet kholo</button>
+ <button onclick="view('wallet')">Open wallet</button>
  <button class="ghost" onclick="view('upload')">⬆️ Upload</button>
  <button class="ghost" onclick="view('golive')">🔴 Go Live</button></div>
  <div class="card"><h3>ℹ️ About Glow Live</h3>
  <p class="small">Owner/admin: Shakir 👑 · Host 60% · Owner 40% · 100 coins = 2.85 SAR<br>
- ⚠️ Test mode: real payment abhi connect nahi. Coin purchase/withdrawal sirf admin record hai, asal paisa nahi.<br>
- ⭐ Double-tap points sirf popularity score hain — coins/diamonds/paisay mein convert nahi hotay.<br>
- 📸 Upload limit: photo ~1.5 MB, video ~8 MB. Lasting database na ho to free restart par upload gayab ho sakta hai.<br>
- 🔒 Watermark privacy on hai, lekin web app mein screenshot button 100% band nahi ho sakta.</p>
+ ⚠️ Test mode: real payments are not connected yet. Coin purchases and withdrawals are admin records only, not real money.<br>
+ ⭐ Double-tap points are a popularity score only — they do not convert into coins, diamonds, or money.<br>
+ 📸 Upload limits: photo ~1.5 MB, video ~8 MB. Without a lasting database, uploads may disappear when the free service restarts.<br>
+ 🔒 Watermark privacy is on, but the screenshot button cannot be fully blocked in a web app.</p>
  <button class="ghost" onclick="logout()">Logout</button></div>`}
 async function saveSettings(){try{const d=await api('POST','/api/settings',{
  displayName:document.getElementById('pname')?.value,bio:document.getElementById('pbio')?.value,
@@ -462,7 +459,7 @@ async function saveSettings(){try{const d=await api('POST','/api/settings',{
  messagePrivacy:document.getElementById('setmsg')?.value,
  notifications:document.getElementById('setnotif')?.checked,
  language:document.getElementById('setlang')?.value});
- me=d.me;applyLang();alert('Settings save ho gayi ✅')}catch(e){alert(e.message)}}
+ me=d.me;applyLang();alert('Settings saved ✅')}catch(e){alert(e.message)}}
 async function respondFollow(id,approve){await api('POST','/api/follow-requests/respond',{userId:id,approve});settings()}
 async function logout(){await api('POST','/api/logout',{});location.reload()}
 // ---------- Inbox ----------
@@ -471,26 +468,26 @@ async function inbox(){await refresh();
  const reqs=await api('GET','/api/follow-requests').catch(()=>({requests:[]}));
  app.innerHTML=`<h2>💬 ${t('inbox')}</h2>
  ${reqs.requests.length?`<div class="card"><b>👥 ${reqs.requests.length} follow request(s)</b>
- <button class="smallbtn" onclick="view('settings')">Dekho</button></div>`:''}
+ <button class="smallbtn" onclick="view('settings')">View</button></div>`:''}
  ${S.streams.length?`<div class="card"><b>🔴 Live now:</b> ${S.streams.map(s=>`@${esc(s.host.username)}`).join(', ')}
  <button class="smallbtn" onclick="feedTab='live';view('home')">Watch</button></div>`:''}
  ${d.conversations.length?d.conversations.map(c=>`<div class="creatorrow" onclick="openChat(${c.user.id},'${esc(c.user.username)}')" style="cursor:pointer">
   ${avatarHtml(c.user)}<div class="who"><b>${esc(c.user.displayName)}</b> @${esc(c.user.username)}
   <div class="small">${esc(c.lastMessage||'')}</div></div>
   ${c.unread?`<span class="badge">${c.unread}</span>`:''}</div>`).join('')
- :'<div class="card">Abhi chats nahi. Discover se creator ko message karo.<br><span class="small">Rule: host reply na kare to sirf 3 messages.</span></div>'}`}
+ :'<div class="card">No chats yet. Message a creator from Discover.<br><span class="small">Rule: if the host does not reply, only 3 messages are allowed.</span></div>'}`}
 async function openChat(id,username){document.body.classList.remove('feedmode');setNav('inbox');
  const render=async()=>{const d=await api('GET','/api/messages?with='+id);
  const old=document.getElementById('mtext');const draft=old?old.value:'';
  app.innerHTML=`<div class="card"><div class="creatorrow"><div class="who"><h3 style="margin:0">@${esc(username)}</h3>
  <span class="small">🎁 Gifts: ${d.giftProgress}/${d.videoCallTarget} coins for video call</span></div>
  <button class="ghost smallbtn" onclick="openProfile(${id})">Profile</button></div>
- <p class="small">${d.chatOpen?'✅ Chat open — unlimited messages':'Tum '+d.remaining+' aur message bhej saktay ho. Chat tab khulegi jab woh reply kare.'}</p>
+ <p class="small">${d.chatOpen?'✅ Chat open — unlimited messages':'You can send '+d.remaining+' more message(s). Chat will open when they reply.'}</p>
  <div class="chat">${d.messages.map(m=>`<div style="text-align:${m.from===me.id?'right':'left'};margin:5px 0">
  <span style="display:inline-block;padding:8px 13px;border-radius:16px;background:${m.from===me.id?'linear-gradient(90deg,#ff2e63,#a100f2)':'#241638'}">${esc(m.text)}</span></div>`).join('')}</div>
  <div class="row"><input id="mtext" placeholder="Message..." ${!d.chatOpen&&d.remaining===0?'disabled':''}>
  <button style="flex:0 0 auto" onclick="sendMsg(${id},'${esc(username)}')" ${!d.chatOpen&&d.remaining===0?'disabled':''}>Send</button></div>
- <button class="ghost" onclick="startCall(${id})">📹 Video call (gift target ke baad)</button>
+ <button class="ghost" onclick="startCall(${id})">📹 Video call (after gift target)</button>
  <button class="ghost" onclick="reportUser(${id})">🚩 Report</button>
  <button class="ghost" onclick="blockUser(${id})">🚫 Block</button></div>`;
  const ni=document.getElementById('mtext');if(ni&&draft)ni.value=draft;};
@@ -501,8 +498,8 @@ async function wallet(){document.body.classList.remove('feedmode');await refresh
  app.innerHTML=`<div class="hero" style="text-align:center"><div class="small" style="color:#ffe3f4">My coins</div>
  <h1 style="margin:6px">🪙 ${d.coins}</h1><p>💎 ${d.diamonds} diamonds · Balance <b>${d.balanceSar} SAR</b> · ⭐ ${me.points||0} points</p>
  <p class="small" style="color:#ffe3f4">100 coins = 2.85 SAR · Host 60% · Owner Shakir 40%<br>
- Withdraw 60 diamonds (ik 100-coin gift) = 1.71 SAR se<br>
- ⚠️ Test mode: asal payment abhi connect nahi, paisa nahi kata/jata. ⭐ Points paisay nahi.</p></div>
+ Withdraw from 60 diamonds (one 100-coin gift) = 1.71 SAR<br>
+ ⚠️ Test mode: real payments are not connected yet; no money is charged or paid. ⭐ Points are not money.</p></div>
  <div class="card"><h3>🪙 Recharge coins (test)</h3><div class="packgrid">
  ${S.packs.map(p=>`<div class="pack" onclick="recharge(${p.coins})">🪙<br><b>${p.coins}</b> coins<br><span class="small">${p.sar} SAR</span></div>`).join('')}</div></div>
  <div class="card"><h3>💎 My Income</h3><p>Diamonds: <b>${d.diamonds}</b> · Balance: <b>${d.balanceSar} SAR</b></p>
@@ -514,7 +511,7 @@ async function wallet(){document.body.classList.remove('feedmode');await refresh
  <div class="card"><h3>History</h3>${d.transactions.map(x=>`<p class="small">${esc(x.detail)}</p>`).join('')||'<span class="small">None</span>'}</div>`}
 async function recharge(c){await api('POST','/api/recharge',{coins:c});wallet()}
 async function convertAll(){try{await api('POST','/api/convert',{all:true});wallet()}catch(e){alert(e.message)}}
-async function withdraw(){try{await api('POST','/api/withdraw',{method:wmethod.value,account:waccount.value});alert('Withdrawal request admin ko bhej di (test mode)');wallet()}catch(e){alert(e.message)}}
+async function withdraw(){try{await api('POST','/api/withdraw',{method:wmethod.value,account:waccount.value});alert('Withdrawal request sent to admin (test mode)');wallet()}catch(e){alert(e.message)}}
 // ---------- Go Live setup ----------
 let filterIdx=1;
 const FILTERS=['none','brightness(1.12) saturate(1.25) contrast(1.05)','brightness(1.2) saturate(1.1)','brightness(1.28) saturate(.9)','brightness(1.1) hue-rotate(-12deg) saturate(1.4)','contrast(1.2) saturate(1.6) hue-rotate(18deg)','sepia(.35) brightness(1.1) contrast(1.1)','sepia(.6) contrast(1.05)','brightness(1.15) saturate(1.8)'];
@@ -523,12 +520,12 @@ function filterControls(){return `<div class="filters">${FILTERNAMES.map((f,i)=>
 <label class="small">✨ Beauty/filter strength</label>
 <input id="fstrength" type="range" min="0" max="100" value="85" oninput="applyFilter()">`}
 function golive(){document.body.classList.remove('feedmode');app.innerHTML=`<div class="card"><h2>🔴 Go Live</h2>
-<input id="title" placeholder="Live title — kis baray mein live ho?">
+<input id="title" placeholder="Live title — what is your live about?">
 <div class="row"><select id="mode"><option value="public">🌐 Public Live</option><option value="premium">👑 Premium Live</option></select>
 <input id="entry" type="number" value="100" placeholder="Entry coins"></div>
-<p class="small">👑 Premium: entry coins ya utnay ka gift dene wala hi dekhega.<br>
-🔒 Privacy protected · watermark on. Web app mein screenshot button 100% band nahi ho sakta.<br>
-⭐ Viewers double tap karenge to tumhein points milenge (popularity, paisay nahi).</p>
+<p class="small">👑 Premium: only viewers who pay the entry coins or send a gift of that value can watch.<br>
+🔒 Privacy protected · watermark on. The screenshot button cannot be fully blocked in a web app.<br>
+⭐ When viewers double-tap, you earn points (popularity only, not money).</p>
 ${filterControls()}
 <div class="stage preview"><video id="cam" autoplay muted playsinline></video>
 <div class="wm">@${esc(me.username)} · GLOW LIVE</div></div>
@@ -549,7 +546,7 @@ async function previewCam(){try{
  localStream.getAudioTracks().forEach(tr=>tr.enabled=micOn);
  localStream.getVideoTracks().forEach(tr=>tr.enabled=camOn);
  const v=document.getElementById('cam');if(v){v.srcObject=localStream;applyFilter();v.play&&v.play().catch(()=>{})}}
-catch(e){const m=document.getElementById('cammsg');if(m)m.textContent='Camera/mic permission denied. Browser mein Allow dabao, ya site settings check karo. Baghair camera bhi live ho saktay ho (profile stage).'}}
+catch(e){const m=document.getElementById('cammsg');if(m)m.textContent='Camera/microphone permission denied. Tap Allow in your browser, or check site settings. You can still go live without a camera (profile stage).'}}
 async function flipCamera(){facing=facing==='user'?'environment':'user';await previewCam()}
 function toggleMic(btn){micOn=!micOn;if(localStream)localStream.getAudioTracks().forEach(tr=>tr.enabled=micOn);
  if(btn)btn.textContent=micOn?'🎙️ Mic on':'🔇 Mic off'}
@@ -586,7 +583,7 @@ async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)curr
   <button onclick="shareLink('/?stream=${s.id}','Glow Live live')"><span class="ricon">↗️</span><span>Share</span></button>
   ${!host?`<button onclick="liveMenu(${s.hostId})"><span class="ricon">•••</span><span>More</span></button>`:''}
  </div>
- ${d.locked?`<div class="lockedbox"><h3>👑 Premium Live locked</h3><p>Entry: ${s.entryCoins} coins (ya utnay ka gift)</p>
+ ${d.locked?`<div class="lockedbox"><h3>👑 Premium Live locked</h3><p>Entry: ${s.entryCoins} coins (or a gift of that value)</p>
  <button class="gold" onclick="unlock(${s.id})">Unlock with coins</button></div>`:''}
  <div class="livechat" id="livechat">${d.comments.map(c=>`<div><span><b>@${esc(c.username)}:</b> ${esc(c.text)}</span></div>`).join('')}</div>
  <div class="giftlabel">🎁 Send gifts (host 60% · owner Shakir 40%)</div>
@@ -614,7 +611,7 @@ async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)curr
  privacyShield();}catch(e){document.body.classList.remove('livemode');
   app.innerHTML='<div class="card err">'+esc(e.message)+'<br><button onclick="view(\'home\')">Home</button></div>'}};
  await render();clearInterval(pollTimer);pollTimer=setInterval(render,4000)}
-function liveMenu(hostId){const choice=prompt('1 = Report\n2 = Block\nNumber likho:');
+function liveMenu(hostId){const choice=prompt('1 = Report\n2 = Block\nEnter a number:');
  if(choice==='1')reportUser(hostId);else if(choice==='2')blockUser(hostId)}
 function privacyShield(){const sh=document.getElementById('shield');if(!sh)return;
  document.onvisibilitychange=()=>{sh.style.display=document.hidden?'flex':'none'};
@@ -665,7 +662,7 @@ async function endCall(){if(currentCall)await api('POST','/api/call/end',{callId
 async function admin(){document.body.classList.remove('feedmode');const d=await api('GET','/api/admin');
  app.innerHTML=`<div class="card"><h2>🛡️ Admin Dashboard — Shakir 👑</h2>
  <p>Owner revenue (40%): <b>${d.ownerRevenueSar} SAR</b> (test records)</p>
- <p class="small">100 coins = 2.85 SAR · Host 60% · Owner 40% · Min withdraw 60 diamonds · ⭐ Points paisay nahi</p></div>
+ <p class="small">100 coins = 2.85 SAR · Host 60% · Owner 40% · Min withdraw 60 diamonds · ⭐ Points are not money</p></div>
  <div class="card"><h3>Withdrawals</h3>${d.withdrawals.length?d.withdrawals.map(w=>`<p>@${esc(w.username)} — ${w.amountSar} SAR via ${esc(w.method)} (${esc(w.account)}) — ${w.status}
  ${w.status==='pending'?`<button onclick="adminWithdraw(${w.id},true)">Approve</button><button class="ghost" onclick="adminWithdraw(${w.id},false)">Reject</button>`:''}</p>`).join(''):'<p class="small">None</p>'}</div>
  <div class="card"><h3>Users (${d.users.length})</h3>${d.users.map(u=>`<p>${esc(u.displayName)} @${esc(u.username)} ${u.isAdmin?'👑':''} · 🪙${u.coins} 💎${u.diamonds} ⭐${u.points||0} ${u.banned?'🚫 banned':''}
@@ -679,14 +676,14 @@ let deferredInstallPrompt=null;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
 function renderInstall(){const bar=document.getElementById('installbar');if(!bar)return;
  if(isStandalone()){bar.innerHTML='';return}
- bar.innerHTML=`<div class="installcard"><b>📲 Glow Live App Download karo</b>
- <p class="small">App phone mein install karo, phir home screen se kholo. Install the app, then open it from your home screen.</p>
- <button class="gold" onclick="installApp()">⬇️ Install App / App Download karo</button>
+ bar.innerHTML=`<div class="installcard"><b>📲 Download the Glow Live App</b>
+ <p class="small">Install the app on your phone, then open it from your home screen.</p>
+ <button class="gold" onclick="installApp()">⬇️ Install App</button>
  <div id="installhelp" style="display:none">
- <p class="small"><b>Agar install window na khulay / If no install window opens:</b></p>
- <ol><li>Chrome mein <b>⋮</b> dabao / Tap <b>⋮</b> in Chrome</li>
- <li><b>Install app</b> ya <b>Add to Home screen</b> dabao</li>
- <li><b>Install</b> dabao — icon home screen par aa jayega</li></ol>
+ <p class="small"><b>If no install window opens:</b></p>
+ <ol><li>Tap <b>⋮</b> in Chrome</li>
+ <li>Tap <b>Install app</b> or <b>Add to Home screen</b></li>
+ <li>Tap <b>Install</b> — the icon will appear on your home screen</li></ol>
  <p class="small">iPhone: Safari <b>Share</b> → <b>Add to Home Screen</b>.</p></div></div>`}
 async function installApp(){if(deferredInstallPrompt){deferredInstallPrompt.prompt();
  const choice=await deferredInstallPrompt.userChoice.catch(()=>null);deferredInstallPrompt=null;
