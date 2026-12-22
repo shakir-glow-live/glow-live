@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glow Live — Go Live · Earn · Glow</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial;background:#0b0614;color:#fff}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:linear-gradient(90deg,#2a0a4a,#4a0e6b)}
+.logo{font-weight:900;font-size:22px}.logo span{color:#ff4fd8}.tag{font-size:11px;letter-spacing:2px;color:#d9b8ff}
+main{max-width:560px;margin:0 auto;padding:14px 14px 90px}
+.card{background:#1a0f2e;border:1px solid #3b1d63;border-radius:16px;padding:16px;margin:12px 0}
+input,select,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #4a2a7a;background:#120826;color:#fff}
+button{background:linear-gradient(90deg,#ff2e63,#a100f2);color:#fff;border:0;padding:12px 18px;border-radius:999px;font-weight:700;cursor:pointer;margin:4px 2px}
+button.ghost{background:#2a1747}button.gold{background:linear-gradient(90deg,#ffb300,#ff7b00);color:#221100}
+.hero{border-radius:20px;padding:26px;background:linear-gradient(135deg,#5b0a86,#b3005e 60%,#ff7b00)}
+.thumb{height:170px;border-radius:16px;background:linear-gradient(135deg,#7b1fa2,#e91e63);display:flex;align-items:flex-end;padding:12px;position:relative;overflow:hidden}
+.livebadge{background:#ff1744;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#150a26;display:flex;justify-content:space-around;padding:10px;border-top:1px solid #3b1d63}
+nav button{background:none;font-size:13px}.small{font-size:12px;color:#cbb3ea}.err{color:#ff8a80}.ok{color:#8affc1}
+.gift{display:inline-block;background:#241040;border:1px solid #4a2a7a;border-radius:12px;padding:8px;margin:4px;text-align:center;cursor:pointer;min-width:70px}
+video{width:100%;border-radius:16px;background:#000;aspect-ratio:9/13;object-fit:cover}
+.stage{position:relative}.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-24deg);opacity:.35;font-weight:900;pointer-events:none;font-size:20px;text-align:center}
+.shield{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:5;border-radius:16px}
+.chat{max-height:220px;overflow:auto}.chat div{margin:4px 0}.row{display:flex;gap:8px}.row>*{flex:1}
+.filters button{padding:7px 12px;font-size:12px}
+</style></head><body>
+<header><div><div class="logo">⭐ GLOW <span>LIVE</span></div><div class="tag">GO LIVE · EARN · GLOW</div></div><div id="coinbar"></div></header>
+<main id="app"></main>
+<nav id="nav" style="display:none">
+<button onclick="view('home')">🏠 Home</button><button onclick="view('messages')">💬 Messages</button>
+<button onclick="view('golive')">🔴 LIVE</button><button onclick="view('wallet')">👛 Wallet</button><button onclick="view('profile')">👤 Profile</button>
+</nav>
+<script>
+let S=null, me=null, currentStream=null, pollTimer=null, localStream=null, pc=null, currentCall=null;
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(method,path,body){const r=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Error');return d}
+async function load(){try{S=await api('GET','/api/state');me=S.me;document.getElementById('nav').style.display='flex';
+ document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds;view('home')}catch(e){authView()}}
+function authView(msg=''){document.getElementById('nav').style.display='none';app.innerHTML=`
+<div class="hero"><h1>Go live, get gifts, earn diamonds</h1><p>Creators keep 60% of every gift 💎</p>
+<p class="small">100 coins = 2.85 SAR · Rose 5 · Heart 10 · Kiss 15 coins</p>
+<p class="small">⚠️ Test phase: payment system is being connected. No real money is taken or paid yet.</p></div>
+<div class="card"><h2>Create account</h2><p class="err">${esc(msg)}</p>
+<input id="dn" placeholder="Display name"><input id="un" placeholder="Username">
+<select id="gender"><option value="">Gender</option><option value="female">Female</option><option value="male">Male</option></select>
+<label class="small">Date of birth (18+)</label><input id="dob" type="date">
+<input id="mobile" placeholder="Mobile number"><input id="email" placeholder="Email">
+<input id="country" placeholder="Country"><input id="pw" type="password" placeholder="Password (6+ chars)">
+<button onclick="signup()">Create account</button></div>
+<div class="card"><h2>Login</h2><input id="lun" placeholder="Username"><input id="lpw" type="password" placeholder="Password">
+<button onclick="login()">Login</button></div>`}
+async function signup(){try{await api('POST','/api/signup',{displayName:dn.value,username:un.value,gender:gender.value,dob:dob.value,mobile:mobile.value,email:email.value,country:country.value,password:pw.value});load()}catch(e){authView(e.message)}}
+async function login(){try{await api('POST','/api/login',{username:lun.value,password:lpw.value});load()}catch(e){authView(e.message)}}
+async function refresh(){S=await api('GET','/api/state');me=S.me;document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds}
+function view(v){clearInterval(pollTimer);({home,messages:conversations,golive,wallet,profile,admin}[v]||home)()}
+async function home(){await refresh();app.innerHTML=`<div class="hero"><h2>🔴 GLOW LIVE</h2><h1>Go live, get gifts, earn diamonds</h1>
+<p>Creators keep 60% of every gift 💎</p><button onclick="view('golive')">🔴 Start your live</button></div>
+<h3>🔥 Live now (${S.streams.length})</h3>`+
+(S.streams.length?S.streams.map(s=>`<div class="card"><div class="thumb"><div><span class="livebadge">● LIVE</span>
+<h3>${esc(s.title)}</h3><p>@${esc(s.host.username)} · 👁 ${s.viewers.length} · ❤️ ${s.likes} ${s.mode==='premium'?'· 👑 Premium '+s.entryCoins+' coins':''}</p></div></div>
+<button onclick="openStream(${s.id})">Watch live</button></div>`).join(''):'<div class="card">No one is live yet. Be the first star on Glow Live ✨</div>')+
+'<h3>Creators</h3>'+S.creators.filter(u=>u.id!==me.id).map(u=>`<div class="card"><b>${esc(u.displayName)}</b> @${esc(u.username)} ${u.isAdmin?'👑 ADMIN':''}<br>
+<span class="small">${esc(u.country||'')} · ${u.followers} followers · Video call target: ${u.videoCallTarget} coins of gifts</span><br>
+<button class="ghost" onclick="follow(${u.id})">Follow</button><button class="ghost" onclick="openChat(${u.id},'${esc(u.username)}')">Message</button>
+<button class="ghost" onclick="startCall(${u.id})">📹 Video call</button></div>`).join('')}
+async function follow(id){await api('POST','/api/follow',{userId:id});home()}
+function golive(){app.innerHTML=`<div class="card"><h2>🔴 Go Live</h2>
+<input id="title" placeholder="Live title">
+<div class="row"><select id="mode"><option value="public">🌐 Public Live</option><option value="premium">👑 Premium Live</option></select>
+<input id="entry" type="number" value="100" placeholder="Entry coins"></div>
+<p class="small">🔒 Privacy protected · watermark on. Screenshot button cannot be fully blocked in a web app.</p>
+<div class="filters">${['Natural','Beauty','Glow Skin','Fair','Rosy','Neon Night','Royal','Vintage','Sparkle'].map((f,i)=>`<button class="ghost" onclick="setFilter(${i})">${f}</button>`).join('')}</div>
+<label class="small">Filter strength</label><input id="fstrength" type="range" min="0" max="100" value="85" oninput="applyFilter()">
+<div class="stage"><video id="cam" autoplay muted playsinline></video><div class="wm">@${esc(me.username)} · GLOW LIVE</div></div>
+<p id="cammsg" class="small"></p><button onclick="startLive()">🔴 Start Live</button>
+<button class="ghost" onclick="previewCam()">📷 Camera preview</button></div>`;previewCam()}
+let filterIdx=1;const FILTERS=['none','brightness(1.12) saturate(1.25) contrast(1.05)','brightness(1.2) saturate(1.1)','brightness(1.28) saturate(.9)','brightness(1.1) hue-rotate(-12deg) saturate(1.4)','contrast(1.2) saturate(1.6) hue-rotate(18deg)','sepia(.35) brightness(1.1) contrast(1.1)','sepia(.6) contrast(1.05)','brightness(1.15) saturate(1.8)'];
+function setFilter(i){filterIdx=i;applyFilter()}
+function applyFilter(){const v=document.getElementById('cam');if(v)v.style.filter=FILTERS[filterIdx]}
+async function previewCam(){try{localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+const v=document.getElementById('cam');if(v){v.srcObject=localStream;applyFilter()}}
+catch(e){const m=document.getElementById('cammsg');if(m)m.textContent='Camera/mic permission denied. Tap Allow when the browser asks, or check browser site settings. You can still go live with your profile stage.'}}
+async function startLive(){const d=await api('POST','/api/stream/start',{title:title.value,mode:mode.value,entryCoins:+entry.value});openStream(d.stream.id,true)}
+async function openStream(id,isHost){currentStream=id;const render=async()=>{try{const d=await api('GET','/api/stream?id='+id);const s=d.stream;
+app.innerHTML=`<div class="card"><span class="livebadge">● LIVE</span> <b>${esc(s.host.displayName)}</b> @${esc(s.host.username)} · 👁 ${s.viewers.length} · ❤️ ${s.likes}
+<p class="small">🔒 Privacy protected · watermark on</p>
+<div class="stage">${isHost?'<video id="cam" autoplay muted playsinline></video>':'<div class="thumb" style="height:320px"><h2>'+esc(s.title)+'</h2></div>'}
+<div class="wm">@${esc(me.username)} · GLOW LIVE</div><div class="shield" id="shield">🔒 Privacy shield</div></div>
+${d.locked?`<h3>👑 Premium Live locked</h3><p>Entry: ${s.entryCoins} coins</p><button class="gold" onclick="unlock(${s.id})">Unlock with coins</button>`:''}
+<div class="chat">${d.comments.map(c=>`<div><b>@${esc(c.username)}:</b> ${esc(c.text)}</div>`).join('')}</div>
+<div class="row"><input id="ctext" placeholder="Say something..."><button onclick="comment(${s.id})">Send</button>
+<button class="ghost" onclick="like(${s.id})">❤️</button></div>
+<h4>Send gifts (host 60% · owner 40%)</h4>
+${S.gifts.map(g=>`<span class="gift" onclick="gift(${s.id},'${g.id}')">${g.emoji}<br>${g.name}<br><b>${g.coins}</b> coins</span>`).join('')}
+${isHost?`<br><button class="ghost" onclick="setMode(${s.id},'public')">Public</button><button class="gold" onclick="setMode(${s.id},'premium')">Premium</button>
+<button onclick="endLive()">End Live</button>`:''}</div>`;
+if(isHost&&localStream){const v=document.getElementById('cam');v.srcObject=localStream;applyFilter()}
+privacyShield();}catch(e){app.innerHTML='<div class="card err">'+esc(e.message)+'</div>'}};
+await render();pollTimer=setInterval(render,4000)}
+function privacyShield(){const sh=document.getElementById('shield');if(!sh)return;
+document.onvisibilitychange=()=>{sh.style.display=document.hidden?'flex':'none'};
+window.onblur=()=>{sh.style.display='flex'};window.onfocus=()=>{sh.style.display='none'};
+document.oncontextmenu=e=>{if(document.getElementById('shield'))e.preventDefault()}}
+async function unlock(id){try{await api('POST','/api/stream/unlock',{streamId:id});openStream(id)}catch(e){alert(e.message)}}
+async function comment(id){await api('POST','/api/comment',{streamId:id,text:ctext.value});openStream(id,currentStream===id&&false)}
+async function like(id){await api('POST','/api/like',{streamId:id})}
+async function gift(id,g){try{await api('POST','/api/gift',{streamId:id,giftId:g});await refresh();openStream(id)}catch(e){alert(e.message)}}
+async function setMode(id,m){await api('POST','/api/stream/mode',{streamId:id,mode:m,entryCoins:100});openStream(id,true)}
+async function endLive(){await api('POST','/api/stream/end',{});view('home')}
+async function conversations(){const d=await api('GET','/api/conversations');
+app.innerHTML='<h2>💬 Messages</h2>'+(d.conversations.length?d.conversations.map(u=>`<div class="card"><b>${esc(u.displayName)}</b> @${esc(u.username)}
+<button onclick="openChat(${u.id},'${esc(u.username)}')">Open chat</button></div>`).join(''):'<div class="card">No chats yet. Open a creator on Home and tap Message.</div>')}
+async function openChat(id,username){const render=async()=>{const d=await api('GET','/api/messages?with='+id);
+app.innerHTML=`<div class="card"><h3>@${esc(username)}</h3>
+<p class="small">🎁 Gifts you sent: ${d.giftProgress}/${d.videoCallTarget} coins for video call</p>
+<p class="small">${d.chatOpen?'✅ Chat open — unlimited messages':'You can send '+d.remaining+' more message(s). Chat opens only if they reply.'}</p>
+<div class="chat">${d.messages.map(m=>`<div style="text-align:${m.from===me.id?'right':'left'}"><span class="card" style="display:inline-block;padding:8px 12px;margin:2px">${esc(m.text)}</span></div>`).join('')}</div>
+<div class="row"><input id="mtext" placeholder="Message..." ${!d.chatOpen&&d.remaining===0?'disabled':''}>
+<button onclick="sendMsg(${id},'${esc(username)}')" ${!d.chatOpen&&d.remaining===0?'disabled':''}>Send</button></div>
+<button class="ghost" onclick="startCall(${id})">📹 Video call</button></div>`};
+await render();pollTimer=setInterval(render,5000)}
+async function sendMsg(id,u){try{await api('POST','/api/message',{toId:id,text:mtext.value});openChat(id,u)}catch(e){alert(e.message)}}
+// 1-to-1 WebRTC video call (signalling via server polling)
+async function setupPC(){pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+if(!localStream)localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+pc.ontrack=e=>{const v=document.getElementById('remote');if(v)v.srcObject=e.streams[0]};
+pc.onicecandidate=e=>{if(e.candidate&&currentCall)api('POST','/api/call/ice',{callId:currentCall,candidate:e.candidate})};
+return pc}
+function callUI(title){app.innerHTML=`<div class="card"><h3>${title}</h3><div class="stage">
+<video id="remote" autoplay playsinline></video><div class="wm">@${esc(me.username)} · GLOW LIVE</div>
+<div class="shield" id="shield">🔒 Privacy shield</div></div>
+<video id="cam" autoplay muted playsinline style="width:120px;aspect-ratio:1"></video><br>
+<button onclick="endCall()">End call</button></div>`;privacyShield();
+if(localStream)document.getElementById('cam').srcObject=localStream}
+async function startCall(toId){try{await setupPC();const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+const d=await api('POST','/api/call/start',{toId,offer});currentCall=d.callId;callUI('📹 Calling...');
+pollTimer=setInterval(async()=>{const c=await api('GET','/api/call?id='+currentCall);
+if(c.answer&&!pc.currentRemoteDescription)await pc.setRemoteDescription(c.answer);
+for(const i of c.ice){try{await pc.addIceCandidate(i.candidate)}catch(e){}}
+if(c.status==='declined'||c.status==='ended'){clearInterval(pollTimer);alert('Call '+c.status);view('home')}},2000)}
+catch(e){alert(e.message)}}
+async function checkIncoming(){try{const d=await api('GET','/api/call/incoming');if(d.call&&confirm('📹 Video call from @'+d.call.from.username+'. Accept?')){
+currentCall=d.call.id;await setupPC();await pc.setRemoteDescription(d.call.offer);
+const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+await api('POST','/api/call/answer',{callId:currentCall,answer:ans});callUI('📹 Video call');
+pollTimer=setInterval(async()=>{const c=await api('GET','/api/call?id='+currentCall);
+for(const i of c.ice){try{await pc.addIceCandidate(i.candidate)}catch(e){}}
+if(c.status==='ended'){clearInterval(pollTimer);view('home')}},2000)}
+else if(d.call)await api('POST','/api/call/answer',{callId:d.call.id,decline:true})}catch(e){}}
+setInterval(()=>{if(me)checkIncoming()},8000);
+async function endCall(){if(currentCall)await api('POST','/api/call/end',{callId:currentCall});if(pc)pc.close();view('home')}
+async function wallet(){await refresh();const d=await api('GET','/api/wallet');
+app.innerHTML=`<div class="card"><h2>👛 My Income</h2><h1>💎 ${d.diamonds} diamonds</h1>
+<p>Balance: <b>${d.balanceSar} SAR</b> · Coins: 🪙 ${d.coins}</p>
+<p class="small">100 coins = 2.85 SAR · Host keeps 60%, owner Shakir keeps 40% · Withdraw from 60 diamonds (one 100-coin gift) = 1.71 SAR</p>
+<p class="small">⚠️ Test mode: coin purchases and withdrawals are recorded for admin approval. No real money yet.</p>
+<button onclick="convertAll()">Convert diamonds to balance</button></div>
+<div class="card"><h3>Recharge coins (test)</h3>${S.packs.map(p=>`<span class="gift" onclick="recharge(${p.coins})">🪙<br>${p.coins} coins<br><b>${p.sar} SAR</b></span>`).join('')}</div>
+<div class="card"><h3>Withdraw</h3><select id="wmethod">${S.withdrawMethods.map(m=>`<option>${m}</option>`).join('')}</select>
+<input id="waccount" placeholder="Account number / email"><button class="gold" onclick="withdraw()">Request withdrawal</button>
+${d.withdrawals.map(w=>`<p class="small">${w.amountSar} SAR via ${esc(w.method)} — ${w.status}</p>`).join('')}</div>
+<div class="card"><h3>History</h3>${d.transactions.map(t=>`<p class="small">${esc(t.detail)}</p>`).join('')}</div>`}
+async function recharge(c){await api('POST','/api/recharge',{coins:c});wallet()}
+async function convertAll(){try{await api('POST','/api/convert',{all:true});wallet()}catch(e){alert(e.message)}}
+async function withdraw(){try{await api('POST','/api/withdraw',{method:wmethod.value,account:waccount.value});alert('Withdrawal request sent to admin (test mode)');wallet()}catch(e){alert(e.message)}}
+function profile(){app.innerHTML=`<div class="card"><h2>${esc(me.displayName)} ${me.isAdmin?'👑 ADMIN':''}</h2>
+<p>@${esc(me.username)} · ${esc(me.country||'')} · ${me.followers} followers</p><p>${esc(me.bio||'')}</p>
+<p>📹 Your video call target: <b>${me.videoCallTarget} coins</b> of gifts. Without gifts, nobody can video-call you.</p>
+<input id="pname" value="${esc(me.displayName)}"><input id="pbio" value="${esc(me.bio||'')}" placeholder="Bio">
+<input id="pcountry" value="${esc(me.country||'')}" placeholder="Country">
+<label class="small">Video call coin target</label><input id="ptarget" type="number" value="${me.videoCallTarget}">
+<button onclick="saveProfile()">Save profile</button>
+${me.isAdmin?'<button class="gold" onclick="view(\'admin\')">🛡️ Admin Dashboard — Shakir 👑</button>':''}
+<button class="ghost" onclick="logout()">Logout</button></div>`}
+async function saveProfile(){const d=await api('POST','/api/profile',{displayName:pname.value,bio:pbio.value,country:pcountry.value,videoCallTarget:+ptarget.value});me=d.me;profile()}
+async function logout(){await api('POST','/api/logout',{});location.reload()}
+async function admin(){const d=await api('GET','/api/admin');
+app.innerHTML=`<div class="card"><h2>🛡️ Admin Dashboard — Shakir 👑</h2>
+<p>Owner revenue (40%): <b>${d.ownerRevenueSar} SAR</b> (test records)</p>
+<p class="small">100 coins = 2.85 SAR · Host 60% · Owner 40% · Min withdraw 60 diamonds</p></div>
+<div class="card"><h3>Withdrawals</h3>${d.withdrawals.length?d.withdrawals.map(w=>`<p>@${esc(w.username)} — ${w.amountSar} SAR via ${esc(w.method)} (${esc(w.account)}) — ${w.status}
+${w.status==='pending'?`<button onclick="adminWithdraw(${w.id},true)">Approve</button><button class="ghost" onclick="adminWithdraw(${w.id},false)">Reject</button>`:''}</p>`).join(''):'<p class="small">None</p>'}</div>
+<div class="card"><h3>Users (${d.users.length})</h3>${d.users.map(u=>`<p>${esc(u.displayName)} @${esc(u.username)} ${u.isAdmin?'👑':''} · 🪙${u.coins} 💎${u.diamonds} ${u.banned?'🚫 banned':''}
+${u.isAdmin?'':`<button class="ghost" onclick="adminBan(${u.id},${!u.banned})">${u.banned?'Unban':'Ban'}</button>`}</p>`).join('')}</div>
+<div class="card"><h3>Recent transactions</h3>${d.transactions.map(t=>`<p class="small">${esc(t.detail)}</p>`).join('')}</div>
+<div class="card"><h3>Reports</h3>${d.reports.map(r=>`<p class="small">${esc(r.reason)} — ${r.status}</p>`).join('')||'<p class="small">None</p>'}</div>`}
+async function adminWithdraw(id,approve){await api('POST','/api/admin/withdraw',{id,approve});admin()}
+async function adminBan(id,ban){await api('POST','/api/admin/ban',{userId:id,ban});admin()}
+load();
+</script></body></html>
