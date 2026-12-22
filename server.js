@@ -412,8 +412,14 @@ const routes = {
     const locked = s.mode === 'premium' && !s.unlockedBy.includes(me.id) && !me.isAdmin;
     const pk = pkForStream(s, me);
     const commentStreamIds = pk && pk.status === 'active' ? [pk.streamA, pk.streamB] : [s.id];
-    send(res, 200, { stream: { ...s, host: publicUser(db.users.find(u => u.id === s.hostId)) }, locked, pk,
-      comments: db.comments.filter(c => commentStreamIds.includes(c.streamId)).slice(-100) });
+    const allComments = db.comments.filter(c => commentStreamIds.includes(c.streamId));
+    // Incremental polling: ?after=<lastCommentId> returns only new comments,
+    // so the live room poll stays small and the camera never restarts.
+    const after = +url.searchParams.get('after') || 0;
+    const comments = after ? allComments.filter(c => c.id > after).slice(-50) : allComments.slice(-50);
+    const { pointBy, unlockedBy, ...slimStream } = s;
+    send(res, 200, { stream: { ...slimStream, host: publicUser(db.users.find(u => u.id === s.hostId)) }, locked, pk,
+      comments, commentCount: allComments.length });
   },
   'POST /api/stream/unlock': async (req, res, me) => {
     const b = await readBody(req);
