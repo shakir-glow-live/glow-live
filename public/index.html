@@ -258,6 +258,11 @@ body.smooth .goglass{backdrop-filter:none;-webkit-backdrop-filter:none;backgroun
 .filterstrip button.active .fdot{border-color:#fff;outline:3px solid #ff2e63;transform:scale(1.08)}
 .filterstrip button.active .fname{color:#ffd54f}
 .beautypanel .filterstrip{padding:4px 2px}
+.filterstrip .filtercat{flex:0 0 auto;align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;font-weight:900;letter-spacing:2px;color:#ffd54f;text-shadow:0 1px 4px #000;text-transform:uppercase}
+.qualityrow{display:flex;gap:8px;margin:6px 0}
+.qualityrow button{flex:1;margin:0;padding:10px 4px;border-radius:12px;font-size:13px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.qualityrow button.active{background:linear-gradient(90deg,#ff2e63,#a100f2);border-color:#fff;font-weight:900}
+.qualityrow button small{display:block;font-size:10px;opacity:.85;font-weight:600}
 .beautypanel details{margin-top:6px}.beautypanel summary,.gopanel summary{cursor:pointer;font-size:12px;color:#e6d5ff}
 .filters button.active{background:linear-gradient(90deg,#ff2e63,#a100f2);color:#fff}
 .gostart{display:block;width:min(430px,calc(100% - 32px));margin:8px auto 0;padding:17px;font-size:19px;box-shadow:0 8px 28px rgba(255,46,99,.45)}
@@ -293,7 +298,36 @@ let goTitle='',goMode='public',goEntry=100,filterStrength=60;
 let smoothMode=(()=>{try{const v=localStorage.getItem('glowSmooth');if(v!==null)return v==='1';
  return (navigator.hardwareConcurrency||8)<=8||(navigator.deviceMemory||4)<=4}catch(e){return true}})();
 function applySmooth(){document.body.classList.toggle('smooth',smoothMode)}
-function setSmooth(on){smoothMode=!!on;try{localStorage.setItem('glowSmooth',on?'1':'0')}catch(e){}applySmooth();applyFilter()}
+// Camera quality: Smooth (540x960, balanced default) / HD (720x1280) /
+// Full HD (1080x1920). Stored on the device. Smooth quality keeps Smooth
+// mode on; HD/Full HD turn it off so the sharper picture is not capped.
+let camQuality=(()=>{try{const v=localStorage.getItem('glowCamQuality');
+ if(['smooth','hd','fullhd'].includes(v))return v}catch(e){}
+ return smoothMode?'smooth':'hd'})();
+const CAM_QUALITY={smooth:{w:540,h:960,label:'Smooth'},hd:{w:720,h:1280,label:'HD'},fullhd:{w:1080,h:1920,label:'Full HD'}};
+smoothMode=camQuality==='smooth';
+function setSmooth(on){smoothMode=!!on;try{localStorage.setItem('glowSmooth',on?'1':'0')}catch(e){}
+ if(on&&camQuality!=='smooth')camQuality='smooth';
+ if(!on&&camQuality==='smooth')camQuality='hd';
+ try{localStorage.setItem('glowCamQuality',camQuality)}catch(e){}
+ applySmooth();applyFilter();syncQualityUi()}
+async function setCamQuality(q){if(!CAM_QUALITY[q]||q===camQuality&&localStream)return;
+ camQuality=q;smoothMode=q==='smooth';
+ try{localStorage.setItem('glowCamQuality',q);localStorage.setItem('glowSmooth',smoothMode?'1':'0')}catch(e){}
+ applySmooth();applyFilter();syncQualityUi();
+ // Restart the camera at the new resolution if it is already running
+ // (Go Live preview or live room). The video element itself is kept.
+ if(localStream&&document.getElementById('cam'))await previewCam(true);
+ updateCamDiag()}
+function syncQualityUi(){document.querySelectorAll('[data-quality]').forEach(b=>
+  b.classList.toggle('active',b.dataset.quality===camQuality));
+ document.querySelectorAll('.smoothcheck').forEach(c=>c.checked=smoothMode)}
+function qualityControlsHtml(){return `<label class="small">📷 Camera quality</label>
+<div class="qualityrow" role="group" aria-label="Camera quality">
+<button data-quality="smooth" class="${camQuality==='smooth'?'active':''}" onclick="setCamQuality('smooth')">⚡ Smooth<small>540p · fastest</small></button>
+<button data-quality="hd" class="${camQuality==='hd'?'active':''}" onclick="setCamQuality('hd')">HD<small>720p · sharper</small></button>
+<button data-quality="fullhd" class="${camQuality==='fullhd'?'active':''}" onclick="setCamQuality('fullhd')">Full HD<small>1080p · sharpest</small></button></div>
+<p class="small">⚠️ HD and Full HD look sharper but use more battery and data, and may stutter on some phones. If your phone cannot do the chosen quality, the camera uses the best quality it can.</p>`}
 applySmooth();
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -727,6 +761,8 @@ async function settings(){await refresh();pendingAvatar=undefined;const st=me.se
  <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}</div>
  <button class="ghost smallbtn" onclick="blockUser(${u.id},true)">Unblock</button></div>`).join('')
   :'<span class="small">No blocked users.</span>'}</div>
+ <div class="card"><h3>📷 Camera & filters</h3>${qualityControlsHtml()}
+ <p class="small">30 beauty and fair filters are in the strip at the bottom of the Go Live camera. Tap Beauty during live to change filter or quality.</p></div>
  <div class="card"><h3>👛 Wallet & coins</h3>
  <p>🪙 ${me.coins} coins · 💎 ${me.diamonds} diamonds · ⭐ ${me.points||0} points</p>
  <button onclick="view('wallet')">Open wallet</button>
@@ -853,6 +889,8 @@ function camDiagText(){const tr=camTrack();const v=document.getElementById('cam'
   ' · facing: '+(st.facingMode||facing)+(st.resizeMode?' · resize: '+st.resizeMode:'')+'<br>'+
   'Video: '+((v&&v.videoWidth)||'?')+' x '+((v&&v.videoHeight)||'?')+
   ' · zoom: '+camZoom.toFixed(1)+'x · frame scale: '+camBaseScale.toFixed(2)+'<br>'+
+  'Quality: '+CAM_QUALITY[camQuality].label+' (asked '+CAM_QUALITY[camQuality].w+' x '+CAM_QUALITY[camQuality].h+
+  ', actual '+(st.width||'?')+' x '+(st.height||'?')+')<br>'+
   'Filter: '+FILTERNAMES[filterIdx]+' · Smooth mode: '+(smoothMode?'ON (no blur, light effects)':'OFF')+
   (q?'<br>Frames: '+q.totalVideoFrames+' shown, '+q.droppedVideoFrames+' dropped':'')}
 function updateCamDiag(){document.querySelectorAll('.camdiag').forEach(e=>e.innerHTML=camDiagText())}
@@ -908,26 +946,54 @@ function attachSwipeHide(el,room,onToggle){if(!el||el.dataset.swipe)return;el.da
    e.stopPropagation();e.preventDefault()}},true)}
 // ---------- Go Live setup ----------
 let filterIdx=0; // Natural by default: no filter pass over live video = smooth first
+// 30 filters, each with its own look. Fair filters brighten, lift shadows
+// (lower contrast) and reduce yellow/red cast (lower saturation, small hue
+// shift) so dark skin looks fairer without a grey washout.
 const FILTERS=[
- null,                                  // Natural: no filter, smoothest
- [1.07,1.03,1.09,0,0.04],               // Beauty: light brighten + gentle colour
- [1.1,1.01,1.06,0,0.03],                // Glow Skin
- [1.06,0.97,0.96,0,0.02],               // Soft: lower contrast = softer skin look
- [1.07,1.02,1.13,-5,0.08],              // Rosy
- [1.05,1.02,1.11,0,0.18],               // Warm
- [1.05,1.03,0.96,7,0],                  // Cool
- [1.03,1.07,1.26,0,0],                  // Vivid
- [1.04,0.98,0.9,0,0.32]];               // Vintage
-const FILTERNAMES=['Natural','Beauty','Glow Skin','Soft','Rosy','Warm','Cool','Vivid','Vintage'];
-const FILTERICONS=['🚫','✨','🌟','☁️','🌸','☀️','❄️','🌈','🎞️'];
-const FILTERDOTS=['linear-gradient(135deg,#3a3350,#16101f)','linear-gradient(135deg,#ffb6d9,#ff7eb6)','linear-gradient(135deg,#ffe3a3,#ffb300)','linear-gradient(135deg,#f3e8ff,#c9a7eb)','linear-gradient(135deg,#ffc2d1,#ff5d8f)','linear-gradient(135deg,#ffd29d,#ff8c42)','linear-gradient(135deg,#b8ecff,#4dabf7)','linear-gradient(135deg,#69db7c,#9775fa)','linear-gradient(135deg,#d8b48f,#8a6242)'];
-function filterStripHtml(){return `<div class="filterstrip" aria-label="Filters, swipe and tap">${FILTERNAMES.map((f,i)=>
- `<button class="${i===filterIdx?'active':''}" data-filter="${i}" onclick="setFilter(${i})" aria-label="Filter ${f}">
- <span class="fdot" style="background:${FILTERDOTS[i]}">${FILTERICONS[i]}</span><span class="fname">${f}</span></button>`).join('')}</div>`}
-function beautySettingsControls(){return `<label class="small">✨ Beauty/filter strength</label>
+ null,                                  // Natural
+ [1.07,1.03,1.09,0,0.04,0],             // Beauty
+ [1.11,1.01,1.07,0,0.03,0],             // Glow Skin
+ [1.07,0.94,0.94,0,0.02,0],             // Soft
+ [1.04,1.08,1.04,2,0,0],                // Clear
+ [1.16,1.02,1.05,0,0.01,0],             // Bright
+ [1.08,1.12,1.12,0,0,0],                // Studio
+ [1.14,0.97,0.88,4,0,0],                // Fair
+ [1.22,0.94,0.80,5,0,0],                // Extra Fair
+ [1.28,0.92,0.72,6,0,0],                // White Glow
+ [1.20,0.90,0.68,8,0.01,0],             // Porcelain
+ [1.18,0.95,0.82,-2,0.06,0],            // Ivory
+ [1.13,0.97,1.02,-6,0.08,0],            // Peach
+ [1.10,1.00,1.14,-8,0.04,0],            // Rosy
+ [1.06,1.03,1.12,0,0.20,0],             // Warm
+ [1.06,1.04,0.94,10,0,0],               // Cool
+ [1.09,1.04,1.10,6,0.01,0],             // Fresh
+ [1.04,1.09,1.35,0,0,0],                // Vivid
+ [1.08,1.05,1.22,-12,0.22,0],           // Sunset
+ [1.05,1.05,1.08,18,0,0],               // Ocean
+ [1.12,1.00,1.18,-16,0.05,0],           // Pink
+ [1.08,1.02,1.15,28,0.02,0],            // Purple Dream
+ [1.14,1.10,1.18,12,0,0],               // Night Glow
+ [1.05,0.97,0.88,0,0.38,0],             // Vintage
+ [1.02,1.12,0.92,0,0.14,0.08],          // Film
+ [1.06,1.00,0.75,0,0.65,0],             // Sepia
+ [1.06,1.08,1,0,0,1],                   // Mono
+ [1.00,1.28,1,0,0,1],                   // Noir
+ [1.15,1.06,1.28,4,0.02,0],             // Sparkle
+ [1.12,1.03,1.42,-10,0.03,0]];          // Candy
+const FILTERNAMES=['Natural','Beauty','Glow Skin','Soft','Clear','Bright','Studio','Fair','Extra Fair','White Glow','Porcelain','Ivory','Peach','Rosy','Warm','Cool','Fresh','Vivid','Sunset','Ocean','Pink','Purple Dream','Night Glow','Vintage','Film','Sepia','Mono','Noir','Sparkle','Candy'];
+const FILTERCATS=['Beauty','Beauty','Beauty','Beauty','Beauty','Beauty','Beauty','Fair','Fair','Fair','Fair','Fair','Fair','Fair','Vibe','Vibe','Vibe','Vibe','Vibe','Vibe','Vibe','Vibe','Vibe','Retro','Retro','Retro','Retro','Retro','Fun','Fun'];
+const FILTERICONS=['🚫','✨','🌟','☁️','💎','☀️','🎬','🤍','⚪','🌕','🏺','🦢','🍑','🌸','🔥','❄️','🌿','🌈','🌅','🌊','🎀','💜','🌙','🎞️','🎥','📜','⬜','⬛','💫','🍬'];
+const FILTERDOTS=['linear-gradient(135deg,#3a3350,#16101f)','linear-gradient(135deg,#ffb6d9,#ff7eb6)','linear-gradient(135deg,#ffe3a3,#ffb300)','linear-gradient(135deg,#f3e8ff,#c9a7eb)','linear-gradient(135deg,#d6f5ff,#38b6ff)','linear-gradient(135deg,#fff6c9,#ffd54f)','linear-gradient(135deg,#c9d6ff,#5a6bff)','linear-gradient(135deg,#fff3e0,#ffcc9e)','linear-gradient(135deg,#ffffff,#ffe0bd)','linear-gradient(135deg,#ffffff,#f7e8ff)','linear-gradient(135deg,#fdfbfb,#e8d8f0)','linear-gradient(135deg,#fffaf0,#f0d9b5)','linear-gradient(135deg,#ffd9b3,#ff9e7a)','linear-gradient(135deg,#ffc2d1,#ff5d8f)','linear-gradient(135deg,#ffd29d,#ff8c42)','linear-gradient(135deg,#b8ecff,#4dabf7)','linear-gradient(135deg,#d3f9d8,#51cf66)','linear-gradient(135deg,#69db7c,#9775fa)','linear-gradient(135deg,#ffb347,#ff5e78)','linear-gradient(135deg,#7ee8fa,#0061ff)','linear-gradient(135deg,#ffc2e2,#ff4fa3)','linear-gradient(135deg,#d0bfff,#7b2ff7)','linear-gradient(135deg,#2b2d5c,#7b2ff7)','linear-gradient(135deg,#d8b48f,#8a6242)','linear-gradient(135deg,#a8a29e,#44403c)','linear-gradient(135deg,#e6c79c,#9c6642)','linear-gradient(135deg,#f8f9fa,#868e96)','linear-gradient(135deg,#495057,#000000)','linear-gradient(135deg,#fff3bf,#f59f00)','linear-gradient(135deg,#ff8fab,#8ec5fc)'];
+function filterStripHtml(){let lastCat='';
+ return `<div class="filterstrip" aria-label="Filters, swipe and tap">${FILTERNAMES.map((f,i)=>{
+ const cat=FILTERCATS[i]!==lastCat?`<span class="filtercat">${FILTERCATS[i]}</span>`:'';
+ lastCat=FILTERCATS[i];
+ return cat+`<button class="${i===filterIdx?'active':''}" data-filter="${i}" onclick="setFilter(${i})" aria-label="Filter ${f}">
+ <span class="fdot" style="background:${FILTERDOTS[i]}">${FILTERICONS[i]}</span><span class="fname">${f}</span></button>`}).join('')}</div>`}
+function beautySettingsControls(){return `${qualityControlsHtml()}<label class="small">✨ Beauty/filter strength</label>
 <input id="fstrength" type="range" min="0" max="100" value="${filterStrength}" oninput="filterStrength=+this.value;applyFilter()">
-<label class="small" style="display:block;margin-top:4px"><input type="checkbox" style="width:auto" ${smoothMode?'checked':''} onchange="setSmooth(this.checked)"> ⚡ Smooth mode (recommended — no blur, light effects, stops live stutter)</label>
-<p class="small">Tap a filter below the camera to preview it live. Natural is smoothest.</p>
+<label class="small" style="display:block;margin-top:4px"><input type="checkbox" class="smoothcheck" style="width:auto" ${smoothMode?'checked':''} onchange="setSmooth(this.checked)"> ⚡ Smooth mode (recommended — no blur, light effects, stops live stutter)</label>
+<p class="small">30 filters: swipe the strip below the camera and tap to preview live. Fair, Extra Fair and White Glow make skin look fairer. Natural is smoothest.</p>
 <details><summary>Camera info (screenshot this if camera is still wrong)</summary><div class="camdiag"></div></details>`}
 function filterControls(){return `${filterStripHtml()}${beautySettingsControls()}`}
 function setGoMode(m){goMode=m;
@@ -994,20 +1060,24 @@ function applyFilter(){const v=document.getElementById('cam');if(!v)return;
  if(!preset||k<0.05){v.style.filter='none';return}
  const mix=(target,neutral)=>+(neutral+(target-neutral)*k).toFixed(3);
  v.style.filter='brightness('+mix(preset[0],1)+') contrast('+mix(preset[1],1)+
-  ') saturate('+mix(preset[2],1)+') hue-rotate('+mix(preset[3],0)+'deg) sepia('+mix(preset[4],0)+')'}
+  ') saturate('+mix(preset[2],1)+') hue-rotate('+mix(preset[3],0)+'deg) sepia('+mix(preset[4],0)+
+  ') grayscale('+mix(preset[5]||0,0)+')'}
 async function startCameraStream(){
  // TikTok-style portrait framing + smooth first. Many Android phones return
  // a landscape sensor track if asked loosely, and cover-cropping that into
  // a portrait screen looks extremely zoomed. So try portrait constraint
  // sets in order and keep the first true portrait track; if none, keep the
- // widest (smallest aspect) track. Smooth mode caps at 540x960 so the GPU
- // is not filtering/blurring a 720x1280 picture every frame.
- const W=smoothMode?540:720,H=smoothMode?960:1280;
+ // widest (smallest aspect) track. Quality selector: Smooth caps at
+ // 540x960 so the GPU is not filtering a big picture every frame; HD asks
+ // 720x1280 and Full HD asks 1080x1920 portrait. If the phone cannot do
+ // it, the attempts below fall back to the best track it can give.
+ const W=CAM_QUALITY[camQuality].w,H=CAM_QUALITY[camQuality].h;
  const attempts=[
   {facingMode:{ideal:facing},width:{ideal:W},height:{ideal:H},aspectRatio:{ideal:9/16},frameRate:{ideal:30,max:30},resizeMode:'crop-and-scale'},
   {facingMode:{ideal:facing},width:{exact:W},height:{exact:H},frameRate:{ideal:30,max:30}},
   {facingMode:{ideal:facing},aspectRatio:{exact:9/16},width:{ideal:W},frameRate:{ideal:30,max:30}},
   {facingMode:{ideal:facing},width:{ideal:Math.round(W*0.75)},height:{ideal:H},aspectRatio:{ideal:3/4},frameRate:{ideal:30,max:30}},
+  ...(camQuality==='fullhd'?[{facingMode:{ideal:facing},width:{ideal:720},height:{ideal:1280},aspectRatio:{ideal:9/16},frameRate:{ideal:30,max:30},resizeMode:'crop-and-scale'}]:[]),
  ];
  let best=null,bestAspect=99,lastErr=null;
  for(const video of attempts){
