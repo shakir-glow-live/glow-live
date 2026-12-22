@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2a0a4a">
+<meta name="theme-color" content="#0b0614">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -10,57 +10,116 @@
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <title>Glow Live — Go Live · Earn · Glow</title>
 <style>
-*{box-sizing:border-box}html,body{max-width:100%;overflow-x:hidden}body{margin:0;font-family:system-ui,Arial;background:#0b0614;color:#fff}
-header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:linear-gradient(90deg,#2a0a4a,#4a0e6b)}
-.logo{font-weight:900;font-size:22px}.logo span{color:#ff4fd8}.tag{font-size:11px;letter-spacing:2px;color:#d9b8ff}
-main{max-width:560px;margin:0 auto;padding:14px 14px calc(92px + env(safe-area-inset-bottom))}
-.card{background:#1a0f2e;border:1px solid #3b1d63;border-radius:16px;padding:16px;margin:12px 0;overflow-wrap:anywhere}
-input,select,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #4a2a7a;background:#120826;color:#fff}
-button{background:linear-gradient(90deg,#ff2e63,#a100f2);color:#fff;border:0;padding:12px 18px;border-radius:999px;font-weight:700;cursor:pointer;margin:4px 2px}
-button.ghost{background:#2a1747}button.gold{background:linear-gradient(90deg,#ffb300,#ff7b00);color:#221100}
-.hero{border-radius:20px;padding:26px;background:linear-gradient(135deg,#5b0a86,#b3005e 60%,#ff7b00)}
+*{box-sizing:border-box}html,body{max-width:100%;overflow-x:hidden}body{margin:0;font-family:system-ui,-apple-system,Arial;background:#000;color:#fff}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;background:#0b0614;position:sticky;top:0;z-index:30}
+.logo{font-weight:900;font-size:20px;white-space:nowrap}.logo span{color:#ff4fd8}.tag{font-size:10px;letter-spacing:2px;color:#d9b8ff}
+main{max-width:560px;margin:0 auto;padding:12px 14px calc(92px + env(safe-area-inset-bottom))}
+body.feedmode main{max-width:none;padding:0}
+body.feedmode #installbar{display:none}
+.card{background:#16101f;border:1px solid #2c1b47;border-radius:16px;padding:16px;margin:12px 0;overflow-wrap:anywhere}
+input,select,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #3b2560;background:#120826;color:#fff;font-size:16px}
+button{background:linear-gradient(90deg,#ff2e63,#a100f2);color:#fff;border:0;padding:11px 17px;border-radius:999px;font-weight:700;cursor:pointer;margin:4px 2px;font-size:15px}
+button.ghost{background:#241638}button.gold{background:linear-gradient(90deg,#ffb300,#ff7b00);color:#221100}
+button.smallbtn{padding:7px 13px;font-size:13px}
+.hero{border-radius:20px;padding:24px;background:linear-gradient(135deg,#5b0a86,#b3005e 60%,#ff7b00)}
 .thumb{height:170px;border-radius:16px;background:linear-gradient(135deg,#7b1fa2,#e91e63);display:flex;align-items:flex-end;padding:12px;position:relative;overflow:hidden}
 .livebadge{background:#ff1744;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px}
-nav{position:fixed;bottom:0;left:0;right:0;width:100%;max-width:100vw;background:#150a26;display:flex;padding:6px 2px calc(6px + env(safe-area-inset-bottom));border-top:1px solid #3b1d63;z-index:20}
-nav button{flex:1 1 0;min-width:0;margin:0;padding:4px 1px;background:none;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:1.15;white-space:nowrap}
-nav .navicon{font-size:19px;line-height:1}
-nav .navlabel{display:block;max-width:100%}
-@media (max-width:340px){nav button{font-size:10px}nav .navicon{font-size:17px}}
 .small{font-size:12px;color:#cbb3ea}.err{color:#ff8a80}.ok{color:#8affc1}
 .gift{display:inline-block;background:#241040;border:1px solid #4a2a7a;border-radius:12px;padding:8px;margin:4px;text-align:center;cursor:pointer;min-width:70px}
 video{width:100%;border-radius:16px;background:#000;aspect-ratio:9/13;object-fit:cover}
-.stage{position:relative}.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-24deg);opacity:.35;font-weight:900;pointer-events:none;font-size:20px;text-align:center}
+.stage{position:relative}.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-24deg);opacity:.32;font-weight:900;pointer-events:none;font-size:20px;text-align:center;z-index:3}
 .shield{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:5;border-radius:16px}
-.chat{max-height:220px;overflow:auto}.chat div{margin:4px 0}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
-/* ---- Full-screen live room (phone): fixed to viewport, page does not scroll ---- */
+.chat{max-height:46dvh;overflow:auto}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}
+/* ---- Bottom navigation: Home / Discover / + / Inbox / Profile ---- */
+nav{position:fixed;bottom:0;left:0;right:0;width:100%;max-width:100vw;background:#000;display:flex;align-items:flex-end;padding:6px 2px calc(6px + env(safe-area-inset-bottom));border-top:1px solid #26202e;z-index:35}
+nav button{flex:1 1 0;min-width:0;margin:0;padding:4px 1px;background:none;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;line-height:1.15;white-space:nowrap;color:#d8d2e6}
+nav button.active{color:#fff}
+nav .navicon{font-size:21px;line-height:1}
+nav .navlabel{display:block;max-width:100%}
+nav .createbtn{flex:0 0 58px}
+.createplus{display:flex;align-items:center;justify-content:center;width:46px;height:32px;border-radius:9px;background:linear-gradient(90deg,#25f4ee 0 18%,#fff 18% 82%,#fe2c55 82%);color:#000;font-size:24px;font-weight:900;line-height:1}
+.badge{background:#fe2c55;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-weight:800;vertical-align:top}
+@media (max-width:340px){nav button{font-size:10px}nav .navicon{font-size:18px}}
+/* ---- For You / Following vertical feed ---- */
+.feedtabs{display:flex;justify-content:center;gap:22px;padding:10px 8px 4px;background:#000;position:sticky;top:57px;z-index:25}
+.feedtabs button{background:none;margin:0;padding:6px 2px;font-size:16px;color:#b9b0cc;border-radius:0}
+.feedtabs button.active{color:#fff;border-bottom:3px solid #fff}
+.feed{height:calc(100dvh - 57px - 46px - 62px - env(safe-area-inset-bottom));overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+.feed::-webkit-scrollbar{display:none}
+.feeditem{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:linear-gradient(160deg,#3b0a63,#120826 70%)}
+.feeditem .media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:0;aspect-ratio:auto}
+.feeditem .livethumb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:84px;background:radial-gradient(circle at 50% 35%,#8e2de2,#1a0f2e 75%)}
+.feedinfo{position:absolute;left:12px;right:84px;bottom:18px;z-index:4;text-shadow:0 1px 5px #000}
+.feedinfo h3{margin:6px 0}.feedinfo p{margin:4px 0}
+.rail{position:absolute;right:8px;bottom:22px;z-index:5;display:flex;flex-direction:column;align-items:center;gap:16px}
+.rail button{background:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;text-shadow:0 1px 4px #000}
+.rail .ricon{font-size:34px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+.avatar{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#fff;border:2px solid #fff;position:relative;flex:0 0 auto}
+.avatar.big{width:92px;height:92px;font-size:38px}
+.followplus{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#fe2c55;color:#fff;width:20px;height:20px;border-radius:50%;font-size:15px;line-height:20px;text-align:center;font-weight:900}
+.floatheart{position:absolute;z-index:9;font-size:44px;pointer-events:none;animation:floatUp 1.4s ease-out forwards}
+@keyframes floatUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-240px) translateX(30px) scale(1.25) rotate(14deg);opacity:0}}
+.gifteffect{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font-size:110px;animation:giftPop 2.2s ease-out forwards;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.gifteffect div{font-size:20px;font-weight:900}
+@keyframes giftPop{0%{transform:scale(.3);opacity:0}18%{transform:scale(1.15);opacity:1}30%{transform:scale(1)}80%{opacity:1}100%{transform:translateY(-70px);opacity:0}}
+/* ---- Profile / grid / settings ---- */
+.prohead{text-align:center;padding:18px 10px 6px}.prohead .avatar{margin:0 auto}
+.stats{display:flex;justify-content:center;gap:34px;margin:14px 0;text-align:center}
+.stats b{font-size:18px;display:block}.stats span{font-size:12px;color:#cbb3ea}
+.protabs{display:flex;border-bottom:1px solid #2c1b47;margin-top:10px}
+.protabs button{flex:1;background:none;border-radius:0;margin:0;color:#b9b0cc;font-size:20px}
+.protabs button.active{color:#fff;border-bottom:3px solid #fff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin-top:2px}
+.grid .cell{position:relative;aspect-ratio:3/4;background:#1a0f2e;overflow:hidden;cursor:pointer}
+.grid .cell img,.grid .cell video{width:100%;height:100%;object-fit:cover;border-radius:0;aspect-ratio:auto}
+.grid .cell .views{position:absolute;left:6px;bottom:6px;font-size:12px;font-weight:800;text-shadow:0 1px 4px #000}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;border-bottom:1px solid #241638}
+.setrow .lab{flex:1;min-width:0}.setrow select{width:auto;flex:0 0 auto;margin:0}
+.switch{position:relative;width:52px;height:30px;flex:0 0 auto}
+.switch input{opacity:0;width:100%;height:100%;margin:0;position:absolute;z-index:2;cursor:pointer}
+.switch .track{position:absolute;inset:0;background:#3a3350;border-radius:999px;transition:.2s}
+.switch .track:after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked + .track{background:#25c05e}
+.switch input:checked + .track:after{left:25px}
+.creatorrow{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid #241638}
+.creatorrow .who{flex:1;min-width:0}
+.liverow{display:flex;gap:10px;overflow-x:auto;padding:6px 0;scrollbar-width:none}.liverow::-webkit-scrollbar{display:none}
+.livechip{flex:0 0 auto;text-align:center;width:76px;cursor:pointer}
+.livechip .avatar{margin:0 auto;border-color:#fe2c55}
+.packgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pack{background:#241040;border:1px solid #4a2a7a;border-radius:14px;padding:14px 6px;text-align:center;cursor:pointer}
+.pack b{font-size:17px}
+/* ---- Full-screen live room ---- */
 body.livemode{overflow:hidden;height:100dvh}
 .liveroom{position:fixed;inset:0;height:100svh;height:100dvh;z-index:40;background:#000;display:flex;flex-direction:column;overflow:hidden}
 .livestage{position:absolute;inset:0;overflow:hidden;background:#000}
 .livestage video{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center;border-radius:0}
 .livestage .thumb{position:absolute;inset:0;height:100%;border-radius:0}
 .livestage .shield{border-radius:0;z-index:6}
-.liveui{position:relative;z-index:7;display:flex;flex-direction:column;height:100%;min-height:0}
+.liveui{position:relative;z-index:7;display:flex;flex-direction:column;height:100%;min-height:0;pointer-events:none}
+.liveui button,.liveui input,.liveui .giftstrip,.liveui .livechat{pointer-events:auto}
 .livetop{display:flex;align-items:flex-start;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 10px 8px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
 .livetop .hostinfo{flex:1;min-width:0;font-size:14px;line-height:1.35;text-shadow:0 1px 4px #000;overflow-wrap:anywhere}
 .livetop .hostinfo .small{color:#e6d5ff}
-.livetop button{flex:0 0 auto;margin:0;padding:8px 14px;font-size:13px}
+.livetop button{flex:0 0 auto;margin:0;padding:8px 13px;font-size:13px}
 .livespacer{flex:1;min-height:0}
-.lockedbox{margin:0 14px 8px;background:rgba(20,8,38,.85);border:1px solid #8e2de2;border-radius:16px;padding:14px;text-align:center}
-.livechat{max-height:26dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 10px;scrollbar-width:none}
+.liverail{position:absolute;right:8px;bottom:150px;z-index:8}
+.lockedbox{margin:0 14px 8px;background:rgba(20,8,38,.88);border:1px solid #8e2de2;border-radius:16px;padding:14px;text-align:center;pointer-events:auto}
+.livechat{max-height:24dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 76px 4px 10px;scrollbar-width:none}
 .livechat::-webkit-scrollbar{display:none}
 .livechat div{margin:4px 0;font-size:13px;line-height:1.35;text-shadow:0 1px 4px #000;overflow-wrap:anywhere}
 .livechat div span{background:rgba(0,0,0,.35);border-radius:10px;padding:3px 8px;display:inline-block}
 .giftlabel{padding:2px 12px 0;font-size:12px;font-weight:700;text-shadow:0 1px 4px #000}
 .giftstrip{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 10px;scrollbar-width:none}
 .giftstrip::-webkit-scrollbar{display:none}
-.giftstrip .gift{flex:0 0 auto;min-width:58px;margin:0;padding:6px 4px;font-size:11px;line-height:1.3;background:rgba(36,16,64,.85)}
-.hostbar{display:flex;gap:6px;padding:0 10px 6px}
-.hostbar button{flex:1;min-width:0;margin:0;padding:8px 6px;font-size:13px}
+.giftstrip .gift{flex:0 0 auto;min-width:58px;margin:0;padding:6px 4px;font-size:11px;line-height:1.3;background:rgba(36,16,64,.88)}
+.hostbar{display:flex;gap:6px;padding:0 10px 6px;flex-wrap:wrap;pointer-events:auto}
+.hostbar button{flex:1;min-width:64px;margin:0;padding:8px 5px;font-size:12px}
+.beautypanel{margin:0 10px 6px;background:rgba(20,8,38,.92);border:1px solid #4a2a7a;border-radius:16px;padding:10px;pointer-events:auto}
 .livecontrols{display:flex;align-items:center;gap:6px;padding:6px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(0,0,0,.6),transparent)}
-.livecontrols input{flex:1 1 auto;min-width:0;width:auto;margin:0;padding:11px 14px;border-radius:999px;font-size:16px;background:rgba(18,8,38,.85)}
-.livecontrols .sendbtn{flex:0 0 auto;margin:0;padding:11px 18px;font-size:15px}
+.livecontrols input{flex:1 1 auto;min-width:0;width:auto;margin:0;padding:11px 14px;border-radius:999px;font-size:16px;background:rgba(18,8,38,.88)}
+.livecontrols .sendbtn{flex:0 0 auto;margin:0;padding:11px 16px;font-size:15px}
 .livecontrols .likebtn{flex:0 0 auto;width:46px;height:46px;margin:0;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center}
-/* Go-live preview: portrait stage that fits the screen */
 .stage.preview{aspect-ratio:9/14;max-height:52dvh;margin:0 auto;width:min(100%,calc(52dvh * 9 / 14))}
 .stage.preview video{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center}
 .filters button{padding:7px 12px;font-size:12px}
@@ -68,22 +127,48 @@ body.livemode{overflow:hidden;height:100dvh}
 .installcard{background:linear-gradient(135deg,#3b0a63,#6a0dad);border:1px solid #8e2de2;border-radius:16px;padding:14px 16px}
 .installcard button{width:100%;font-size:16px;padding:14px}
 .installcard ol{margin:8px 0 0;padding-left:20px;font-size:13px;color:#e6d5ff}
+.uploadbox{border:2px dashed #6a3db5;border-radius:18px;padding:26px 16px;text-align:center;background:#140a26}
+.uploadbox img,.uploadbox video{max-height:46dvh;width:auto;max-width:100%;margin:0 auto}
 </style></head><body>
-<header><div><div class="logo">⭐ GLOW <span>LIVE</span></div><div class="tag">GO LIVE · EARN · GLOW</div></div><div id="coinbar"></div></header>
+<header><div><div class="logo">⭐ GLOW <span>LIVE</span></div><div class="tag">GO LIVE · EARN · GLOW</div></div>
+<div style="display:flex;align-items:center;gap:6px"><span id="coinbar" class="small"></span>
+<button class="ghost smallbtn" id="livebtn" style="display:none" onclick="view('golive')">🔴 LIVE</button>
+<button class="ghost smallbtn" id="searchbtn" style="display:none" onclick="view('discover')">🔍</button></div></header>
 <div id="installbar"></div>
 <main id="app"></main>
 <nav id="nav" style="display:none">
-<button onclick="view('home')"><span class="navicon">🏠</span><span class="navlabel">Home</span></button><button onclick="view('messages')"><span class="navicon">💬</span><span class="navlabel">Messages</span></button>
-<button onclick="view('golive')"><span class="navicon">🔴</span><span class="navlabel">LIVE</span></button><button onclick="view('wallet')"><span class="navicon">👛</span><span class="navlabel">Wallet</span></button><button onclick="view('profile')"><span class="navicon">👤</span><span class="navlabel">Profile</span></button>
+<button data-nav="home" onclick="view('home')"><span class="navicon">🏠</span><span class="navlabel" data-i18n="home">Home</span></button>
+<button data-nav="discover" onclick="view('discover')"><span class="navicon">🧭</span><span class="navlabel" data-i18n="discover">Discover</span></button>
+<button data-nav="upload" class="createbtn" onclick="view('upload')" aria-label="Upload"><span class="createplus">+</span></button>
+<button data-nav="inbox" onclick="view('inbox')"><span class="navicon">💬</span><span class="navlabel"><span data-i18n="inbox">Inbox</span> <span id="inboxbadge"></span></span></button>
+<button data-nav="profile" onclick="view('profile')"><span class="navicon">👤</span><span class="navlabel" data-i18n="profile">Profile</span></button>
 </nav>
 <script>
 let S=null, me=null, currentStream=null, currentIsHost=false, pollTimer=null, localStream=null, pc=null, currentCall=null;
+let feedTab='foryou', lastGiftCommentId=0, facing='user', micOn=true, camOn=true, beautyOpen=false;
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I18N={en:{home:'Home',discover:'Discover',inbox:'Inbox',profile:'Profile',following:'Following',foryou:'For You',settings:'Settings and privacy',upload:'Upload'},
+ur:{home:'Home',discover:'Discover',inbox:'Inbox',profile:'Profile',following:'Following',foryou:'For You',settings:'Settings aur privacy',upload:'Upload karo'}};
+const lang=()=> (me&&me.settings&&me.settings.language)||'en';
+const t=k=> (I18N[lang()]||I18N.en)[k]||k;
+function applyLang(){document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n))}
+function setNav(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.nav===v))}
+function avatarHtml(u,size){const name=(u&&u.displayName)||'?';let h=0;for(const c of String(u&&u.username||name))h=(h*31+c.charCodeAt(0))%360;
+return `<div class="avatar ${size||''}" style="background:linear-gradient(135deg,hsl(${h},80%,45%),hsl(${(h+70)%360},85%,55%))">${esc(name.trim()[0]||'?').toUpperCase()}</div>`}
 async function api(method,path,body){const r=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Error');return d}
-async function load(){try{S=await api('GET','/api/state');me=S.me;document.getElementById('nav').style.display='flex';
- document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds;view('home')}catch(e){authView()}}
-function authView(msg=''){document.getElementById('nav').style.display='none';app.innerHTML=`
+async function load(){try{await refresh();document.getElementById('nav').style.display='flex';
+ document.getElementById('livebtn').style.display='';document.getElementById('searchbtn').style.display='';
+ applyLang();
+ const q=new URLSearchParams(location.search);
+ if(q.get('stream'))return openStream(+q.get('stream'));
+ if(q.get('user'))return openProfile(null,q.get('user'));
+ view('home')}catch(e){authView()}}
+async function refresh(){S=await api('GET','/api/state');me=S.me;
+ document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds;
+ const n=(S.unreadMessages||0)+(S.followRequests||0);
+ document.getElementById('inboxbadge').innerHTML=n?`<span class="badge">${n}</span>`:''}
+function authView(msg=''){document.getElementById('nav').style.display='none';document.body.classList.remove('feedmode','livemode');app.innerHTML=`
 <div class="hero"><h1>Go live, get gifts, earn diamonds</h1><p>Creators keep 60% of every gift 💎</p>
 <p class="small">100 coins = 2.85 SAR · Rose 5 · Heart 10 · Kiss 15 coins</p>
 <p class="small">⚠️ Test phase: payment system is being connected. No real money is taken or paid yet.</p></div>
@@ -98,183 +183,516 @@ function authView(msg=''){document.getElementById('nav').style.display='none';ap
 <button onclick="login()">Login</button></div>`}
 async function signup(){try{await api('POST','/api/signup',{displayName:dn.value,username:un.value,gender:gender.value,dob:dob.value,mobile:mobile.value,email:email.value,country:country.value,password:pw.value});load()}catch(e){authView(e.message)}}
 async function login(){try{await api('POST','/api/login',{username:lun.value,password:lpw.value});load()}catch(e){authView(e.message)}}
-async function refresh(){S=await api('GET','/api/state');me=S.me;document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds}
-function view(v){clearInterval(pollTimer);document.body.classList.remove('livemode');({home,messages:conversations,golive,wallet,profile,admin}[v]||home)()}
-async function home(){await refresh();app.innerHTML=`<div class="hero"><h2>🔴 GLOW LIVE</h2><h1>Go live, get gifts, earn diamonds</h1>
-<p>Creators keep 60% of every gift 💎</p><button onclick="view('golive')">🔴 Start your live</button></div>
-<h3>🔥 Live now (${S.streams.length})</h3>`+
-(S.streams.length?S.streams.map(s=>`<div class="card"><div class="thumb"><div><span class="livebadge">● LIVE</span>
-<h3>${esc(s.title)}</h3><p>@${esc(s.host.username)} · 👁 ${s.viewers.length} · ❤️ ${s.likes} ${s.mode==='premium'?'· 👑 Premium '+s.entryCoins+' coins':''}</p></div></div>
-<button onclick="openStream(${s.id})">Watch live</button></div>`).join(''):'<div class="card">No one is live yet. Be the first star on Glow Live ✨</div>')+
-'<h3>Creators</h3>'+S.creators.filter(u=>u.id!==me.id).map(u=>`<div class="card"><b>${esc(u.displayName)}</b> @${esc(u.username)} ${u.isAdmin?'👑 ADMIN':''}<br>
-<span class="small">${esc(u.country||'')} · ${u.followers} followers · Video call target: ${u.videoCallTarget} coins of gifts</span><br>
-<button class="ghost" onclick="follow(${u.id})">Follow</button><button class="ghost" onclick="openChat(${u.id},'${esc(u.username)}')">Message</button>
-<button class="ghost" onclick="startCall(${u.id})">📹 Video call</button></div>`).join('')}
-async function follow(id){await api('POST','/api/follow',{userId:id});home()}
-function golive(){app.innerHTML=`<div class="card"><h2>🔴 Go Live</h2>
-<input id="title" placeholder="Live title">
-<div class="row"><select id="mode"><option value="public">🌐 Public Live</option><option value="premium">👑 Premium Live</option></select>
-<input id="entry" type="number" value="100" placeholder="Entry coins"></div>
-<p class="small">🔒 Privacy protected · watermark on. Screenshot button cannot be fully blocked in a web app.</p>
-<div class="filters">${['Natural','Beauty','Glow Skin','Fair','Rosy','Neon Night','Royal','Vintage','Sparkle'].map((f,i)=>`<button class="ghost" onclick="setFilter(${i})">${f}</button>`).join('')}</div>
-<label class="small">Filter strength</label><input id="fstrength" type="range" min="0" max="100" value="85" oninput="applyFilter()">
-<div class="stage preview"><video id="cam" autoplay muted playsinline></video><div class="wm">@${esc(me.username)} · GLOW LIVE</div></div>
-<p id="cammsg" class="small"></p><button onclick="startLive()">🔴 Start Live</button>
-<button class="ghost" onclick="previewCam()">📷 Camera preview</button></div>`;previewCam()}
-let filterIdx=1;const FILTERS=['none','brightness(1.12) saturate(1.25) contrast(1.05)','brightness(1.2) saturate(1.1)','brightness(1.28) saturate(.9)','brightness(1.1) hue-rotate(-12deg) saturate(1.4)','contrast(1.2) saturate(1.6) hue-rotate(18deg)','sepia(.35) brightness(1.1) contrast(1.1)','sepia(.6) contrast(1.05)','brightness(1.15) saturate(1.8)'];
-function setFilter(i){filterIdx=i;applyFilter()}
-function applyFilter(){const v=document.getElementById('cam');if(v)v.style.filter=FILTERS[filterIdx]}
-async function previewCam(){try{localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:1280},aspectRatio:{ideal:9/16}},audio:true});
-const v=document.getElementById('cam');if(v){v.srcObject=localStream;applyFilter()}}
-catch(e){const m=document.getElementById('cammsg');if(m)m.textContent='Camera/mic permission denied. Tap Allow when the browser asks, or check browser site settings. You can still go live with your profile stage.'}}
-async function startLive(){const d=await api('POST','/api/stream/start',{title:title.value,mode:mode.value,entryCoins:+entry.value});openStream(d.stream.id,true)}
-async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)currentIsHost=!!isHost;const host=currentIsHost;
-document.body.classList.add('livemode');
-const render=async()=>{try{const d=await api('GET','/api/stream?id='+id);const s=d.stream;
-// preserve typing/scroll across the 4s poll re-render so the screen does not jump
-const oldInput=document.getElementById('ctext');const draft=oldInput?oldInput.value:'';const wasFocused=oldInput&&document.activeElement===oldInput;
-const oldChat=document.getElementById('livechat');const chatTop=oldChat?oldChat.scrollTop:null;
-const oldGifts=document.getElementById('giftstrip');const giftLeft=oldGifts?oldGifts.scrollLeft:0;
-app.innerHTML=`<div class="liveroom">
-<div class="livestage">${host?'<video id="cam" autoplay muted playsinline></video>':'<div class="thumb"><h2>'+esc(s.title)+'</h2></div>'}
-<div class="wm">@${esc(me.username)} · GLOW LIVE</div><div class="shield" id="shield">🔒 Privacy shield</div></div>
-<div class="liveui">
-<div class="livetop"><div class="hostinfo"><span class="livebadge">● LIVE</span> <b>${esc(s.host.displayName)}</b> @${esc(s.host.username)} · 👁 ${s.viewers.length} · ❤️ ${s.likes}
-<div class="small">🔒 Privacy protected · watermark on</div></div>
-${host?'<button onclick="endLive()">End Live</button>':'<button class="ghost" onclick="view(\'home\')">✕ Leave</button>'}</div>
-<div class="livespacer"></div>
-${d.locked?`<div class="lockedbox"><h3>👑 Premium Live locked</h3><p>Entry: ${s.entryCoins} coins</p><button class="gold" onclick="unlock(${s.id})">Unlock with coins</button></div>`:''}
-<div class="livechat" id="livechat">${d.comments.map(c=>`<div><span><b>@${esc(c.username)}:</b> ${esc(c.text)}</span></div>`).join('')}</div>
-<div class="giftlabel">Send gifts (host 60% · owner 40%)</div>
-<div class="giftstrip" id="giftstrip">${S.gifts.map(g=>`<span class="gift" onclick="gift(${s.id},'${g.id}')">${g.emoji}<br>${g.name}<br><b>${g.coins}</b> coins</span>`).join('')}</div>
-${host?`<div class="hostbar"><button class="ghost" onclick="setMode(${s.id},'public')">Public</button><button class="gold" onclick="setMode(${s.id},'premium')">Premium</button></div>`:''}
-<div class="livecontrols"><input id="ctext" placeholder="Say something..." autocomplete="off"><button class="sendbtn" onclick="comment(${s.id})">Send</button>
-<button class="ghost likebtn" onclick="like(${s.id})" aria-label="Like">❤️</button></div>
-</div></div>`;
-if(host&&localStream){const v=document.getElementById('cam');v.srcObject=localStream;applyFilter();v.play&&v.play().catch(()=>{})}
-const ni=document.getElementById('ctext');if(ni&&draft){ni.value=draft;if(wasFocused){ni.focus();ni.setSelectionRange(ni.value.length,ni.value.length)}}
-const nc=document.getElementById('livechat');if(nc)nc.scrollTop=chatTop===null?nc.scrollHeight:chatTop;
-const ng=document.getElementById('giftstrip');if(ng)ng.scrollLeft=giftLeft;
-privacyShield();}catch(e){document.body.classList.remove('livemode');app.innerHTML='<div class="card err">'+esc(e.message)+'</div>'}};
-await render();clearInterval(pollTimer);pollTimer=setInterval(render,4000)}
-function privacyShield(){const sh=document.getElementById('shield');if(!sh)return;
-document.onvisibilitychange=()=>{sh.style.display=document.hidden?'flex':'none'};
-window.onblur=()=>{sh.style.display='flex'};window.onfocus=()=>{sh.style.display='none'};
-document.oncontextmenu=e=>{if(document.getElementById('shield'))e.preventDefault()}}
-async function unlock(id){try{await api('POST','/api/stream/unlock',{streamId:id});openStream(id)}catch(e){alert(e.message)}}
-async function comment(id){const t=ctext.value.trim();if(!t)return;ctext.value='';await api('POST','/api/comment',{streamId:id,text:t});openStream(id)}
-async function like(id){await api('POST','/api/like',{streamId:id})}
-async function gift(id,g){try{await api('POST','/api/gift',{streamId:id,giftId:g});await refresh();openStream(id)}catch(e){alert(e.message)}}
-async function setMode(id,m){await api('POST','/api/stream/mode',{streamId:id,mode:m,entryCoins:100});openStream(id,true)}
-async function endLive(){await api('POST','/api/stream/end',{});currentIsHost=false;view('home')}
-async function conversations(){const d=await api('GET','/api/conversations');
-app.innerHTML='<h2>💬 Messages</h2>'+(d.conversations.length?d.conversations.map(u=>`<div class="card"><b>${esc(u.displayName)}</b> @${esc(u.username)}
-<button onclick="openChat(${u.id},'${esc(u.username)}')">Open chat</button></div>`).join(''):'<div class="card">No chats yet. Open a creator on Home and tap Message.</div>')}
-async function openChat(id,username){const render=async()=>{const d=await api('GET','/api/messages?with='+id);
-app.innerHTML=`<div class="card"><h3>@${esc(username)}</h3>
-<p class="small">🎁 Gifts you sent: ${d.giftProgress}/${d.videoCallTarget} coins for video call</p>
-<p class="small">${d.chatOpen?'✅ Chat open — unlimited messages':'You can send '+d.remaining+' more message(s). Chat opens only if they reply.'}</p>
-<div class="chat">${d.messages.map(m=>`<div style="text-align:${m.from===me.id?'right':'left'}"><span class="card" style="display:inline-block;padding:8px 12px;margin:2px">${esc(m.text)}</span></div>`).join('')}</div>
-<div class="row"><input id="mtext" placeholder="Message..." ${!d.chatOpen&&d.remaining===0?'disabled':''}>
-<button onclick="sendMsg(${id},'${esc(username)}')" ${!d.chatOpen&&d.remaining===0?'disabled':''}>Send</button></div>
-<button class="ghost" onclick="startCall(${id})">📹 Video call</button></div>`};
-await render();pollTimer=setInterval(render,5000)}
+function view(v){clearInterval(pollTimer);document.body.classList.remove('livemode');
+ document.body.classList.toggle('feedmode',v==='home');setNav(v==='messages'?'inbox':v);
+ ({home,discover,upload,inbox,messages:inbox,golive,wallet,profile,settings,admin}[v]||home)()}
+async function shareLink(path,title){const url=location.origin+path;
+ try{if(navigator.share){await navigator.share({title:title||'Glow Live',url});return}}catch(e){if(e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(url);alert('Link copy ho gaya / Link copied:\n'+url)}catch(e){prompt('Copy this link:',url)}}
+function spawnHearts(container){if(!container)return;for(let i=0;i<6;i++){const h=document.createElement('div');h.className='floatheart';h.textContent='❤️';
+ h.style.right=(18+Math.random()*46)+'px';h.style.bottom=(110+Math.random()*60)+'px';h.style.animationDelay=(i*0.09)+'s';
+ container.appendChild(h);setTimeout(()=>h.remove(),1900)}}
+function giftEffect(emoji,text){const room=document.querySelector('.liveroom')||document.querySelector('.feeditem');if(!room)return;
+ const d=document.createElement('div');d.className='gifteffect';d.innerHTML=esc(emoji)+'<div>'+esc(text||'')+'</div>';
+ room.appendChild(d);setTimeout(()=>d.remove(),2300)}
+// ---------- Double-tap points ----------
+let lastTap={t:0,x:0,y:0};
+function heartsAt(container,x,y){if(!container)return;for(let i=0;i<7;i++){const h=document.createElement('div');
+ h.className='floatheart';h.textContent=['❤️','💖','💗'][i%3];
+ h.style.left=(x-22+(Math.random()*50-25))+'px';h.style.top=(y-22)+'px';h.style.animationDelay=(i*0.07)+'s';
+ container.appendChild(h);setTimeout(()=>h.remove(),2000)}}
+async function doubleTapPoints(kind,id,ev,container){
+ const rect=container.getBoundingClientRect();
+ const x=(ev.clientX||rect.left+rect.width/2)-rect.left, y=(ev.clientY||rect.top+rect.height/2)-rect.top;
+ heartsAt(container,x,y);
+ try{const d=await api('POST','/api/points',{kind,id});
+  document.querySelectorAll('[data-points-for="'+kind+'-'+id+'"]').forEach(e=>e.textContent='⭐ '+d.points+' pts');
+  if(d.awarded){const toast=document.createElement('div');toast.className='floatheart';toast.textContent='+1 ⭐';
+   toast.style.left=(x-20)+'px';toast.style.top=(y-70)+'px';toast.style.fontSize='26px';toast.style.fontWeight='900';
+   container.appendChild(toast);setTimeout(()=>toast.remove(),1600)}
+ }catch(e){}}
+function tapHandler(kind,id){return function(ev){
+ const nowT=Date.now();
+ if(nowT-lastTap.t<380 && Math.abs(ev.clientX-lastTap.x)<70 && Math.abs(ev.clientY-lastTap.y)<70){
+   lastTap={t:0,x:0,y:0};doubleTapPoints(kind,id,ev,ev.currentTarget);
+ }else lastTap={t:nowT,x:ev.clientX,y:ev.clientY};}}
+// ---------- Feed (For You / Following / LIVE) ----------
+function railHtml(kind,id,author,likeCount,commentCount,points,liked){
+ const following=S.followingIds.includes(author.id);
+ return `<div class="rail">
+ <button onclick="openProfile(${author.id})"><span style="position:relative;display:block">${avatarHtml(author)}
+ ${author.id!==me.id&&!following?`<span class="followplus" onclick="event.stopPropagation();followUser(${author.id},true)">+</span>`:''}</span></button>
+ <button onclick="railLike('${kind}',${id},this)"><span class="ricon">${liked?'❤️':'🤍'}</span><span>${likeCount}</span></button>
+ <button onclick="${kind==='post'?`openPost(${id})`:`openStream(${id})`}"><span class="ricon">💬</span><span>${commentCount}</span></button>
+ ${kind==='stream'?`<button onclick="openStream(${id})"><span class="ricon">🎁</span><span>Gifts</span></button>`:''}
+ <button onclick="shareLink('${kind==='post'?'/?post='+id:'/?stream='+id}','Glow Live')"><span class="ricon">↗️</span><span>Share</span></button>
+ <span class="small" data-points-for="${kind}-${id}" style="font-weight:800;color:#ffd54f">⭐ ${points||0} pts</span></div>`}
+async function railLike(kind,id,btn){
+ if(kind==='post'){const d=await api('POST','/api/post/like',{postId:id});
+  btn.querySelector('.ricon').textContent=d.liked?'❤️':'🤍';btn.querySelectorAll('span')[1].textContent=d.likeCount;
+  if(d.liked)spawnHearts(btn.closest('.feeditem'));}
+ else{await api('POST','/api/like',{streamId:id});spawnHearts(btn.closest('.feeditem')||document.querySelector('.liveroom'))}}
+async function followUser(id,stay){try{const d=await api('POST','/api/follow',{userId:id});
+ if(d.requested)alert('Follow request bhej di / Follow request sent (private account)');
+ await refresh();if(!stay)home();else home()}catch(e){alert(e.message)}}
+async function home(){await refresh();
+ const feed=await api('GET','/api/feed'+(feedTab==='following'?'?following=1':'')).catch(()=>({posts:[]}));
+ let streams=S.streams;
+ if(feedTab==='following')streams=streams.filter(s=>S.followingIds.includes(s.hostId)||s.hostId===me.id);
+ let items=[];
+ if(feedTab!=='posts')items=items.concat(streams.map(s=>({kind:'stream',s})));
+ if(feedTab!=='live')items=items.concat(feed.posts.map(p=>({kind:'post',p})));
+ app.innerHTML=`<div class="feedtabs">
+ <button class="${feedTab==='following'?'active':''}" onclick="feedTab='following';home()">${t('following')}</button>
+ <button class="${feedTab==='foryou'?'active':''}" onclick="feedTab='foryou';home()">${t('foryou')}</button>
+ <button class="${feedTab==='live'?'active':''}" onclick="feedTab='live';home()">🔴 LIVE</button></div>
+ <div class="feed" id="feed">${items.length?items.map(it=>it.kind==='stream'?liveFeedItem(it.s):postFeedItem(it.p)).join(''):emptyFeed()}</div>`;
+ document.querySelectorAll('.feeditem[data-kind]').forEach(el=>{
+  el.addEventListener('click',tapHandler(el.dataset.kind,+el.dataset.id));});
+}
+function emptyFeed(){return `<div class="feeditem"><div class="livethumb">⭐</div>
+ <div class="feedinfo"><h2>Glow Live</h2><p>Abhi koi live/post nahi. Pehle star bano ✨</p>
+ <p class="small">Double tap = ❤️ + ⭐ points (points sirf popularity hain, paisay nahi)</p>
+ <button onclick="view('golive')">🔴 Go Live</button> <button class="gold" onclick="view('upload')">⬆️ Upload photo/video</button>
+ <button class="ghost" onclick="view('discover')">🧭 Discover creators</button></div></div>`}
+function liveFeedItem(s){return `<div class="feeditem" data-kind="stream" data-id="${s.id}">
+ <div class="livethumb" onclick="openStream(${s.id})">🎤</div><div class="wm">@${esc(me.username)} · GLOW LIVE</div>
+ <div class="feedinfo"><span class="livebadge">● LIVE</span> <span class="small">👁 ${s.viewers.length}</span>
+ <h3>@${esc(s.host.username)}</h3><p>${esc(s.title)}</p>
+ <p class="small">${s.mode==='premium'?'👑 Premium · entry '+s.entryCoins+' coins':'🌐 Public live'} · Double tap = ❤️ + ⭐ point</p>
+ <button onclick="openStream(${s.id})">Watch live</button></div>
+ ${railHtml('stream',s.id,s.host,s.likes,0,s.points,false)}</div>`}
+function postFeedItem(p){const media=p.type==='video'
+ ?`<video class="media" src="${p.dataUrl}" autoplay muted loop playsinline onclick="this.muted=!this.muted"></video>`
+ :`<img class="media" src="${p.dataUrl}" alt="">`;
+ return `<div class="feeditem" data-kind="post" data-id="${p.id}">${media}
+ <div class="feedinfo"><h3>@${esc(p.author.username)}</h3><p>${esc(p.caption||'')}</p>
+ <p class="small">Double tap = ❤️ + ⭐ point · Points paisay nahi hain</p></div>
+ ${railHtml('post',p.id,p.author,p.likeCount,p.comments.length,p.points,p.liked)}</div>`}
+// ---------- Discover / search ----------
+async function discover(){await refresh();
+ const lb=await api('GET','/api/leaderboard').catch(()=>({leaderboard:[]}));
+ app.innerHTML=`<div class="row"><input id="q" placeholder="🔍 Search creators / live..." oninput="doSearch()">
+ <button class="ghost" style="flex:0 0 auto" onclick="view('golive')">🔴 LIVE</button></div>
+ <div id="searchresults"></div>
+ <h3>🔴 Live now</h3>${S.streams.length?`<div class="liverow">${S.streams.map(s=>`
+  <div class="livechip" onclick="openStream(${s.id})">${avatarHtml(s.host)}<div class="small">@${esc(s.host.username)}</div><span class="livebadge">LIVE</span></div>`).join('')}</div>`
+  :'<div class="card small">Abhi koi live nahi hai.</div>'}
+ <h3>⭐ Points leaderboard</h3><p class="small">Double-tap points = popularity score. Ye coins/diamonds/paisay nahi hain.</p>
+ <div class="card">${lb.leaderboard.length?lb.leaderboard.map((u,i)=>`<div class="creatorrow"><b>${i+1}.</b>${avatarHtml(u)}
+  <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}<div class="small">⭐ ${u.points||0} points · ${u.followers} followers</div></div>
+  <button class="ghost smallbtn" onclick="openProfile(${u.id})">Profile</button></div>`).join(''):'<span class="small">Abhi points nahi.</span>'}</div>
+ <h3>Creators</h3><div class="card" id="creatorlist">${creatorRows(S.creators.filter(u=>u.id!==me.id))}</div>`}
+function creatorRows(list){return list.length?list.map(u=>`<div class="creatorrow">${avatarHtml(u)}
+ <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)} ${u.isAdmin?'👑':''} ${u.settings&&u.settings.privateAccount?'🔒':''}
+ <div class="small">${esc(u.country||'')} · ${u.followers} followers · ⭐ ${u.points||0} pts ${u.liveStreamId?'· 🔴 LIVE':''}</div></div>
+ ${u.liveStreamId?`<button class="smallbtn" onclick="openStream(${u.liveStreamId})">Watch</button>`:''}
+ <button class="ghost smallbtn" onclick="openProfile(${u.id})">Profile</button>
+ <button class="smallbtn" onclick="followUser(${u.id})">${u.isFollowing?'Following':'Follow'}</button></div>`).join('')
+ :'<span class="small">Koi creator nahi mila.</span>'}
+let searchTimer=null;
+function doSearch(){clearTimeout(searchTimer);searchTimer=setTimeout(async()=>{
+ const d=await api('GET','/api/search?q='+encodeURIComponent(q.value));
+ const el=document.getElementById('searchresults');if(!el)return;
+ el.innerHTML=(d.streams.length?'<h3>🔴 Live results</h3>'+d.streams.map(s=>`<div class="card"><span class="livebadge">● LIVE</span>
+  <b>${esc(s.title)}</b> @${esc(s.host.username)} <button class="smallbtn" onclick="openStream(${s.id})">Watch</button></div>`).join(''):'')
+  +'<h3>Search results</h3><div class="card">'+creatorRows(d.users)+'</div>'},350)}
+// ---------- Upload photo/video ----------
+let uploadData=null,uploadType=null;
+function upload(){uploadData=null;uploadType=null;document.body.classList.remove('feedmode');app.innerHTML=`
+<h2>⬆️ ${t('upload')}</h2>
+<div class="uploadbox" id="upbox"><div style="font-size:52px">📸🎬</div>
+<p><b>Picture ya video upload karo</b></p>
+<p class="small">Photo max ~1.5 MB (auto chhoti ho jayegi) · Video max ~8 MB, short video rakho.<br>
+⚠️ Free hosting hai: lasting database na ho to restart par upload gayab ho sakta hai.</p>
+<input type="file" id="upfile" accept="image/*,video/*" onchange="pickUpload(this)">
+<div id="uppreview"></div></div>
+<textarea id="upcaption" rows="3" placeholder="Caption likho... #GlowLive"></textarea>
+<p id="upmsg" class="small"></p>
+<button class="gold" style="width:100%;padding:15px" onclick="submitUpload()">⬆️ Post karo / Post</button>
+<button class="ghost" style="width:100%" onclick="view('golive')">🔴 Ya Go Live karo</button>`}
+async function pickUpload(input){const f=input.files[0];if(!f)return;const msg=document.getElementById('upmsg');
+ if(f.type.startsWith('image/')){uploadType='image';
+  const img=new Image();const url=URL.createObjectURL(f);
+  img.onload=()=>{const scale=Math.min(1,1080/Math.max(img.width,img.height));
+   const c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+   c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+   uploadData=c.toDataURL('image/jpeg',0.82);URL.revokeObjectURL(url);
+   document.getElementById('uppreview').innerHTML=`<img src="${uploadData}">`;
+   msg.textContent='Photo ready hai ✅';};
+  img.src=url;
+ }else if(f.type.startsWith('video/')){uploadType='video';
+  if(f.size>8*1024*1024){msg.innerHTML='<span class="err">Video bohat bari hai (max ~8 MB). Chhoti/short video chuno.</span>';uploadData=null;return}
+  const r=new FileReader();r.onload=()=>{uploadData=r.result;
+   document.getElementById('uppreview').innerHTML=`<video src="${uploadData}" controls playsinline></video>`;
+   msg.textContent='Video ready hai ✅';};r.readAsDataURL(f);
+ }else msg.innerHTML='<span class="err">Sirf picture ya video chuno.</span>'}
+async function submitUpload(){const msg=document.getElementById('upmsg');
+ if(!uploadData){msg.innerHTML='<span class="err">Pehle picture/video chuno.</span>';return}
+ msg.textContent='Upload ho raha hai...';
+ try{await api('POST','/api/post/create',{type:uploadType,dataUrl:uploadData,caption:upcaption.value});
+  alert('Post ho gaya ✅ For You feed aur profile par nazar ayega.');view('profile')}
+ catch(e){msg.innerHTML='<span class="err">'+esc(e.message)+'</span>'}}
+async function openPost(id){document.body.classList.remove('feedmode');
+ const d=await api('GET','/api/feed');let p=d.posts.find(x=>x.id===id);
+ if(!p){const all=await api('GET','/api/feed?userId='+me.id);p=all.posts.find(x=>x.id===id)}
+ if(!p){app.innerHTML='<div class="card">Post nahi mila (private/blocked ho sakta hai).</div>';return}
+ const media=p.type==='video'?`<video src="${p.dataUrl}" controls autoplay loop playsinline style="max-height:62dvh"></video>`
+  :`<img src="${p.dataUrl}" style="width:100%;border-radius:16px;max-height:62dvh;object-fit:contain;background:#000">`;
+ app.innerHTML=`<div class="card" id="postcard" style="position:relative">${media}
+ <div class="creatorrow">${avatarHtml(p.author)}<div class="who"><b>${esc(p.author.displayName)}</b> @${esc(p.author.username)}
+ <div class="small">${esc(p.caption||'')}</div></div>
+ <button class="ghost smallbtn" onclick="openProfile(${p.author.id})">Profile</button></div>
+ <div class="row" style="text-align:center">
+ <button class="ghost" onclick="railLike('post',${p.id},this);setTimeout(()=>openPost(${p.id}),350)"><span class="ricon">${p.liked?'❤️':'🤍'}</span> <span>${p.likeCount}</span></button>
+ <button class="ghost" onclick="shareLink('/?post=${p.id}','Glow Live post')">↗️ Share</button>
+ <span style="font-weight:800;color:#ffd54f" data-points-for="post-${p.id}">⭐ ${p.points||0} pts</span></div>
+ <p class="small">Double tap photo/video par = ❤️ + ⭐ 1 point (har user se 1 point). Points paisay nahi hain.</p>
+ ${p.userId===me.id||me.isAdmin?`<button class="ghost" onclick="deletePost(${p.id})">🗑️ Delete post</button>`
+  :`<button class="ghost" onclick="reportUser(${p.author.id})">🚩 Report</button><button class="ghost" onclick="blockUser(${p.author.id})">🚫 Block</button>`}
+ <h3>💬 Comments (${p.comments.length})</h3>
+ <div class="chat">${p.comments.map(c=>`<div><b>@${esc(c.username)}:</b> ${esc(c.text)}</div>`).join('')||'<span class="small">Pehla comment karo.</span>'}</div>
+ <div class="row"><input id="postcomment" placeholder="Comment likho..."><button style="flex:0 0 auto" onclick="commentPost(${p.id})">Send</button></div></div>`;
+ const card=document.getElementById('postcard');
+ card.addEventListener('click',tapHandler('post',p.id));}
+async function commentPost(id){try{await api('POST','/api/post/comment',{postId:id,text:postcomment.value});openPost(id)}catch(e){alert(e.message)}}
+async function deletePost(id){if(!confirm('Ye post delete kar dein?'))return;
+ await api('POST','/api/post/delete',{postId:id});view('profile')}
+async function reportUser(id){const reason=prompt('Report ki wajah / Reason:');if(!reason)return;
+ await api('POST','/api/report',{userId:id,reason});alert('Report admin ko bhej di.')}
+async function blockUser(id,unblock){if(!unblock&&!confirm('Is user ko block kar dein?'))return;
+ await api('POST','/api/block',{userId:id,block:!unblock});await refresh();
+ alert(unblock?'Unblock ho gaya.':'Block ho gaya.');view('discover')}
+// ---------- Profile ----------
+let profileTab='posts';
+async function profile(){openProfile(me.id)}
+async function openProfile(id,username){document.body.classList.remove('feedmode');setNav(id===me.id?'profile':'discover');
+ await refresh();
+ const d=await api('GET','/api/user?'+(username?'username='+encodeURIComponent(username):'id='+id));
+ const u=d.user,isMe=u.id===me.id;
+ const feed=await api('GET','/api/feed?userId='+u.id).catch(()=>({posts:[]}));
+ const likedFeed=isMe?await api('GET','/api/feed').catch(()=>({posts:[]})):{posts:[]};
+ const likedPosts=likedFeed.posts.filter(p=>p.liked);
+ const totalLikes=feed.posts.reduce((a,p)=>a+p.likeCount,0);
+ const gridPosts=profileTab==='liked'&&isMe?likedPosts:feed.posts;
+ app.innerHTML=`<div class="prohead">${avatarHtml(u,'big')}
+ <h2 style="margin:10px 0 2px">${esc(u.displayName)} ${u.isAdmin?'👑':''} ${u.settings&&u.settings.privateAccount?'🔒':''}</h2>
+ <div class="small">@${esc(u.username)} · ${esc(u.country||'')}</div>
+ ${d.visible?`<p>${esc(u.bio||'')}</p>`:'<p class="small">🔒 Private account — follow request approve honay par posts/live nazar ayenge.</p>'}
+ <div class="stats"><div><b>${u.following}</b><span>Following</span></div>
+ <div><b>${u.followers}</b><span>Followers</span></div>
+ <div><b>${totalLikes}</b><span>Likes</span></div>
+ <div><b>⭐ ${u.points||0}</b><span>Points</span></div></div>
+ <p class="small">⭐ Points = double-tap popularity. Coins/diamonds/paisay nahi hain.</p>
+ ${isMe?`<button onclick="view('settings')">✏️ Edit profile</button>
+  <button class="ghost" onclick="shareLink('/?user=${esc(u.username)}','Glow Live profile')">↗️ Share profile</button>
+  <button class="ghost" onclick="view('wallet')">👛 Wallet</button>
+  <button class="ghost" onclick="view('golive')">🔴 Go Live</button>
+  ${me.isAdmin?'<button class="gold" onclick="view(\'admin\')">🛡️ Admin Dashboard — Shakir 👑</button>':''}`
+ :`<button onclick="followUser(${u.id});setTimeout(()=>openProfile(${u.id}),400)">${d.isFollowing?'Following':d.followRequested?'Requested':'Follow'}</button>
+  <button class="ghost" onclick="openChat(${u.id},'${esc(u.username)}')">💬 Message</button>
+  <button class="ghost" onclick="startCall(${u.id})">📹 Video call</button>
+  <button class="ghost" onclick="shareLink('/?user=${esc(u.username)}','Glow Live profile')">↗️ Share</button>
+  ${d.liveStreamId?`<button onclick="openStream(${d.liveStreamId})">🔴 Watch LIVE</button>`:''}
+  <br><button class="ghost smallbtn" onclick="reportUser(${u.id})">🚩 Report</button>
+  <button class="ghost smallbtn" onclick="blockUser(${u.id},${d.isBlocked})">${d.isBlocked?'Unblock':'🚫 Block'}</button>
+  <p class="small">🎁 Video call target: ${u.videoCallTarget} coins gifts (tum ne ${d.giftProgress} bheje). Gift baghair video call nahi.</p>`}
+ </div>
+ <div class="protabs"><button class="${profileTab==='posts'?'active':''}" onclick="profileTab='posts';openProfile(${u.id})">▦</button>
+ ${isMe?`<button class="${profileTab==='liked'?'active':''}" onclick="profileTab='liked';openProfile(${u.id})">❤️</button>`:''}
+ <button onclick="view('upload')">⬆️</button></div>
+ ${d.visible?(gridPosts.length?`<div class="grid">${gridPosts.map(p=>`<div class="cell" onclick="openPost(${p.id})">
+   ${p.type==='video'?`<video src="${p.dataUrl}" muted playsinline preload="metadata"></video>`:`<img src="${p.dataUrl}">`}
+   <span class="views">${p.type==='video'?'▶️':'📸'} ❤️ ${p.likeCount} ⭐ ${p.points||0}</span></div>`).join('')}</div>`
+  :'<div class="card" style="text-align:center">Abhi koi post nahi.<br><button class="gold" onclick="view(\'upload\')">⬆️ Pehli picture/video upload karo</button></div>')
+ :'<div class="card" style="text-align:center">🔒 Private account</div>'}`}
+ // ---------- Settings and privacy ----------
+async function settings(){await refresh();const st=me.settings||{};
+ const blocked=await api('GET','/api/blocked').catch(()=>({blocked:[]}));
+ const reqs=await api('GET','/api/follow-requests').catch(()=>({requests:[]}));
+ app.innerHTML=`<h2>⚙️ ${t('settings')}</h2>
+ <div class="card"><h3>👤 Account</h3>
+ <div class="setrow"><div class="lab"><b>${esc(me.displayName)}</b><div class="small">@${esc(me.username)} · ${esc(me.email||'')} · ${esc(me.phone||'')}</div></div>
+ ${avatarHtml(me)}</div>
+ <input id="pname" value="${esc(me.displayName)}" placeholder="Display name">
+ <input id="pbio" value="${esc(me.bio||'')}" placeholder="Bio">
+ <input id="pcountry" value="${esc(me.country||'')}" placeholder="Country">
+ <label class="small">📹 Video call coin target (gift baghair call nahi)</label>
+ <input id="ptarget" type="number" value="${me.videoCallTarget}">
+ <button onclick="saveSettings()">Save profile</button></div>
+ <div class="card"><h3>🔒 Privacy</h3>
+ <div class="setrow"><div class="lab"><b>Private account</b><div class="small">Sirf approved followers posts/live dekhenge. Follow request ayegi.</div></div>
+ <label class="switch"><input type="checkbox" id="setprivate" ${st.privateAccount?'checked':''} onchange="saveSettings()"><span class="track"></span></label></div>
+ <div class="setrow"><div class="lab"><b>Messages kis se ayen?</b><div class="small">3-message rule hamesha rahega: host reply na kare to 3 se zyada nahi.</div></div>
+ <select id="setmsg" onchange="saveSettings()">
+ <option value="everyone" ${st.messagePrivacy==='everyone'?'selected':''}>Everyone</option>
+ <option value="followers" ${st.messagePrivacy==='followers'?'selected':''}>Followers</option>
+ <option value="nobody" ${st.messagePrivacy==='nobody'?'selected':''}>Nobody</option></select></div>
+ <div class="setrow"><div class="lab"><b>Notifications</b><div class="small">Inbox badge / call alerts</div></div>
+ <label class="switch"><input type="checkbox" id="setnotif" ${st.notifications?'checked':''} onchange="saveSettings()"><span class="track"></span></label></div>
+ <div class="setrow"><div class="lab"><b>Language / Zaban</b></div>
+ <select id="setlang" onchange="saveSettings()">
+ <option value="en" ${st.language==='en'?'selected':''}>English</option>
+ <option value="ur" ${st.language==='ur'?'selected':''}>Roman Urdu</option></select></div></div>
+ ${reqs.requests.length?`<div class="card"><h3>👥 Follow requests (${reqs.requests.length})</h3>
+ ${reqs.requests.map(u=>`<div class="creatorrow">${avatarHtml(u)}<div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}</div>
+ <button class="smallbtn" onclick="respondFollow(${u.id},true)">Approve</button>
+ <button class="ghost smallbtn" onclick="respondFollow(${u.id},false)">Reject</button></div>`).join('')}</div>`:''}
+ <div class="card"><h3>🚫 Blocked users (${blocked.blocked.length})</h3>
+ ${blocked.blocked.length?blocked.blocked.map(u=>`<div class="creatorrow">${avatarHtml(u)}
+ <div class="who"><b>${esc(u.displayName)}</b> @${esc(u.username)}</div>
+ <button class="ghost smallbtn" onclick="blockUser(${u.id},true)">Unblock</button></div>`).join('')
+ :'<span class="small">Koi blocked nahi.</span>'}</div>
+ <div class="card"><h3>👛 Wallet & coins</h3>
+ <p>🪙 ${me.coins} coins · 💎 ${me.diamonds} diamonds · ⭐ ${me.points||0} points</p>
+ <button onclick="view('wallet')">Wallet kholo</button>
+ <button class="ghost" onclick="view('upload')">⬆️ Upload</button>
+ <button class="ghost" onclick="view('golive')">🔴 Go Live</button></div>
+ <div class="card"><h3>ℹ️ About Glow Live</h3>
+ <p class="small">Owner/admin: Shakir 👑 · Host 60% · Owner 40% · 100 coins = 2.85 SAR<br>
+ ⚠️ Test mode: real payment abhi connect nahi. Coin purchase/withdrawal sirf admin record hai, asal paisa nahi.<br>
+ ⭐ Double-tap points sirf popularity score hain — coins/diamonds/paisay mein convert nahi hotay.<br>
+ 📸 Upload limit: photo ~1.5 MB, video ~8 MB. Lasting database na ho to free restart par upload gayab ho sakta hai.<br>
+ 🔒 Watermark privacy on hai, lekin web app mein screenshot button 100% band nahi ho sakta.</p>
+ <button class="ghost" onclick="logout()">Logout</button></div>`}
+async function saveSettings(){try{const d=await api('POST','/api/settings',{
+ displayName:document.getElementById('pname')?.value,bio:document.getElementById('pbio')?.value,
+ country:document.getElementById('pcountry')?.value,videoCallTarget:+document.getElementById('ptarget')?.value||undefined,
+ privateAccount:document.getElementById('setprivate')?.checked,
+ messagePrivacy:document.getElementById('setmsg')?.value,
+ notifications:document.getElementById('setnotif')?.checked,
+ language:document.getElementById('setlang')?.value});
+ me=d.me;applyLang();alert('Settings save ho gayi ✅')}catch(e){alert(e.message)}}
+async function respondFollow(id,approve){await api('POST','/api/follow-requests/respond',{userId:id,approve});settings()}
+async function logout(){await api('POST','/api/logout',{});location.reload()}
+// ---------- Inbox ----------
+async function inbox(){await refresh();
+ const d=await api('GET','/api/conversations');
+ const reqs=await api('GET','/api/follow-requests').catch(()=>({requests:[]}));
+ app.innerHTML=`<h2>💬 ${t('inbox')}</h2>
+ ${reqs.requests.length?`<div class="card"><b>👥 ${reqs.requests.length} follow request(s)</b>
+ <button class="smallbtn" onclick="view('settings')">Dekho</button></div>`:''}
+ ${S.streams.length?`<div class="card"><b>🔴 Live now:</b> ${S.streams.map(s=>`@${esc(s.host.username)}`).join(', ')}
+ <button class="smallbtn" onclick="feedTab='live';view('home')">Watch</button></div>`:''}
+ ${d.conversations.length?d.conversations.map(c=>`<div class="creatorrow" onclick="openChat(${c.user.id},'${esc(c.user.username)}')" style="cursor:pointer">
+  ${avatarHtml(c.user)}<div class="who"><b>${esc(c.user.displayName)}</b> @${esc(c.user.username)}
+  <div class="small">${esc(c.lastMessage||'')}</div></div>
+  ${c.unread?`<span class="badge">${c.unread}</span>`:''}</div>`).join('')
+ :'<div class="card">Abhi chats nahi. Discover se creator ko message karo.<br><span class="small">Rule: host reply na kare to sirf 3 messages.</span></div>'}`}
+async function openChat(id,username){document.body.classList.remove('feedmode');setNav('inbox');
+ const render=async()=>{const d=await api('GET','/api/messages?with='+id);
+ const old=document.getElementById('mtext');const draft=old?old.value:'';
+ app.innerHTML=`<div class="card"><div class="creatorrow"><div class="who"><h3 style="margin:0">@${esc(username)}</h3>
+ <span class="small">🎁 Gifts: ${d.giftProgress}/${d.videoCallTarget} coins for video call</span></div>
+ <button class="ghost smallbtn" onclick="openProfile(${id})">Profile</button></div>
+ <p class="small">${d.chatOpen?'✅ Chat open — unlimited messages':'Tum '+d.remaining+' aur message bhej saktay ho. Chat tab khulegi jab woh reply kare.'}</p>
+ <div class="chat">${d.messages.map(m=>`<div style="text-align:${m.from===me.id?'right':'left'};margin:5px 0">
+ <span style="display:inline-block;padding:8px 13px;border-radius:16px;background:${m.from===me.id?'linear-gradient(90deg,#ff2e63,#a100f2)':'#241638'}">${esc(m.text)}</span></div>`).join('')}</div>
+ <div class="row"><input id="mtext" placeholder="Message..." ${!d.chatOpen&&d.remaining===0?'disabled':''}>
+ <button style="flex:0 0 auto" onclick="sendMsg(${id},'${esc(username)}')" ${!d.chatOpen&&d.remaining===0?'disabled':''}>Send</button></div>
+ <button class="ghost" onclick="startCall(${id})">📹 Video call (gift target ke baad)</button>
+ <button class="ghost" onclick="reportUser(${id})">🚩 Report</button>
+ <button class="ghost" onclick="blockUser(${id})">🚫 Block</button></div>`;
+ const ni=document.getElementById('mtext');if(ni&&draft)ni.value=draft;};
+ await render();clearInterval(pollTimer);pollTimer=setInterval(render,5000)}
 async function sendMsg(id,u){try{await api('POST','/api/message',{toId:id,text:mtext.value});openChat(id,u)}catch(e){alert(e.message)}}
-// 1-to-1 WebRTC video call (signalling via server polling)
-async function setupPC(){pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-if(!localStream)localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
-localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
-pc.ontrack=e=>{const v=document.getElementById('remote');if(v)v.srcObject=e.streams[0]};
-pc.onicecandidate=e=>{if(e.candidate&&currentCall)api('POST','/api/call/ice',{callId:currentCall,candidate:e.candidate})};
-return pc}
-function callUI(title){app.innerHTML=`<div class="card"><h3>${title}</h3><div class="stage">
-<video id="remote" autoplay playsinline></video><div class="wm">@${esc(me.username)} · GLOW LIVE</div>
-<div class="shield" id="shield">🔒 Privacy shield</div></div>
-<video id="cam" autoplay muted playsinline style="width:120px;aspect-ratio:1"></video><br>
-<button onclick="endCall()">End call</button></div>`;privacyShield();
-if(localStream)document.getElementById('cam').srcObject=localStream}
-async function startCall(toId){try{await setupPC();const offer=await pc.createOffer();await pc.setLocalDescription(offer);
-const d=await api('POST','/api/call/start',{toId,offer});currentCall=d.callId;callUI('📹 Calling...');
-pollTimer=setInterval(async()=>{const c=await api('GET','/api/call?id='+currentCall);
-if(c.answer&&!pc.currentRemoteDescription)await pc.setRemoteDescription(c.answer);
-for(const i of c.ice){try{await pc.addIceCandidate(i.candidate)}catch(e){}}
-if(c.status==='declined'||c.status==='ended'){clearInterval(pollTimer);alert('Call '+c.status);view('home')}},2000)}
-catch(e){alert(e.message)}}
-async function checkIncoming(){try{const d=await api('GET','/api/call/incoming');if(d.call&&confirm('📹 Video call from @'+d.call.from.username+'. Accept?')){
-currentCall=d.call.id;await setupPC();await pc.setRemoteDescription(d.call.offer);
-const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
-await api('POST','/api/call/answer',{callId:currentCall,answer:ans});callUI('📹 Video call');
-pollTimer=setInterval(async()=>{const c=await api('GET','/api/call?id='+currentCall);
-for(const i of c.ice){try{await pc.addIceCandidate(i.candidate)}catch(e){}}
-if(c.status==='ended'){clearInterval(pollTimer);view('home')}},2000)}
-else if(d.call)await api('POST','/api/call/answer',{callId:d.call.id,decline:true})}catch(e){}}
-setInterval(()=>{if(me)checkIncoming()},8000);
-async function endCall(){if(currentCall)await api('POST','/api/call/end',{callId:currentCall});if(pc)pc.close();view('home')}
-async function wallet(){await refresh();const d=await api('GET','/api/wallet');
-app.innerHTML=`<div class="card"><h2>👛 My Income</h2><h1>💎 ${d.diamonds} diamonds</h1>
-<p>Balance: <b>${d.balanceSar} SAR</b> · Coins: 🪙 ${d.coins}</p>
-<p class="small">100 coins = 2.85 SAR · Host keeps 60%, owner Shakir keeps 40% · Withdraw from 60 diamonds (one 100-coin gift) = 1.71 SAR</p>
-<p class="small">⚠️ Test mode: coin purchases and withdrawals are recorded for admin approval. No real money yet.</p>
-<button onclick="convertAll()">Convert diamonds to balance</button></div>
-<div class="card"><h3>Recharge coins (test)</h3>${S.packs.map(p=>`<span class="gift" onclick="recharge(${p.coins})">🪙<br>${p.coins} coins<br><b>${p.sar} SAR</b></span>`).join('')}</div>
-<div class="card"><h3>Withdraw</h3><select id="wmethod">${S.withdrawMethods.map(m=>`<option>${m}</option>`).join('')}</select>
-<input id="waccount" placeholder="Account number / email"><button class="gold" onclick="withdraw()">Request withdrawal</button>
-${d.withdrawals.map(w=>`<p class="small">${w.amountSar} SAR via ${esc(w.method)} — ${w.status}</p>`).join('')}</div>
-<div class="card"><h3>History</h3>${d.transactions.map(t=>`<p class="small">${esc(t.detail)}</p>`).join('')}</div>`}
+// ---------- Wallet (TikTok coins style) ----------
+async function wallet(){document.body.classList.remove('feedmode');await refresh();const d=await api('GET','/api/wallet');
+ app.innerHTML=`<div class="hero" style="text-align:center"><div class="small" style="color:#ffe3f4">My coins</div>
+ <h1 style="margin:6px">🪙 ${d.coins}</h1><p>💎 ${d.diamonds} diamonds · Balance <b>${d.balanceSar} SAR</b> · ⭐ ${me.points||0} points</p>
+ <p class="small" style="color:#ffe3f4">100 coins = 2.85 SAR · Host 60% · Owner Shakir 40%<br>
+ Withdraw 60 diamonds (ik 100-coin gift) = 1.71 SAR se<br>
+ ⚠️ Test mode: asal payment abhi connect nahi, paisa nahi kata/jata. ⭐ Points paisay nahi.</p></div>
+ <div class="card"><h3>🪙 Recharge coins (test)</h3><div class="packgrid">
+ ${S.packs.map(p=>`<div class="pack" onclick="recharge(${p.coins})">🪙<br><b>${p.coins}</b> coins<br><span class="small">${p.sar} SAR</span></div>`).join('')}</div></div>
+ <div class="card"><h3>💎 My Income</h3><p>Diamonds: <b>${d.diamonds}</b> · Balance: <b>${d.balanceSar} SAR</b></p>
+ <button onclick="convertAll()">Convert diamonds to balance</button>
+ <h3>Withdraw</h3><select id="wmethod">${S.withdrawMethods.map(m=>`<option>${m}</option>`).join('')}</select>
+ <input id="waccount" placeholder="Account number / email (EasyPaisa, JazzCash, bank, PayPal, Wise)">
+ <button class="gold" onclick="withdraw()">Request withdrawal</button>
+ ${d.withdrawals.map(w=>`<p class="small">${w.amountSar} SAR via ${esc(w.method)} — ${w.status}</p>`).join('')}</div>
+ <div class="card"><h3>History</h3>${d.transactions.map(x=>`<p class="small">${esc(x.detail)}</p>`).join('')||'<span class="small">None</span>'}</div>`}
 async function recharge(c){await api('POST','/api/recharge',{coins:c});wallet()}
 async function convertAll(){try{await api('POST','/api/convert',{all:true});wallet()}catch(e){alert(e.message)}}
-async function withdraw(){try{await api('POST','/api/withdraw',{method:wmethod.value,account:waccount.value});alert('Withdrawal request sent to admin (test mode)');wallet()}catch(e){alert(e.message)}}
-function profile(){app.innerHTML=`<div class="card"><h2>${esc(me.displayName)} ${me.isAdmin?'👑 ADMIN':''}</h2>
-<p>@${esc(me.username)} · ${esc(me.country||'')} · ${me.followers} followers</p><p>${esc(me.bio||'')}</p>
-<p>📹 Your video call target: <b>${me.videoCallTarget} coins</b> of gifts. Without gifts, nobody can video-call you.</p>
-<input id="pname" value="${esc(me.displayName)}"><input id="pbio" value="${esc(me.bio||'')}" placeholder="Bio">
-<input id="pcountry" value="${esc(me.country||'')}" placeholder="Country">
-<label class="small">Video call coin target</label><input id="ptarget" type="number" value="${me.videoCallTarget}">
-<button onclick="saveProfile()">Save profile</button>
-${me.isAdmin?'<button class="gold" onclick="view(\'admin\')">🛡️ Admin Dashboard — Shakir 👑</button>':''}
-<button class="ghost" onclick="logout()">Logout</button></div>`}
-async function saveProfile(){const d=await api('POST','/api/profile',{displayName:pname.value,bio:pbio.value,country:pcountry.value,videoCallTarget:+ptarget.value});me=d.me;profile()}
-async function logout(){await api('POST','/api/logout',{});location.reload()}
-async function admin(){const d=await api('GET','/api/admin');
-app.innerHTML=`<div class="card"><h2>🛡️ Admin Dashboard — Shakir 👑</h2>
-<p>Owner revenue (40%): <b>${d.ownerRevenueSar} SAR</b> (test records)</p>
-<p class="small">100 coins = 2.85 SAR · Host 60% · Owner 40% · Min withdraw 60 diamonds</p></div>
-<div class="card"><h3>Withdrawals</h3>${d.withdrawals.length?d.withdrawals.map(w=>`<p>@${esc(w.username)} — ${w.amountSar} SAR via ${esc(w.method)} (${esc(w.account)}) — ${w.status}
-${w.status==='pending'?`<button onclick="adminWithdraw(${w.id},true)">Approve</button><button class="ghost" onclick="adminWithdraw(${w.id},false)">Reject</button>`:''}</p>`).join(''):'<p class="small">None</p>'}</div>
-<div class="card"><h3>Users (${d.users.length})</h3>${d.users.map(u=>`<p>${esc(u.displayName)} @${esc(u.username)} ${u.isAdmin?'👑':''} · 🪙${u.coins} 💎${u.diamonds} ${u.banned?'🚫 banned':''}
-${u.isAdmin?'':`<button class="ghost" onclick="adminBan(${u.id},${!u.banned})">${u.banned?'Unban':'Ban'}</button>`}</p>`).join('')}</div>
-<div class="card"><h3>Recent transactions</h3>${d.transactions.map(t=>`<p class="small">${esc(t.detail)}</p>`).join('')}</div>
-<div class="card"><h3>Reports</h3>${d.reports.map(r=>`<p class="small">${esc(r.reason)} — ${r.status}</p>`).join('')||'<p class="small">None</p>'}</div>`}
+async function withdraw(){try{await api('POST','/api/withdraw',{method:wmethod.value,account:waccount.value});alert('Withdrawal request admin ko bhej di (test mode)');wallet()}catch(e){alert(e.message)}}
+// ---------- Go Live setup ----------
+let filterIdx=1;
+const FILTERS=['none','brightness(1.12) saturate(1.25) contrast(1.05)','brightness(1.2) saturate(1.1)','brightness(1.28) saturate(.9)','brightness(1.1) hue-rotate(-12deg) saturate(1.4)','contrast(1.2) saturate(1.6) hue-rotate(18deg)','sepia(.35) brightness(1.1) contrast(1.1)','sepia(.6) contrast(1.05)','brightness(1.15) saturate(1.8)'];
+const FILTERNAMES=['Natural','Beauty','Glow Skin','Fair','Rosy','Neon Night','Royal','Vintage','Sparkle'];
+function filterControls(){return `<div class="filters">${FILTERNAMES.map((f,i)=>`<button class="ghost" onclick="setFilter(${i})">${f}</button>`).join('')}</div>
+<label class="small">✨ Beauty/filter strength</label>
+<input id="fstrength" type="range" min="0" max="100" value="85" oninput="applyFilter()">`}
+function golive(){document.body.classList.remove('feedmode');app.innerHTML=`<div class="card"><h2>🔴 Go Live</h2>
+<input id="title" placeholder="Live title — kis baray mein live ho?">
+<div class="row"><select id="mode"><option value="public">🌐 Public Live</option><option value="premium">👑 Premium Live</option></select>
+<input id="entry" type="number" value="100" placeholder="Entry coins"></div>
+<p class="small">👑 Premium: entry coins ya utnay ka gift dene wala hi dekhega.<br>
+🔒 Privacy protected · watermark on. Web app mein screenshot button 100% band nahi ho sakta.<br>
+⭐ Viewers double tap karenge to tumhein points milenge (popularity, paisay nahi).</p>
+${filterControls()}
+<div class="stage preview"><video id="cam" autoplay muted playsinline></video>
+<div class="wm">@${esc(me.username)} · GLOW LIVE</div></div>
+<p id="cammsg" class="small"></p>
+<div class="hostbar" style="padding:0">
+<button class="ghost" onclick="flipCamera()">🔄 Flip camera</button>
+<button class="ghost" onclick="toggleMic(this)">${micOn?'🎙️ Mic on':'🔇 Mic off'}</button>
+<button class="ghost" onclick="toggleCam(this)">${camOn?'📷 Camera on':'🚫 Camera off'}</button></div>
+<button style="width:100%;padding:16px;font-size:18px" onclick="startLive()">🔴 Start Live</button></div>`;previewCam()}
+function setFilter(i){filterIdx=i;applyFilter()}
+function applyFilter(){const v=document.getElementById('cam');if(!v)return;
+ const str=document.getElementById('fstrength');
+ const k=str?str.value/100:0.85;
+ v.style.filter=FILTERS[filterIdx]==='none'?'none':FILTERS[filterIdx]+` opacity(${0.35+0.65*k}) saturate(${0.7+0.5*k})`}
+async function previewCam(){try{
+ if(localStream)localStream.getTracks().forEach(tr=>tr.stop());
+ localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:720},height:{ideal:1280},aspectRatio:{ideal:9/16}},audio:true});
+ localStream.getAudioTracks().forEach(tr=>tr.enabled=micOn);
+ localStream.getVideoTracks().forEach(tr=>tr.enabled=camOn);
+ const v=document.getElementById('cam');if(v){v.srcObject=localStream;applyFilter();v.play&&v.play().catch(()=>{})}}
+catch(e){const m=document.getElementById('cammsg');if(m)m.textContent='Camera/mic permission denied. Browser mein Allow dabao, ya site settings check karo. Baghair camera bhi live ho saktay ho (profile stage).'}}
+async function flipCamera(){facing=facing==='user'?'environment':'user';await previewCam()}
+function toggleMic(btn){micOn=!micOn;if(localStream)localStream.getAudioTracks().forEach(tr=>tr.enabled=micOn);
+ if(btn)btn.textContent=micOn?'🎙️ Mic on':'🔇 Mic off'}
+function toggleCam(btn){camOn=!camOn;if(localStream)localStream.getVideoTracks().forEach(tr=>tr.enabled=camOn);
+ if(btn)btn.textContent=camOn?'📷 Camera on':'🚫 Camera off'}
+async function startLive(){const d=await api('POST','/api/stream/start',{title:title.value,mode:mode.value,entryCoins:+entry.value});openStream(d.stream.id,true)}
+// ---------- Live room ----------
+async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)currentIsHost=!!isHost;const host=currentIsHost;
+ document.body.classList.remove('feedmode');document.body.classList.add('livemode');lastGiftCommentId=0;
+ const render=async()=>{try{const d=await api('GET','/api/stream?id='+id);const s=d.stream;
+ const oldInput=document.getElementById('ctext');const draft=oldInput?oldInput.value:'';
+ const wasFocused=oldInput&&document.activeElement===oldInput;
+ const oldChat=document.getElementById('livechat');const chatTop=oldChat?oldChat.scrollTop:null;
+ const oldGifts=document.getElementById('giftstrip');const giftLeft=oldGifts?oldGifts.scrollLeft:0;
+ const newGift=d.comments.filter(c=>c.id>lastGiftCommentId&&/sent .*coins/.test(c.text)).pop();
+ if(d.comments.length)lastGiftCommentId=Math.max(lastGiftCommentId,...d.comments.map(c=>c.id));
+ const following=S.followingIds.includes(s.hostId);
+ app.innerHTML=`<div class="liveroom" id="liveroom">
+ <div class="livestage" id="livestage">${host?'<video id="cam" autoplay muted playsinline></video>'
+  :'<div class="thumb" style="align-items:center;justify-content:center;font-size:84px">🎤</div>'}
+ <div class="wm">@${esc(me.username)} · GLOW LIVE</div><div class="shield" id="shield">🔒 Privacy shield</div></div>
+ <div class="liveui">
+ <div class="livetop">${avatarHtml(s.host)}
+ <div class="hostinfo"><span class="livebadge">● LIVE</span> <b>${esc(s.host.displayName)}</b> @${esc(s.host.username)}
+ <div class="small">👁 ${s.viewers.length} watching · ❤️ ${s.likes} · <span data-points-for="stream-${s.id}" style="color:#ffd54f;font-weight:800">⭐ ${s.points||0} pts</span></div>
+ <div class="small">🔒 Privacy protected · watermark on · Double tap = ❤️ + ⭐ point</div></div>
+ ${!host&&s.hostId!==me.id?`<button onclick="followUser(${s.hostId});setTimeout(()=>openStream(${s.id}),400)">${following?'Following':'+ Follow'}</button>`:''}
+ <button class="ghost" onclick="shareLink('/?stream=${s.id}','Glow Live live')">↗️</button>
+ ${host?'<button onclick="endLive()">End Live</button>':'<button class="ghost" onclick="view(\'home\')">✕</button>'}</div>
+ <div class="livespacer"></div>
+ <div class="rail liverail">
+  <button onclick="railLike('stream',${s.id},this)"><span class="ricon">❤️</span><span>${s.likes}</span></button>
+  <button onclick="document.getElementById('ctext').focus()"><span class="ricon">💬</span><span>${d.comments.length}</span></button>
+  <button onclick="shareLink('/?stream=${s.id}','Glow Live live')"><span class="ricon">↗️</span><span>Share</span></button>
+  ${!host?`<button onclick="liveMenu(${s.hostId})"><span class="ricon">•••</span><span>More</span></button>`:''}
+ </div>
+ ${d.locked?`<div class="lockedbox"><h3>👑 Premium Live locked</h3><p>Entry: ${s.entryCoins} coins (ya utnay ka gift)</p>
+ <button class="gold" onclick="unlock(${s.id})">Unlock with coins</button></div>`:''}
+ <div class="livechat" id="livechat">${d.comments.map(c=>`<div><span><b>@${esc(c.username)}:</b> ${esc(c.text)}</span></div>`).join('')}</div>
+ <div class="giftlabel">🎁 Send gifts (host 60% · owner Shakir 40%)</div>
+ <div class="giftstrip" id="giftstrip">${S.gifts.map(g=>`<span class="gift" onclick="gift(${s.id},'${g.id}')">${g.emoji}<br>${g.name}<br><b>${g.coins}</b> coins</span>`).join('')}</div>
+ ${host?`<div class="hostbar">
+  <button class="ghost" onclick="setMode(${s.id},'public')">🌐 Public</button>
+  <button class="gold" onclick="setMode(${s.id},'premium')">👑 Premium</button>
+  <button class="ghost" onclick="flipCamera()">🔄 Flip</button>
+  <button class="ghost" onclick="toggleMic(this)">${micOn?'🎙️ Mic':'🔇 Muted'}</button>
+  <button class="ghost" onclick="toggleCam(this)">${camOn?'📷 Cam':'🚫 Cam off'}</button>
+  <button class="ghost" onclick="beautyOpen=!beautyOpen;openStream(${s.id},true)">✨ Beauty</button></div>
+  ${beautyOpen?`<div class="beautypanel">${filterControls()}</div>`:''}`:''}
+ <div class="livecontrols"><input id="ctext" placeholder="Say something..." autocomplete="off"
+  onkeydown="if(event.key==='Enter')comment(${s.id})">
+ <button class="sendbtn" onclick="comment(${s.id})">Send</button>
+ <button class="ghost likebtn" onclick="railLike('stream',${s.id},this)" aria-label="Like">❤️</button></div>
+ </div></div>`;
+ if(host&&localStream){const v=document.getElementById('cam');v.srcObject=localStream;applyFilter();v.play&&v.play().catch(()=>{})}
+ const stage=document.getElementById('livestage');
+ stage.addEventListener('click',tapHandler('stream',s.id));
+ const ni=document.getElementById('ctext');if(ni&&draft){ni.value=draft;if(wasFocused){ni.focus();ni.setSelectionRange(ni.value.length,ni.value.length)}}
+ const nc=document.getElementById('livechat');if(nc)nc.scrollTop=chatTop===null?nc.scrollHeight:chatTop;
+ const ng=document.getElementById('giftstrip');if(ng)ng.scrollLeft=giftLeft;
+ if(newGift&&newGift.userId!==me.id)giftEffect(newGift.text.split(' ')[0],newGift.text);
+ privacyShield();}catch(e){document.body.classList.remove('livemode');
+  app.innerHTML='<div class="card err">'+esc(e.message)+'<br><button onclick="view(\'home\')">Home</button></div>'}};
+ await render();clearInterval(pollTimer);pollTimer=setInterval(render,4000)}
+function liveMenu(hostId){const choice=prompt('1 = Report\n2 = Block\nNumber likho:');
+ if(choice==='1')reportUser(hostId);else if(choice==='2')blockUser(hostId)}
+function privacyShield(){const sh=document.getElementById('shield');if(!sh)return;
+ document.onvisibilitychange=()=>{sh.style.display=document.hidden?'flex':'none'};
+ window.onblur=()=>{sh.style.display='flex'};window.onfocus=()=>{sh.style.display='none'};
+ document.oncontextmenu=e=>{if(document.getElementById('shield'))e.preventDefault()}}
+async function unlock(id){try{await api('POST','/api/stream/unlock',{streamId:id});await refresh();openStream(id)}catch(e){alert(e.message)}}
+async function comment(id){const t=ctext.value.trim();if(!t)return;ctext.value='';await api('POST','/api/comment',{streamId:id,text:t});openStream(id)}
+async function gift(id,g){try{const giftObj=S.gifts.find(x=>x.id===g);
+ await api('POST','/api/gift',{streamId:id,giftId:g});await refresh();
+ giftEffect(giftObj.emoji,giftObj.name+' sent! Host 60% 💎');
+ setTimeout(()=>openStream(id),900)}catch(e){alert(e.message)}}
+async function setMode(id,m){await api('POST','/api/stream/mode',{streamId:id,mode:m,entryCoins:100});openStream(id,true)}
+async function endLive(){await api('POST','/api/stream/end',{});currentIsHost=false;beautyOpen=false;view('home')}
+// ---------- 1-to-1 video call (gift target rule) ----------
+async function setupPC(){pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+ if(!localStream)localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+ localStream.getTracks().forEach(tr=>pc.addTrack(tr,localStream));
+ pc.ontrack=e=>{const v=document.getElementById('remote');if(v)v.srcObject=e.streams[0]};
+ pc.onicecandidate=e=>{if(e.candidate&&currentCall)api('POST','/api/call/ice',{callId:currentCall,candidate:e.candidate})};
+ return pc}
+function callUI(title){document.body.classList.remove('feedmode');app.innerHTML=`<div class="card"><h3>${title}</h3>
+ <div class="stage"><video id="remote" autoplay playsinline></video>
+ <div class="wm">@${esc(me.username)} · GLOW LIVE</div><div class="shield" id="shield">🔒 Privacy shield</div></div>
+ <video id="cam" autoplay muted playsinline style="width:120px;aspect-ratio:1"></video><br>
+ <button class="ghost" onclick="toggleMic(this)">🎙️ Mic</button>
+ <button class="ghost" onclick="toggleCam(this)">📷 Cam</button>
+ <button onclick="endCall()">End call</button></div>`;privacyShield();
+ if(localStream)document.getElementById('cam').srcObject=localStream}
+async function startCall(toId){try{await setupPC();const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+ const d=await api('POST','/api/call/start',{toId,offer});currentCall=d.callId;callUI('📹 Calling...');
+ pollTimer=setInterval(async()=>{const c=await api('GET','/api/call?id='+currentCall);
+ if(c.answer&&!pc.currentRemoteDescription)await pc.setRemoteDescription(c.answer);
+ for(const i of c.ice){try{await pc.addIceCandidate(i.candidate)}catch(e){}}
+ if(c.status==='declined'||c.status==='ended'){clearInterval(pollTimer);alert('Call '+c.status);view('home')}},2000)}
+ catch(e){alert(e.message)}}
+async function checkIncoming(){try{if(me.settings&&me.settings.notifications===false)return;
+ const d=await api('GET','/api/call/incoming');if(d.call&&confirm('📹 Video call from @'+d.call.from.username+'. Accept?')){
+ currentCall=d.call.id;await setupPC();await pc.setRemoteDescription(d.call.offer);
+ const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+ await api('POST','/api/call/answer',{callId:currentCall,answer:ans});callUI('📹 Video call');
+ pollTimer=setInterval(async()=>{const c=await api('GET','/api/call?id='+currentCall);
+ for(const i of c.ice){try{await pc.addIceCandidate(i.candidate)}catch(e){}}
+ if(c.status==='ended'){clearInterval(pollTimer);view('home')}},2000)}
+ else if(d.call)await api('POST','/api/call/answer',{callId:d.call.id,decline:true})}catch(e){}}
+setInterval(()=>{if(me)checkIncoming()},8000);
+async function endCall(){if(currentCall)await api('POST','/api/call/end',{callId:currentCall});if(pc)pc.close();view('home')}
+// ---------- Admin (Shakir) ----------
+async function admin(){document.body.classList.remove('feedmode');const d=await api('GET','/api/admin');
+ app.innerHTML=`<div class="card"><h2>🛡️ Admin Dashboard — Shakir 👑</h2>
+ <p>Owner revenue (40%): <b>${d.ownerRevenueSar} SAR</b> (test records)</p>
+ <p class="small">100 coins = 2.85 SAR · Host 60% · Owner 40% · Min withdraw 60 diamonds · ⭐ Points paisay nahi</p></div>
+ <div class="card"><h3>Withdrawals</h3>${d.withdrawals.length?d.withdrawals.map(w=>`<p>@${esc(w.username)} — ${w.amountSar} SAR via ${esc(w.method)} (${esc(w.account)}) — ${w.status}
+ ${w.status==='pending'?`<button onclick="adminWithdraw(${w.id},true)">Approve</button><button class="ghost" onclick="adminWithdraw(${w.id},false)">Reject</button>`:''}</p>`).join(''):'<p class="small">None</p>'}</div>
+ <div class="card"><h3>Users (${d.users.length})</h3>${d.users.map(u=>`<p>${esc(u.displayName)} @${esc(u.username)} ${u.isAdmin?'👑':''} · 🪙${u.coins} 💎${u.diamonds} ⭐${u.points||0} ${u.banned?'🚫 banned':''}
+ ${u.isAdmin?'':`<button class="ghost smallbtn" onclick="adminBan(${u.id},${!u.banned})">${u.banned?'Unban':'Ban'}</button>`}</p>`).join('')}</div>
+ <div class="card"><h3>Recent transactions</h3>${d.transactions.map(x=>`<p class="small">${esc(x.detail)}</p>`).join('')}</div>
+ <div class="card"><h3>Reports</h3>${d.reports.map(r=>`<p class="small">${esc(r.reason)} — ${r.status}</p>`).join('')||'<p class="small">None</p>'}</div>`}
 async function adminWithdraw(id,approve){await api('POST','/api/admin/withdraw',{id,approve});admin()}
 async function adminBan(id,ban){await api('POST','/api/admin/ban',{userId:id,ban});admin()}
-// ---- PWA install: "Install App / App Download karo" ----
+// ---- PWA install ----
 let deferredInstallPrompt=null;
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
-function renderInstall(){
- const bar=document.getElementById('installbar');if(!bar)return;
- if(isStandalone()){bar.innerHTML='';return} // already installed as app
+function renderInstall(){const bar=document.getElementById('installbar');if(!bar)return;
+ if(isStandalone()){bar.innerHTML='';return}
  bar.innerHTML=`<div class="installcard"><b>📲 Glow Live App Download karo</b>
- <p class="small">App phone mein install karo, phir home screen se kholo. Install the app on your phone, then open it from your home screen.</p>
+ <p class="small">App phone mein install karo, phir home screen se kholo. Install the app, then open it from your home screen.</p>
  <button class="gold" onclick="installApp()">⬇️ Install App / App Download karo</button>
  <div id="installhelp" style="display:none">
- <p class="small"><b>Agar install window na khulay to ye karo / If no install window opens:</b></p>
- <ol><li>Chrome mein upar <b>⋮</b> (3 dots) dabao / Tap the <b>⋮</b> menu in Chrome</li>
- <li><b>Install app</b> ya <b>Add to Home screen</b> dabao / Tap <b>Install app</b> or <b>Add to Home screen</b></li>
- <li><b>Install</b> dabao — Glow Live ka icon home screen par aa jayega / Tap <b>Install</b> — the Glow Live icon will appear on your home screen</li></ol>
- <p class="small">iPhone: Safari mein <b>Share</b> dabao, phir <b>Add to Home Screen</b>. / iPhone: tap <b>Share</b> in Safari, then <b>Add to Home Screen</b>.</p>
- </div></div>`;
-}
-async function installApp(){
- if(deferredInstallPrompt){
-  deferredInstallPrompt.prompt();
-  const choice=await deferredInstallPrompt.userChoice.catch(()=>null);
-  deferredInstallPrompt=null;
-  if(choice&&choice.outcome==='accepted')renderInstall();
-  else{const h=document.getElementById('installhelp');if(h)h.style.display='block'}
- }else{
-  const h=document.getElementById('installhelp');if(h)h.style.display='block';
- }
-}
+ <p class="small"><b>Agar install window na khulay / If no install window opens:</b></p>
+ <ol><li>Chrome mein <b>⋮</b> dabao / Tap <b>⋮</b> in Chrome</li>
+ <li><b>Install app</b> ya <b>Add to Home screen</b> dabao</li>
+ <li><b>Install</b> dabao — icon home screen par aa jayega</li></ol>
+ <p class="small">iPhone: Safari <b>Share</b> → <b>Add to Home Screen</b>.</p></div></div>`}
+async function installApp(){if(deferredInstallPrompt){deferredInstallPrompt.prompt();
+ const choice=await deferredInstallPrompt.userChoice.catch(()=>null);deferredInstallPrompt=null;
+ if(choice&&choice.outcome==='accepted')renderInstall();
+ else{const h=document.getElementById('installhelp');if(h)h.style.display='block'}}
+ else{const h=document.getElementById('installhelp');if(h)h.style.display='block'}}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;renderInstall()});
 window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;renderInstall()});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})})}
