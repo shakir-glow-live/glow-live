@@ -43,7 +43,7 @@ const WITHDRAW_METHODS = ['EasyPaisa', 'JazzCash', 'Bank Transfer', 'PayPal', 'W
 let db = null;
 let pgPool = null;
 function emptyState() {
-  return { users: [], streams: [], comments: [], messages: [], transactions: [], withdrawals: [], reports: [], follows: [], followRequests: [], blocks: [], calls: [], posts: [], giftTotals: {}, ownerRevenueSar: 0, seq: 1 };
+  return { users: [], streams: [], comments: [], messages: [], transactions: [], withdrawals: [], reports: [], follows: [], followRequests: [], blocks: [], calls: [], posts: [], pks: [], pkQueue: [], giftTotals: {}, ownerRevenueSar: 0, seq: 1 };
 }
 async function loadState() {
   if (process.env.DATABASE_URL) {
@@ -127,6 +127,81 @@ function tx(userId, type, coins, diamonds, detail) {
 }
 function giftKey(fromId, toId) { return fromId + '->' + toId; }
 
+// ---------- PK battle (TikTok-style coin battle between two live hosts) ----------
+// Shakir chose a 5-minute PK match. Duration is fixed at 5 minutes.
+// Scores come only from viewer gifts sent during the active battle.
+// Anti-cheat: neither PK host can gift in their own PK (no self/opponent
+// inflation); only viewer gifts count. Normal host 60% / owner 40% split
+// still applies to every gift.
+const PK_DURATION_SEC = 300; // 5 minutes, chosen by Shakir
+function liveStreamOf(userId) { return db.streams.find(x => x.live && x.hostId === userId) || null; }
+function pkBusy(userId) {
+  return (db.pks || []).find(x => (x.status === 'invited' || x.status === 'active') &&
+    (x.hostA === userId || x.hostB === userId)) || null;
+}
+function finishPk(pk, reason) {
+  if (pk.status === 'finished') return pk;
+  pk.status = 'finished'; pk.finishedAt = now(); pk.endReason = reason || 'time';
+  pk.winnerId = pk.scoreA > pk.scoreB ? pk.hostA : pk.scoreB > pk.scoreA ? pk.hostB : null; // null = draw
+  return pk;
+}
+function expirePks() {
+  db.pks = db.pks || []; db.pkQueue = db.pkQueue || [];
+  let changed = false;
+  for (const pk of db.pks) {
+    if (pk.status === 'invited' && now() > pk.inviteExpiresAt) { pk.status = 'expired'; changed = true; }
+    if (pk.status === 'active' && now() >= pk.endsAt) { finishPk(pk, 'time'); changed = true; }
+    if (pk.status === 'active' && (!liveStreamOf(pk.hostA) || !liveStreamOf(pk.hostB))) { finishPk(pk, 'host-ended-live'); changed = true; }
+  }
+  const before = db.pkQueue.length;
+  db.pkQueue = db.pkQueue.filter(q => liveStreamOf(q.userId) && now() - q.createdAt < 5 * 60 * 1000);
+  if (changed || db.pkQueue.length !== before) save();
+}
+function pkView(pk, me) {
+  if (!pk) return null;
+  const participant = me && (pk.hostA === me.id || pk.hostB === me.id);
+  const view = { id: pk.id, status: pk.status, hostA: pk.hostA, hostB: pk.hostB,
+    streamA: pk.streamA, streamB: pk.streamB, scoreA: pk.scoreA, scoreB: pk.scoreB,
+    durationSec: pk.durationSec, createdAt: pk.createdAt, startedAt: pk.startedAt || null,
+    endsAt: pk.endsAt || null, inviteExpiresAt: pk.inviteExpiresAt || null,
+    winnerId: pk.winnerId === undefined ? null : pk.winnerId,
+    endReason: pk.endReason || null, finishedAt: pk.finishedAt || null,
+    remainingSec: pk.status === 'active' ? Math.max(0, Math.ceil((pk.endsAt - now()) / 1000)) : null,
+    hostAUser: publicUser(db.users.find(u => u.id === pk.hostA)),
+    hostBUser: publicUser(db.users.find(u => u.id === pk.hostB)) };
+  // WebRTC signalling between the two hosts only (never exposed to viewers)
+  if (participant) view.signal = { offer: pk.offer || null, answer: pk.answer || null,
+    ice: (pk.ice || []).filter(i => i.from !== me.id) };
+  return view;
+}
+function pkForStream(stream, me) {
+  expirePks();
+  const pk = (db.pks || []).filter(x => x.hostA === stream.hostId || x.hostB === stream.hostId)
+    .sort((a, b) => b.id - a.id)
+    .find(x => x.status === 'active' || x.status === 'invited' ||
+      (x.status === 'finished' && now() - (x.finishedAt || 0) < 10 * 60 * 1000));
+  return pk ? pkView(pk, me) : null;
+}
+function myPk(me) {
+  expirePks();
+  const pk = (db.pks || []).filter(x => x.hostA === me.id || x.hostB === me.id)
+    .sort((a, b) => b.id - a.id)
+    .find(x => x.status === 'active' || x.status === 'invited' ||
+      (x.status === 'finished' && now() - (x.finishedAt || 0) < 10 * 60 * 1000));
+  return pk ? pkView(pk, me) : null;
+}
+function startPk(hostA, hostB) {
+  const pk = { id: id(), hostA, hostB,
+    streamA: (liveStreamOf(hostA) || {}).id || null, streamB: (liveStreamOf(hostB) || {}).id || null,
+    scoreA: 0, scoreB: 0, status: 'active', durationSec: PK_DURATION_SEC,
+    createdAt: now(), startedAt: now(), endsAt: now() + PK_DURATION_SEC * 1000,
+    winnerId: null, offer: null, answer: null, ice: [] };
+  db.pks.push(pk);
+  db.pkQueue = db.pkQueue.filter(q => q.userId !== hostA && q.userId !== hostB);
+  save(); return pk;
+}
+
+
 function seedAdmin() {
   let admin = db.users.find(u => u.username === ADMIN_USERNAME);
   if (!admin) {
@@ -171,7 +246,7 @@ const routes = {
     const live = db.streams.filter(s => s.live).filter(s => {
       const h = db.users.find(u => u.id === s.hostId);
       return h && !h.banned && canSeePrivate(me, h) && !isBlockedEither(me.id, h.id);
-    }).map(s => ({ ...s, host: publicUser(db.users.find(u => u.id === s.hostId)) }));
+    }).map(s => ({ ...s, host: publicUser(db.users.find(u => u.id === s.hostId)), pk: pkForStream(s, me) }));
     const creators = db.users.filter(u => !u.banned).map(u => ({ ...publicUser(u),
       isFollowing: isFollowing(me.id, u.id), isBlocked: db.blocks.some(x => x.from === me.id && x.to === u.id),
       liveStreamId: (db.streams.find(s => s.live && s.hostId === u.id) || {}).id || null }));
@@ -180,7 +255,8 @@ const routes = {
       followingIds: db.follows.filter(f => f.from === me.id).map(f => f.to),
       blockedIds: db.blocks.filter(x => x.from === me.id).map(x => x.to),
       unreadMessages: db.messages.filter(m => m.to === me.id && !m.read).length,
-      followRequests: (db.followRequests || []).filter(r => r.to === me.id).length });
+      followRequests: (db.followRequests || []).filter(r => r.to === me.id).length,
+      pk: myPk(me), pkWaiting: (db.pkQueue || []).some(q => q.userId === me.id) });
   },
   'GET /api/search': (req, res, me, url) => {
     const q = String(url.searchParams.get('q') || '').trim().toLowerCase();
@@ -309,6 +385,13 @@ const routes = {
   },
   'POST /api/stream/end': async (req, res, me) => {
     db.streams.forEach(s => { if (s.hostId === me.id) s.live = false; });
+    expirePks();
+    (db.pks || []).forEach(pk => {
+      if (pk.hostA !== me.id && pk.hostB !== me.id) return;
+      if (pk.status === 'active') finishPk(pk, 'host-ended-live');
+      if (pk.status === 'invited') pk.status = 'cancelled';
+    });
+    db.pkQueue = (db.pkQueue || []).filter(q => q.userId !== me.id);
     save(); send(res, 200, { ok: true });
   },
   'POST /api/stream/mode': async (req, res, me) => {
@@ -327,8 +410,10 @@ const routes = {
     if (hostUser && isBlockedEither(me.id, hostUser.id)) return send(res, 403, { error: 'Blocked' });
     if (!s.viewers.includes(me.id)) { s.viewers.push(me.id); save(); }
     const locked = s.mode === 'premium' && !s.unlockedBy.includes(me.id) && !me.isAdmin;
-    send(res, 200, { stream: { ...s, host: publicUser(db.users.find(u => u.id === s.hostId)) }, locked,
-      comments: db.comments.filter(c => c.streamId === s.id).slice(-100) });
+    const pk = pkForStream(s, me);
+    const commentStreamIds = pk && pk.status === 'active' ? [pk.streamA, pk.streamB] : [s.id];
+    send(res, 200, { stream: { ...s, host: publicUser(db.users.find(u => u.id === s.hostId)) }, locked, pk,
+      comments: db.comments.filter(c => commentStreamIds.includes(c.streamId)).slice(-100) });
   },
   'POST /api/stream/unlock': async (req, res, me) => {
     const b = await readBody(req);
@@ -359,13 +444,40 @@ const routes = {
     const s = db.streams.find(x => x.id === b.streamId && x.live);
     if (!gift || !s) return send(res, 400, { error: 'Invalid gift or stream' });
     if (isBlockedEither(me.id, s.hostId)) return send(res, 403, { error: 'Blocked' });
+    expirePks();
+    // PK scoring: gift counts for the chosen host during an active battle.
+    // Works from the PK room (pkId + targetHostId) and from a normal room
+    // whose host is in a PK. Anti-cheat: PK hosts cannot gift in their own
+    // PK at all, so neither side can inflate its score; only viewers count.
+    let pk = null;
+    if (b.pkId) pk = (db.pks || []).find(x => x.id === b.pkId && x.status === 'active');
+    else pk = (db.pks || []).find(x => x.status === 'active' && (x.hostA === s.hostId || x.hostB === s.hostId));
+    let targetHostId = s.hostId;
+    if (pk) {
+      targetHostId = b.targetHostId || s.hostId;
+      if (targetHostId !== pk.hostA && targetHostId !== pk.hostB)
+        return send(res, 400, { error: 'Choose a PK host to gift' });
+      if (me.id === pk.hostA || me.id === pk.hostB)
+        return send(res, 403, { error: 'PK hosts cannot gift in their own PK battle. Only viewer gifts count.' });
+      if (isBlockedEither(me.id, targetHostId)) return send(res, 403, { error: 'Blocked' });
+    }
     if (me.coins < gift.coins) return send(res, 400, { error: 'Not enough coins — recharge (test mode)' });
     me.coins -= gift.coins;
-    creditHost(s.hostId, gift.coins, me, gift.name + ' gift');
+    creditHost(targetHostId, gift.coins, me, gift.name + ' gift' + (pk ? ' (PK)' : ''));
     if (s.mode === 'premium' && gift.coins >= s.entryCoins && !s.unlockedBy.includes(me.id)) s.unlockedBy.push(me.id);
-    db.comments.push({ id: id(), streamId: s.id, userId: me.id, username: me.username,
-      text: `${gift.emoji} sent ${gift.name} (${gift.coins} coins)`, createdAt: now() });
-    save(); send(res, 200, { coins: me.coins });
+    let pkScore = null;
+    if (pk) {
+      if (targetHostId === pk.hostA) pk.scoreA += gift.coins; else pk.scoreB += gift.coins;
+      pkScore = { scoreA: pk.scoreA, scoreB: pk.scoreB };
+    }
+    const targetUser = db.users.find(u => u.id === targetHostId);
+    const giftText = pk
+      ? `${gift.emoji} sent ${gift.name} (${gift.coins} coins) for @${targetUser ? targetUser.username : ''} · PK score ${pk.scoreA}-${pk.scoreB}`
+      : `${gift.emoji} sent ${gift.name} (${gift.coins} coins)`;
+    const commentStreams = pk ? [pk.streamA, pk.streamB].filter(Boolean) : [s.id];
+    commentStreams.forEach(streamId => db.comments.push({ id: id(), streamId, userId: me.id,
+      username: me.username, avatarUrl: me.avatarUrl || '', text: giftText, createdAt: now() }));
+    save(); send(res, 200, { coins: me.coins, pk: pk ? pkView(pk, me) : null, pkScore });
   },
   // private messages: 3-message rule
   'POST /api/message': async (req, res, me) => {
@@ -592,12 +704,119 @@ const routes = {
       .map(u => ({ ...publicUser(u), points: u.points || 0 }));
     send(res, 200, { leaderboard: top, note: 'Points are popularity score only — not coins/diamonds/money.' });
   },
+  // ---------- PK battle: two live hosts, one split screen, 5-minute coin battle ----------
+  'GET /api/pk/state': (req, res, me) => {
+    expirePks();
+    const liveHosts = db.streams.filter(s => s.live && s.hostId !== me.id)
+      .filter(s => { const h = db.users.find(u => u.id === s.hostId);
+        return h && !h.banned && canSeePrivate(me, h) && !isBlockedEither(me.id, h.id) && !pkBusy(h.id); })
+      .map(s => ({ streamId: s.id, title: s.title, host: publicUser(db.users.find(u => u.id === s.hostId)) }));
+    send(res, 200, { pk: myPk(me), waiting: (db.pkQueue || []).some(q => q.userId === me.id),
+      durationSec: PK_DURATION_SEC, liveHosts,
+      note: 'PK battle is 5 minutes. Only viewer gifts count; PK hosts cannot gift in their own battle.' });
+  },
+  'GET /api/pk': (req, res, me, url) => {
+    expirePks();
+    const pk = (db.pks || []).find(x => x.id === +url.searchParams.get('id'));
+    if (!pk) return send(res, 404, { error: 'PK battle not found' });
+    send(res, 200, { pk: pkView(pk, me) });
+  },
+  'POST /api/pk/invite': async (req, res, me) => {
+    const b = await readBody(req);
+    expirePks();
+    if (!liveStreamOf(me.id)) return send(res, 400, { error: 'Go live first, then invite a host to PK' });
+    const target = db.users.find(u => u.id === b.toUserId ||
+      (b.username && u.username.toLowerCase() === String(b.username).replace(/^@/, '').toLowerCase()));
+    if (!target || target.id === me.id) return send(res, 400, { error: 'Choose another live host' });
+    if (isBlockedEither(me.id, target.id)) return send(res, 403, { error: 'Blocked' });
+    if (!liveStreamOf(target.id)) return send(res, 400, { error: '@' + target.username + ' is not live right now' });
+    if (pkBusy(me.id)) return send(res, 409, { error: 'You are already in a PK invite or battle' });
+    if (pkBusy(target.id)) return send(res, 409, { error: '@' + target.username + ' is already in a PK invite or battle' });
+    const pk = { id: id(), hostA: me.id, hostB: target.id,
+      streamA: liveStreamOf(me.id).id, streamB: liveStreamOf(target.id).id,
+      scoreA: 0, scoreB: 0, status: 'invited', durationSec: PK_DURATION_SEC,
+      createdAt: now(), inviteExpiresAt: now() + 60000, winnerId: null, offer: null, answer: null, ice: [] };
+    db.pks.push(pk); save();
+    send(res, 200, { pk: pkView(pk, me) });
+  },
+  'POST /api/pk/respond': async (req, res, me) => {
+    const b = await readBody(req);
+    expirePks();
+    const pk = (db.pks || []).find(x => x.id === b.pkId && x.status === 'invited' && x.hostB === me.id);
+    if (!pk) return send(res, 404, { error: 'PK invite not found or expired' });
+    if (!b.accept) { pk.status = 'declined'; save(); return send(res, 200, { pk: pkView(pk, me) }); }
+    if (!liveStreamOf(pk.hostA) || !liveStreamOf(pk.hostB)) {
+      pk.status = 'cancelled'; save();
+      return send(res, 400, { error: 'Both hosts must be live to start PK' });
+    }
+    pk.streamA = liveStreamOf(pk.hostA).id; pk.streamB = liveStreamOf(pk.hostB).id;
+    pk.status = 'active'; pk.startedAt = now(); pk.endsAt = now() + PK_DURATION_SEC * 1000;
+    db.pkQueue = db.pkQueue.filter(q => q.userId !== pk.hostA && q.userId !== pk.hostB);
+    save(); send(res, 200, { pk: pkView(pk, me) });
+  },
+  'POST /api/pk/random': async (req, res, me) => {
+    expirePks();
+    if (!liveStreamOf(me.id)) return send(res, 400, { error: 'Go live first, then find a PK opponent' });
+    if (pkBusy(me.id)) return send(res, 409, { error: 'You are already in a PK invite or battle' });
+    const waiting = (db.pkQueue || []).find(q => q.userId !== me.id && liveStreamOf(q.userId) &&
+      !pkBusy(q.userId) && !isBlockedEither(me.id, q.userId));
+    if (waiting) {
+      const pk = startPk(waiting.userId, me.id);
+      return send(res, 200, { matched: true, pk: pkView(pk, me) });
+    }
+    if (!(db.pkQueue || []).some(q => q.userId === me.id))
+      db.pkQueue.push({ userId: me.id, createdAt: now() });
+    save();
+    send(res, 200, { matched: false, waiting: true, durationSec: PK_DURATION_SEC,
+      note: 'Waiting for another live host to join PK matchmaking (5-minute battle).' });
+  },
+  'POST /api/pk/random/cancel': async (req, res, me) => {
+    db.pkQueue = (db.pkQueue || []).filter(q => q.userId !== me.id);
+    save(); send(res, 200, { ok: true, waiting: false });
+  },
+  'POST /api/pk/end': async (req, res, me) => {
+    const b = await readBody(req);
+    expirePks();
+    const pk = (db.pks || []).find(x => x.id === b.pkId && (x.hostA === me.id || x.hostB === me.id));
+    if (!pk) return send(res, 404, { error: 'PK battle not found' });
+    if (pk.status === 'active') finishPk(pk, 'ended-early');
+    else if (pk.status === 'invited') pk.status = 'cancelled';
+    save(); send(res, 200, { pk: pkView(pk, me) });
+  },
+  'POST /api/pk/rematch': async (req, res, me) => {
+    const b = await readBody(req);
+    expirePks();
+    const old = (db.pks || []).find(x => x.id === b.pkId && x.status === 'finished' &&
+      (x.hostA === me.id || x.hostB === me.id));
+    if (!old) return send(res, 404, { error: 'Finished PK battle not found' });
+    const otherId = old.hostA === me.id ? old.hostB : old.hostA;
+    if (!liveStreamOf(me.id) || !liveStreamOf(otherId))
+      return send(res, 400, { error: 'Both hosts must be live for a rematch' });
+    if (pkBusy(me.id) || pkBusy(otherId)) return send(res, 409, { error: 'A PK invite or battle is already running' });
+    const pk = { id: id(), hostA: me.id, hostB: otherId,
+      streamA: liveStreamOf(me.id).id, streamB: liveStreamOf(otherId).id,
+      scoreA: 0, scoreB: 0, status: 'invited', durationSec: PK_DURATION_SEC,
+      createdAt: now(), inviteExpiresAt: now() + 60000, winnerId: null, offer: null, answer: null, ice: [] };
+    db.pks.push(pk); save();
+    send(res, 200, { pk: pkView(pk, me), note: 'Rematch invite sent (5-minute battle).' });
+  },
+  'POST /api/pk/signal': async (req, res, me) => {
+    const b = await readBody(req);
+    const pk = (db.pks || []).find(x => x.id === b.pkId && x.status === 'active' &&
+      (x.hostA === me.id || x.hostB === me.id));
+    if (!pk) return send(res, 404, { error: 'Active PK battle not found' });
+    if (b.type === 'offer' && me.id === pk.hostA) pk.offer = b.data || null;
+    else if (b.type === 'answer' && me.id === pk.hostB) pk.answer = b.data || null;
+    else if (b.type === 'ice' && b.data) { pk.ice = pk.ice || []; pk.ice.push({ from: me.id, candidate: b.data }); }
+    else return send(res, 400, { error: 'Invalid PK signal' });
+    save(); send(res, 200, { ok: true });
+  },
   // admin (Shakir only)
   'GET /api/admin': (req, res, me) => {
     if (!me.isAdmin) return send(res, 403, { error: 'Admin only' });
     send(res, 200, { users: db.users.map(ownUser), streams: db.streams.slice(-50).reverse(),
       transactions: db.transactions.slice(-100).reverse(), withdrawals: db.withdrawals.slice().reverse(),
-      reports: db.reports, ownerRevenueSar: +db.ownerRevenueSar.toFixed(2), settings: SETTINGS, gifts: GIFTS });
+      reports: db.reports, pks: (db.pks || []).slice(-50).reverse().map(x => pkView(x, me)), ownerRevenueSar: +db.ownerRevenueSar.toFixed(2), settings: SETTINGS, gifts: GIFTS });
   },
   'POST /api/admin/withdraw': async (req, res, me) => {
     if (!me.isAdmin) return send(res, 403, { error: 'Admin only' });
@@ -674,6 +893,7 @@ const server = http.createServer(async (req, res) => {
 
 loadState().then(state => {
   db = { ...emptyState(), ...state };
+  db.pks = db.pks || []; db.pkQueue = db.pkQueue || [];
   db.users.forEach(ensureUser); seedAdmin();
   server.listen(PORT, () => console.log(`Glow Live running on port ${PORT} (test mode, storage: ${pgPool ? 'Postgres' : DATA_FILE})`));
 }).catch(e => { console.error('Failed to load state', e); process.exit(1); });
