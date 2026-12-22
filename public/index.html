@@ -184,7 +184,16 @@ textarea#pbio{resize:vertical;min-height:64px}
 #installbar{max-width:560px;margin:0 auto;padding:10px 14px 0}
 .installcard{background:linear-gradient(135deg,#3b0a63,#6a0dad);border:1px solid #8e2de2;border-radius:16px;padding:14px 16px}
 .installcard button{width:100%;font-size:16px;padding:14px}
-.installcard ol{margin:8px 0 0;padding-left:20px;font-size:13px;color:#e6d5ff}
+.installcard ol{margin:8px 0 0;padding-left:20px;font-size:13px;color:#e6d5ff;line-height:1.55}
+.installcard .apkbtn{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;font-size:17px;font-weight:900;padding:16px 12px;border-radius:14px;margin:8px 0}
+.installcard .installsec{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.22)}
+.installcard .installsec h3{margin:0 0 4px;font-size:16px}
+.installcard .pwa{font-size:14px;padding:11px;margin-top:8px}
+.downloadcard a.apkbtn{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;font-size:17px;font-weight:900;padding:16px 12px;border-radius:14px;margin:8px 0}
+.downloadcard ol{margin:8px 0 0;padding-left:20px;font-size:13px;color:#e6d5ff;line-height:1.55}
+.downloadcard .installsec{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.18)}
+.downloadcard .installsec h3{margin:0 0 4px;font-size:16px}
+.downloadcard button.pwa{width:100%;font-size:14px;padding:11px;margin-top:8px}
 .uploadbox{border:2px dashed #6a3db5;border-radius:18px;padding:26px 16px;text-align:center;background:#140a26}
 .uploadbox img,.uploadbox video{max-height:46dvh;width:auto;max-width:100%;margin:0 auto}
 
@@ -768,6 +777,9 @@ async function settings(){await refresh();pendingAvatar=undefined;const st=me.se
  <button onclick="view('wallet')">Open wallet</button>
  <button class="ghost" onclick="view('upload')">⬆️ Upload</button>
  <button class="ghost" onclick="view('golive')">🔴 Go Live</button></div>
+ <div class="card downloadcard"><h3>📲 Download App</h3>
+ <p class="small">Get Glow Live on your phone. Android downloads the app file directly. iPhone installs from Safari to your home screen.</p>
+ ${downloadAppHtml('settings')}</div>
  <div class="card"><h3>ℹ️ About Glow Live</h3>
  <p class="small">Owner/admin: Shakir 👑 · Host 60% · Owner 40% · 100 coins = 2.85 SAR<br>
  ⚠️ Test mode: real payments are not connected yet. Coin purchases and withdrawals are admin records only, not real money.<br>
@@ -1539,28 +1551,50 @@ async function admin(){document.body.classList.remove('feedmode');const d=await 
  <div class="card"><h3>Reports</h3>${d.reports.map(r=>`<p class="small">${esc(r.reason)} — ${r.status}</p>`).join('')||'<p class="small">None</p>'}</div>`}
 async function adminWithdraw(id,approve){await api('POST','/api/admin/withdraw',{id,approve});admin()}
 async function adminBan(id,ban){await api('POST','/api/admin/ban',{userId:id,ban});admin()}
-// ---- PWA install ----
+// ---- Download / install app (Android APK + iPhone + PWA) ----
 let deferredInstallPrompt=null;
+const APK_URL='https://github.com/shakir-glow-live/glow-live/releases/download/v1.0/Glow-Live-v1.0.apk';
 const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+function phonePlatform(){const ua=navigator.userAgent||'';
+ if(/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return 'iphone';
+ if(/Android/i.test(ua))return 'android';
+ return 'other'}
+function androidDownloadHtml(){return `<div class="installsec"><h3>🤖 Android</h3>
+ <a class="gold apkbtn" href="${APK_URL}">⬇️ Download Android App (APK) · 14.8 MB</a>
+ <ol><li>Tap <b>Download</b></li>
+ <li>Open the <b>downloaded file</b></li>
+ <li>Tap <b>Allow install</b> if your phone asks</li>
+ <li>Tap <b>Install</b>, then <b>Open</b> Glow Live</li></ol></div>`}
+function iphoneInstallHtml(){return `<div class="installsec"><h3>🍎 Install on iPhone</h3>
+ <ol><li>Open this page in <b>Safari</b></li>
+ <li>Tap <b>Share</b></li>
+ <li>Tap <b>Add to Home Screen</b></li>
+ <li>Tap <b>Add</b> — then open Glow Live from your home screen</li></ol></div>`}
+function pwaInstallHtml(where){return `<div class="installsec"><h3>🌐 Install from browser</h3>
+ <button class="ghost pwa" onclick="installApp('${where}')">Install App</button>
+ <div id="installhelp-${where}" style="display:none">
+ <p class="small"><b>If no install window opens:</b></p>
+ <ol><li>Tap <b>⋮</b> in Chrome</li>
+ <li>Tap <b>Install app</b> or <b>Add to Home screen</b></li>
+ <li>Tap <b>Install</b> — the icon will appear on your home screen</li></ol></div></div>`}
+function downloadAppHtml(where){const platform=phonePlatform();
+ const android=androidDownloadHtml(),iphone=iphoneInstallHtml(),pwa=pwaInstallHtml(where||'card');
+ // Show the visitor's own phone first; the other options stay below.
+ if(platform==='iphone')return iphone+android+pwa;
+ return android+iphone+pwa}
 function renderInstall(){const bar=document.getElementById('installbar');if(!bar)return;
  if(isStandalone()){bar.innerHTML='';return}
  try{if(Date.now()<+(localStorage.getItem('glowInstallDismissedUntil')||0)){bar.innerHTML='';return}}catch(e){}
  bar.innerHTML=`<div class="installcard"><button class="dismiss" onclick="dismissInstall()" aria-label="Hide install card">✕</button><b>📲 Download the Glow Live App</b>
- <p class="small">Install the app on your phone, then open it from your home screen.</p>
- <button class="gold" onclick="installApp()">⬇️ Install App</button>
- <div id="installhelp" style="display:none">
- <p class="small"><b>If no install window opens:</b></p>
- <ol><li>Tap <b>⋮</b> in Chrome</li>
- <li>Tap <b>Install app</b> or <b>Add to Home screen</b></li>
- <li>Tap <b>Install</b> — the icon will appear on your home screen</li></ol>
- <p class="small">iPhone: Safari <b>Share</b> → <b>Add to Home Screen</b>.</p></div></div>`}
+ <p class="small">Android: tap Download and install the app file. iPhone: add Glow Live to your home screen from Safari.</p>
+ ${downloadAppHtml('card')}</div>`}
 function dismissInstall(){try{localStorage.setItem('glowInstallDismissedUntil',Date.now()+7*24*3600*1000)}catch(e){}
  document.getElementById('installbar').innerHTML=''}
-async function installApp(){if(deferredInstallPrompt){deferredInstallPrompt.prompt();
+async function installApp(where){const help=()=>{const h=document.getElementById('installhelp-'+(where||'card'));if(h)h.style.display='block'};
+ if(deferredInstallPrompt){deferredInstallPrompt.prompt();
  const choice=await deferredInstallPrompt.userChoice.catch(()=>null);deferredInstallPrompt=null;
- if(choice&&choice.outcome==='accepted')renderInstall();
- else{const h=document.getElementById('installhelp');if(h)h.style.display='block'}}
- else{const h=document.getElementById('installhelp');if(h)h.style.display='block'}}
+ if(choice&&choice.outcome==='accepted')renderInstall();else help()}
+ else help()}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstallPrompt=e;renderInstall()});
 window.addEventListener('appinstalled',()=>{deferredInstallPrompt=null;renderInstall()});
 if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js').catch(()=>{})})}
