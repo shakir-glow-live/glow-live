@@ -1,7 +1,7 @@
 // Glow Live service worker — app-shell caching only.
 // NEVER caches API responses: live streams, chat, gifts, wallet and admin
 // always come from the network so nothing goes stale.
-const CACHE = 'glow-live-shell-v6';
+const CACHE = 'glow-live-shell-v7';
 const SHELL = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -25,7 +25,7 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   // API / health: network only, never cached (live, chat, gifts, wallet, admin).
-  if (url.pathname.startsWith('/api/') || url.pathname === '/health') return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/') || url.pathname === '/health') return;
 
   // Page navigations: network first (fresh app), cached shell if offline.
   if (event.request.mode === 'navigate') {
