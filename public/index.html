@@ -150,7 +150,7 @@ body.livemode{overflow:hidden;height:100dvh}
 .giftstrip .gift{flex:0 0 auto;min-width:58px;margin:0;padding:6px 4px;font-size:11px;line-height:1.3;border-radius:14px;color:#fff}
 .hostbar{display:flex;gap:6px;padding:0 10px 6px;flex-wrap:wrap;pointer-events:auto}
 .hostbar button{flex:1;min-width:64px;margin:0;padding:8px 5px;font-size:12px}
-.beautypanel{margin:0 70px 6px;border-radius:16px;padding:10px;pointer-events:auto;max-height:38dvh;overflow-y:auto}
+.beautypanel{margin:0 12px 6px;border-radius:18px;padding:10px 12px;pointer-events:auto;max-height:42dvh;overflow-y:auto}
 .livecontrols{display:flex;align-items:center;gap:6px;padding:6px 10px calc(10px + env(safe-area-inset-bottom))}
 .livecontrols input{flex:1 1 auto;min-width:0;width:auto;margin:0;padding:11px 14px;border-radius:999px;font-size:16px;color:#fff}
 .livecontrols .sendbtn{flex:0 0 auto;margin:0;padding:11px 16px;font-size:15px}
@@ -225,6 +225,48 @@ button:disabled{opacity:.55}
 .cohostbadge{background:linear-gradient(90deg,#00b894,#0091ff);padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px}
 .camdiag{background:#120826;border:1px solid #3b2560;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.6;color:#e6d5ff;overflow-wrap:anywhere;text-align:left}
 .installcard .dismiss{width:auto;background:none;padding:4px 8px;font-size:13px;float:right}
+/* ---- Go Live setup: full-screen camera, TikTok-style, NO scroll ---- */
+body.golivemode{overflow:hidden;height:100dvh}
+body.golivemode header,body.golivemode nav,body.golivemode #installbar{display:none!important}
+body.golivemode main{max-width:none;padding:0}
+.goscreen{position:fixed;inset:0;height:100svh;height:100dvh;z-index:45;overflow:hidden;background:radial-gradient(circle at 50% 28%,#5b0a86,#1a0f2e 62%,#000)}
+.gostage{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 30%,#6a0dad,#241040 58%,#000)}
+.gostage video{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center 38%;border-radius:0;transform-origin:center}
+.gostage .wm{z-index:3}
+.go-ui{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;pointer-events:none}
+.go-ui button,.go-ui input,.go-ui .filterstrip,.go-ui .gopanel{pointer-events:auto}
+.goglass{background:rgba(18,8,38,.42);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);color:#fff}
+body.smooth .goglass{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(18,8,38,.6)}
+.gotop{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 0}
+.goclose,.goinfo{flex:0 0 auto;width:44px;height:44px;margin:0;padding:0;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center}
+.gotitle{flex:1;min-width:0;margin:0;padding:12px 16px;border-radius:999px;font-size:16px}
+.gotitle::placeholder{color:rgba(255,255,255,.75)}
+.gomode{display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 12px 0;flex-wrap:wrap}
+.gochip{margin:0;padding:9px 16px;font-size:14px;border-radius:999px;opacity:.8}
+.gochip.active{opacity:1;background:linear-gradient(90deg,#ff2e63,#a100f2);border-color:rgba(255,255,255,.6)}
+.goentry{display:none;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;font-size:13px;font-weight:700}
+.goentry.show{display:flex}
+.goentry input{width:74px;margin:0;padding:6px 8px;border-radius:999px;font-size:15px;text-align:center;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.35);color:#fff}
+.goscreen .side-rail{z-index:9}
+.gobottom{margin-top:auto;padding:0 0 calc(14px + env(safe-area-inset-bottom))}
+.gocammsg{margin:0 76px 6px;text-align:center;font-size:12px;color:#ffd7e6;text-shadow:0 1px 4px #000}
+.filterstrip{display:flex;gap:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:8px 16px 4px;scrollbar-width:none;scroll-snap-type:x proximity;pointer-events:auto}
+.filterstrip::-webkit-scrollbar{display:none}
+.filterstrip button{flex:0 0 auto;margin:0;padding:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;scroll-snap-align:center;color:#fff}
+.filterstrip .fdot{width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 3px 12px rgba(0,0,0,.4)}
+.filterstrip .fname{font-size:11px;font-weight:700;text-shadow:0 1px 4px #000;white-space:nowrap}
+.filterstrip button.active .fdot{border-color:#fff;outline:3px solid #ff2e63;transform:scale(1.08)}
+.filterstrip button.active .fname{color:#ffd54f}
+.beautypanel .filterstrip{padding:4px 2px}
+.beautypanel details{margin-top:6px}.beautypanel summary,.gopanel summary{cursor:pointer;font-size:12px;color:#e6d5ff}
+.filters button.active{background:linear-gradient(90deg,#ff2e63,#a100f2);color:#fff}
+.gostart{display:block;width:min(430px,calc(100% - 32px));margin:8px auto 0;padding:17px;font-size:19px;box-shadow:0 8px 28px rgba(255,46,99,.45)}
+.gopanel{display:none;position:absolute;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:11;border-radius:18px;padding:14px;max-height:46dvh;overflow-y:auto;font-size:14px;line-height:1.55}
+.gopanel.open{display:block}
+.gopanel h3{margin:2px 0 8px}
+.gopanel input[type=range]{accent-color:#ff2e63}
+@media (max-height:560px){.gostart{padding:13px;font-size:17px}.filterstrip .fdot{width:44px;height:44px}.gopanel{bottom:calc(128px + env(safe-area-inset-bottom))}}
+
 </style></head><body>
 <header><div><div class="logo">⭐ GLOW <span>LIVE</span></div><div class="tag">GO LIVE · EARN · GLOW</div></div>
 <div style="display:flex;align-items:center;gap:6px"><span id="coinbar" class="small"></span>
@@ -247,6 +289,7 @@ let pkGiftSide=null,currentPkId=null,pkPanelOpen=false,pkDismissedId=0,pkPrompte
 let currentCohostId=null,cohostPanelOpen=false,cohostPromptedId=0,authProvidersCache=null;
 let pkPc=null,pkPcId=0,pkRemoteStream=null,pkIceSeen=0,pkRtcBusy=false;
 let camBaseScale=1, liveRoomKey='', liveCommentIds=new Set(), livePollBusy=false, liveLastCommentId=0;
+let goTitle='',goMode='public',goEntry=100,filterStrength=60;
 let smoothMode=(()=>{try{const v=localStorage.getItem('glowSmooth');if(v!==null)return v==='1';
  return (navigator.hardwareConcurrency||8)<=8||(navigator.deviceMemory||4)<=4}catch(e){return true}})();
 function applySmooth(){document.body.classList.toggle('smooth',smoothMode)}
@@ -277,7 +320,7 @@ async function refresh(){S=await api('GET','/api/state');me=S.me;
  document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds;
  const n=(S.unreadMessages||0)+(S.followRequests||0);
  document.getElementById('inboxbadge').innerHTML=n?`<span class="badge">${n}</span>`:''}
-function authView(msg=''){document.getElementById('nav').style.display='none';document.body.classList.remove('feedmode','livemode');
+function authView(msg=''){document.getElementById('nav').style.display='none';document.body.classList.remove('feedmode','livemode','golivemode');
  document.getElementById('livebtn').style.display='none';document.getElementById('searchbtn').style.display='none';
  app.innerHTML=`
 <div class="hero"><h1>Go live, get gifts, earn diamonds</h1><p>Creators keep 60% of every gift 💎</p>
@@ -314,7 +357,7 @@ async function signup(){busyBtn('signupbtn','Creating account...');
  catch(e){authView(e.message)}}
 async function login(){busyBtn('loginbtn','Logging in...');
  try{await api('POST','/api/login',{username:lun.value.trim(),password:lpw.value});load()}catch(e){authView(e.message)}}
-function completeProfileView(msg=''){document.body.classList.remove('feedmode','livemode');
+function completeProfileView(msg=''){document.body.classList.remove('feedmode','livemode','golivemode');
  document.getElementById('nav').style.display='none';
  app.innerHTML=`<div class="card"><h2>Almost done ⭐</h2>
  <p>Welcome, <b>${esc(me.displayName)}</b>. Please complete your profile to start using Glow Live.</p>
@@ -334,7 +377,7 @@ async function submitCompleteProfile(){busyBtn('cpbtn','Saving...');
   gender:cpgender.value,dob:cpdob.value,mobile:cpmobile.value.trim(),country:cpcountry.value.trim()});
   me=d.me;load()}catch(e){completeProfileView(e.message)}}
 function view(v){if(me&&me.profileComplete===false)return completeProfileView();
- clearInterval(pollTimer);pkRtcCleanup();pkPanelOpen=false;cohostPanelOpen=false;liveUiHidden=false;liveRoomKey='';liveCommentIds=new Set();document.body.classList.remove('livemode');
+ clearInterval(pollTimer);pkRtcCleanup();pkPanelOpen=false;cohostPanelOpen=false;liveUiHidden=false;liveRoomKey='';liveCommentIds=new Set();document.body.classList.remove('livemode','golivemode');
  document.body.classList.toggle('feedmode',v==='home');setNav(v==='messages'?'inbox':v==='search'?'discover':v);
  ({home,discover,search:searchView,upload,inbox,messages:inbox,golive,wallet,profile,settings,admin}[v]||home)()}
 async function shareLink(path,title){const url=location.origin+path;
@@ -797,7 +840,7 @@ function fitCameraVideo(v){if(!v)return;const apply=()=>{if(!v.videoWidth||!v.vi
  // Landscape track: cover alone crops the sides into an extreme close-up,
  // so scale down part-way: wider face/shoulders with small stage bars
  // instead of a zoomed face. 4:3 tracks need only a small scale-down.
- camBaseScale=va>=1.6?0.62:(va>=1.2?0.78:(va>0.85?0.92:1));
+ camBaseScale=va>=1.6?0.8:(va>=1.2?0.88:(va>0.85?0.96:1));
  applyZoom();updateCamDiag()};
  if(!v.dataset.fitBound){v.dataset.fitBound='1';v.addEventListener('loadedmetadata',apply);
   v.addEventListener('resize',apply)}apply()}
@@ -805,7 +848,7 @@ function camDiagText(){const tr=camTrack();const v=document.getElementById('cam'
  if(!tr)return 'Camera: not started yet. Tap Allow when your phone asks.';
  const st=tr.getSettings?tr.getSettings():{};
  const q=v&&v.getVideoPlaybackQuality?v.getVideoPlaybackQuality():null;
- return 'Camera info (screenshot this if camera is still wrong):<br>'+
+ return 
   'Track: '+(st.width||'?')+' x '+(st.height||'?')+' · '+(st.frameRate?Math.round(st.frameRate)+' fps':'fps ?')+
   ' · facing: '+(st.facingMode||facing)+(st.resizeMode?' · resize: '+st.resizeMode:'')+'<br>'+
   'Video: '+((v&&v.videoWidth)||'?')+' x '+((v&&v.videoHeight)||'?')+
@@ -838,12 +881,6 @@ function applyZoom(){camZoom=Math.min(camZoomMax,Math.max(camZoomMin,camZoom));
    if(tr)tr.applyConstraints({advanced:[{zoom:camZoom}]}).catch(()=>{nativeZoom=false;applyZoom()})},180)}}
 function setZoom(z){camZoom=parseFloat(z)||1;applyZoom()}
 function zoomStep(d){setZoom(camZoom+d)}
-function zoomControls(){return `<div class="zoombar" aria-label="Camera zoom">
- <button class="ghost" onclick="zoomStep(-0.5)" aria-label="Zoom out">−</button>
- <input class="zoomslider" type="range" min="${camZoomMin}" max="${camZoomMax}" step="0.1" value="${camZoom}" oninput="setZoom(this.value)" aria-label="Zoom">
- <button class="ghost" onclick="zoomStep(0.5)" aria-label="Zoom in">+</button>
- <span class="zoomlabel">${camZoom.toFixed(1)}x</span></div>
- <p class="small swipehint" style="text-align:center;margin:2px 0">🔍 Pinch or use + / − to zoom · Swipe left to hide options and chat, swipe right or tap to show them</p>`}
 function attachPinch(el){if(!el||el.dataset.pinch)return;el.dataset.pinch='1';
  let startDist=0,startZoom=1;
  const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -871,42 +908,93 @@ function attachSwipeHide(el,room,onToggle){if(!el||el.dataset.swipe)return;el.da
    e.stopPropagation();e.preventDefault()}},true)}
 // ---------- Go Live setup ----------
 let filterIdx=0; // Natural by default: no filter pass over live video = smooth first
-const FILTERS=['none','brightness(1.12) saturate(1.25) contrast(1.05)','brightness(1.2) saturate(1.1)','brightness(1.28) saturate(.9)','brightness(1.1) hue-rotate(-12deg) saturate(1.4)','contrast(1.2) saturate(1.6) hue-rotate(18deg)','sepia(.35) brightness(1.1) contrast(1.1)','sepia(.6) contrast(1.05)','brightness(1.15) saturate(1.8)'];
-const FILTERNAMES=['Natural','Beauty','Glow Skin','Fair','Rosy','Neon Night','Royal','Vintage','Sparkle'];
-function filterControls(){return `<div class="filters">${FILTERNAMES.map((f,i)=>`<button class="ghost" onclick="setFilter(${i})">${f}</button>`).join('')}</div>
-<label class="small">✨ Beauty/filter strength</label>
-<input id="fstrength" type="range" min="0" max="100" value="60" oninput="applyFilter()">
+const FILTERS=[
+ null,                                  // Natural: no filter, smoothest
+ [1.07,1.03,1.09,0,0.04],               // Beauty: light brighten + gentle colour
+ [1.1,1.01,1.06,0,0.03],                // Glow Skin
+ [1.06,0.97,0.96,0,0.02],               // Soft: lower contrast = softer skin look
+ [1.07,1.02,1.13,-5,0.08],              // Rosy
+ [1.05,1.02,1.11,0,0.18],               // Warm
+ [1.05,1.03,0.96,7,0],                  // Cool
+ [1.03,1.07,1.26,0,0],                  // Vivid
+ [1.04,0.98,0.9,0,0.32]];               // Vintage
+const FILTERNAMES=['Natural','Beauty','Glow Skin','Soft','Rosy','Warm','Cool','Vivid','Vintage'];
+const FILTERICONS=['🚫','✨','🌟','☁️','🌸','☀️','❄️','🌈','🎞️'];
+const FILTERDOTS=['linear-gradient(135deg,#3a3350,#16101f)','linear-gradient(135deg,#ffb6d9,#ff7eb6)','linear-gradient(135deg,#ffe3a3,#ffb300)','linear-gradient(135deg,#f3e8ff,#c9a7eb)','linear-gradient(135deg,#ffc2d1,#ff5d8f)','linear-gradient(135deg,#ffd29d,#ff8c42)','linear-gradient(135deg,#b8ecff,#4dabf7)','linear-gradient(135deg,#69db7c,#9775fa)','linear-gradient(135deg,#d8b48f,#8a6242)'];
+function filterStripHtml(){return `<div class="filterstrip" aria-label="Filters, swipe and tap">${FILTERNAMES.map((f,i)=>
+ `<button class="${i===filterIdx?'active':''}" data-filter="${i}" onclick="setFilter(${i})" aria-label="Filter ${f}">
+ <span class="fdot" style="background:${FILTERDOTS[i]}">${FILTERICONS[i]}</span><span class="fname">${f}</span></button>`).join('')}</div>`}
+function beautySettingsControls(){return `<label class="small">✨ Beauty/filter strength</label>
+<input id="fstrength" type="range" min="0" max="100" value="${filterStrength}" oninput="filterStrength=+this.value;applyFilter()">
 <label class="small" style="display:block;margin-top:4px"><input type="checkbox" style="width:auto" ${smoothMode?'checked':''} onchange="setSmooth(this.checked)"> ⚡ Smooth mode (recommended — no blur, light effects, stops live stutter)</label>
-<p class="small">Natural filter is smoothest. Heavy beauty filters can make live freeze on some phones.</p>
-<div class="camdiag"></div>`}
-function golive(){document.body.classList.remove('feedmode');app.innerHTML=`<div class="card"><h2>🔴 Go Live</h2>
-<input id="title" placeholder="Live title — what is your live about?">
-<div class="row"><select id="mode"><option value="public">🌐 Public Live</option><option value="premium">👑 Premium Live</option></select>
-<input id="entry" type="number" value="100" placeholder="Entry coins"></div>
-<p class="small">🤝 After going live, tap <b>Co-host</b> to share your screen with another host (no timer, no score), or <b>PK Battle</b> for a 5-minute coin battle.<br>⚔️ After going live, tap <b>PK Battle</b> to invite another live host or find a random opponent — 5-minute split-screen coin battle. PK as many times as you like, no limit.<br>🕐 Live as long as you like — there is no live time limit. Only each PK battle is 5 minutes; after it ends your live continues and you can PK again.<br>
-👑 Premium: only viewers who pay the entry coins or send a gift of that value can watch.<br>
-🔒 Privacy protected · watermark on. The screenshot button cannot be fully blocked in a web app.<br>
-⭐ When viewers double-tap, you earn points (popularity only, not money).</p>
-${filterControls()}
-<div class="stage preview"><video id="cam" autoplay muted playsinline></video>
-<div class="wm">@${esc(me.username)} · GLOW LIVE</div></div>
-<p id="cammsg" class="small"></p><div class="camdiag"></div>
-${zoomControls()}
-<div class="hostbar" style="padding:0">
-<button class="ghost" onclick="flipCamera()">🔄 Flip camera</button>
-<button class="ghost" onclick="toggleMic(this)">${micOn?'🎙️ Mic on':'🔇 Mic off'}</button>
-<button class="ghost" onclick="toggleCam(this)">${camOn?'📷 Camera on':'🚫 Camera off'}</button></div>
-<button id="startlivebtn" style="width:100%;padding:16px;font-size:18px" onclick="startLive()">🔴 Start Live</button></div>`;previewCam()}
-function setFilter(i){filterIdx=i;applyFilter()}
+<p class="small">Tap a filter below the camera to preview it live. Natural is smoothest.</p>
+<details><summary>Camera info (screenshot this if camera is still wrong)</summary><div class="camdiag"></div></details>`}
+function filterControls(){return `${filterStripHtml()}${beautySettingsControls()}`}
+function setGoMode(m){goMode=m;
+ document.querySelectorAll('.gochip').forEach(c=>c.classList.toggle('active',c.dataset.mode===m));
+ const e=document.getElementById('goentry');if(e)e.classList.toggle('show',m==='premium')}
+function toggleGoPanel(id){const p=document.getElementById(id);if(!p)return;
+ const open=!p.classList.contains('open');
+ document.querySelectorAll('.gopanel').forEach(x=>x.classList.remove('open'));
+ if(open){p.classList.add('open');updateCamDiag()}}
+function closeGoLive(){document.body.classList.remove('golivemode');
+ if(localStream){localStream.getTracks().forEach(tr=>tr.stop());localStream=null}
+ view('home')}
+function golive(){document.body.classList.remove('feedmode','livemode');
+ document.body.classList.add('golivemode');setNav('');
+ app.innerHTML=`<div class="goscreen" id="goscreen">
+ <div class="gostage" id="gostage"><video id="cam" autoplay muted playsinline></video>
+ <div class="wm">@${esc(me.username)} · GLOW LIVE</div></div>
+ <div class="go-ui">
+  <div class="gotop">
+   <button class="goglass goclose" onclick="closeGoLive()" title="Close" aria-label="Close Go Live">✕</button>
+   <input id="title" class="goglass gotitle" placeholder="Add a live title..." value="${esc(goTitle)}"
+    oninput="goTitle=this.value" maxlength="80" autocomplete="off">
+   <button class="goglass goinfo" onclick="toggleGoPanel('goinfopanel')" title="Live info" aria-label="Live info">?</button>
+  </div>
+  <div class="gomode">
+   <button class="goglass gochip${goMode==='public'?' active':''}" data-mode="public" onclick="setGoMode('public')">🌐 Public</button>
+   <button class="goglass gochip${goMode==='premium'?' active':''}" data-mode="premium" onclick="setGoMode('premium')">👑 Premium</button>
+   <span class="goglass goentry${goMode==='premium'?' show':''}" id="goentry">🪙 Entry
+    <input id="entry" type="number" min="1" value="${goEntry}" oninput="goEntry=+this.value||100"> coins</span>
+  </div>
+  <div class="side-rail left" aria-label="Camera options, left side">
+   <button onclick="flipCamera()" title="Flip camera" aria-label="Flip camera">🔄<span class="slabel">Flip</span></button>
+   <button onclick="toggleMic(this)" title="${micOn?'Mute microphone':'Unmute microphone'}" aria-label="Microphone">${micOn?'🎙️':'🔇'}<span class="slabel">${micOn?'Mic on':'Mic off'}</span></button>
+   <button onclick="toggleCam(this)" title="${camOn?'Turn camera off':'Turn camera on'}" aria-label="Camera">${camOn?'📷':'🚫'}<span class="slabel">${camOn?'Camera':'Cam off'}</span></button>
+   <button onclick="toggleGoPanel('gobeautypanel')" title="Beauty and filters" aria-label="Beauty and filters">✨<span class="slabel">Beauty</span></button>
+  </div>
+  <div class="side-rail right" aria-label="Zoom options, right side">
+   <button onclick="zoomStep(0.5)" title="Zoom in" aria-label="Zoom in">＋<span class="slabel">Zoom in</span></button>
+   <span class="zoomlabel" title="Camera zoom">${camZoom.toFixed(1)}x</span>
+   <button onclick="zoomStep(-0.5)" title="Zoom out" aria-label="Zoom out">－<span class="slabel">Zoom out</span></button>
+  </div>
+  <div class="gopanel goglass" id="gobeautypanel"><h3>✨ Beauty</h3>${beautySettingsControls()}</div>
+  <div class="gopanel goglass" id="goinfopanel"><h3>🔴 Live info</h3>
+   <p>🤝 After going live, tap <b>Co-host</b> to share your screen with another host (no timer, no score), or <b>PK Battle</b> for a 5-minute coin battle. PK as many times as you like, no limit.</p>
+   <p>🕐 Live as long as you like — there is no live time limit. Only each PK battle is 5 minutes; after it ends your live continues.</p>
+   <p>👑 Premium: only viewers who pay the entry coins or send a gift of that value can watch.</p>
+   <p>🔒 Privacy protected · watermark on. The screenshot button cannot be fully blocked in a web app.</p>
+   <p>⭐ When viewers double-tap, you earn points (popularity only, not money).</p>
+   <p>🔍 Pinch the camera or use Zoom in / Zoom out. Swipe left during live to hide options and chat.</p></div>
+  <div class="gobottom">
+   <p id="cammsg" class="gocammsg"></p>
+   ${filterStripHtml()}
+   <button id="startlivebtn" class="gostart" onclick="startLive()">🔴 Start Live</button>
+  </div>
+ </div></div>`;previewCam()}
+function setFilter(i){filterIdx=i;document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',+b.dataset.filter===i));applyFilter();updateCamDiag()}
 function applyFilter(){const v=document.getElementById('cam');if(!v)return;
- const str=document.getElementById('fstrength');
- const k=str?str.value/100:0.6;
- if(FILTERS[filterIdx]==='none'||k<0.08){v.style.filter='none';return}
- // One light CSS filter pass only. The old stacked opacity()+saturate()
- // forced a full-screen offscreen composite every frame = stutter.
- v.style.filter=smoothMode
-  ?'brightness('+(1+0.1*k).toFixed(3)+') saturate('+(1+0.18*k).toFixed(3)+')'
-  :FILTERS[filterIdx]}
+ const preset=FILTERS[filterIdx];
+ // Strength slider interpolates from neutral, so preview changes smoothly.
+ // Smooth mode caps strength a little for performance but the chosen
+ // filter still clearly applies. One light CSS filter pass only: no blur,
+ // no opacity() — those force full-screen compositing and live stutter.
+ const k=(filterStrength/100)*(smoothMode?0.85:1);
+ if(!preset||k<0.05){v.style.filter='none';return}
+ const mix=(target,neutral)=>+(neutral+(target-neutral)*k).toFixed(3);
+ v.style.filter='brightness('+mix(preset[0],1)+') contrast('+mix(preset[1],1)+
+  ') saturate('+mix(preset[2],1)+') hue-rotate('+mix(preset[3],0)+'deg) sepia('+mix(preset[4],0)+')'}
 async function startCameraStream(){
  // TikTok-style portrait framing + smooth first. Many Android phones return
  // a landscape sensor track if asked loosely, and cover-cropping that into
@@ -942,15 +1030,19 @@ async function startCameraStream(){
  try{return await navigator.mediaDevices.getUserMedia(
   {video:{facingMode:{ideal:facing},frameRate:{ideal:30,max:30}},audio:true})}
  catch(e){throw lastErr||e}}
-async function previewCam(){try{
- if(localStream)localStream.getTracks().forEach(tr=>tr.stop());
- localStream=await startCameraStream();
+async function previewCam(force){try{
+ const reusable=!force&&localStream&&localStream.getVideoTracks().some(tr=>tr.readyState==='live');
+ if(!reusable){
+  if(localStream)localStream.getTracks().forEach(tr=>tr.stop());
+  localStream=await startCameraStream()}
  localStream.getAudioTracks().forEach(tr=>tr.enabled=micOn);
  localStream.getVideoTracks().forEach(tr=>tr.enabled=camOn);
- const v=document.getElementById('cam');if(v){v.srcObject=localStream;fitCameraVideo(v);applyFilter();
-  await setupZoom();attachPinch(v.parentElement);updateCamDiag();v.play&&v.play().catch(()=>{})}}
+ const v=document.getElementById('cam');if(v){if(v.srcObject!==localStream)v.srcObject=localStream;
+  fitCameraVideo(v);applyFilter();
+  if(reusable)applyZoom();else await setupZoom();
+  attachPinch(v.parentElement);updateCamDiag();if(v.paused)v.play&&v.play().catch(()=>{})}}
 catch(e){const m=document.getElementById('cammsg');if(m)m.textContent='Camera/microphone permission denied. Tap Allow in your browser, or check site settings. You can still go live without a camera (profile stage).'}}
-async function flipCamera(){facing=facing==='user'?'environment':'user';await previewCam()}
+async function flipCamera(){facing=facing==='user'?'environment':'user';await previewCam(true)}
 function sideBtnLabel(btn,icon,label){if(!btn)return;
  if(btn.closest&&btn.closest('.side-rail'))btn.innerHTML=icon+'<span class="slabel">'+label+'</span>';
  else btn.textContent=icon+' '+label}
@@ -960,7 +1052,7 @@ function toggleCam(btn){camOn=!camOn;if(localStream)localStream.getVideoTracks()
  sideBtnLabel(btn,camOn?'📷':'🚫',camOn?'Camera':'Cam off');if(btn)btn.title=camOn?'Turn camera off':'Turn camera on'}
 async function startLive(){busyBtn('startlivebtn','Starting live...');
  try{if(!localStream)await previewCam();
- const d=await api('POST','/api/stream/start',{title:title.value,mode:mode.value,entryCoins:+entry.value});
+ const d=await api('POST','/api/stream/start',{title:goTitle,mode:goMode,entryCoins:goEntry});
  openStream(d.stream.id,true)}catch(e){alert(e.message);golive()}}
 
 // ---------- PK battle (two hosts, split screen, 5-minute coin battle) ----------
@@ -1162,7 +1254,7 @@ function appendLiveComments(comments){
  if(added&&nearBottom)chat.scrollTop=chat.scrollHeight}
 async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;liveRoomKey='';liveCommentIds=new Set();liveLastCommentId=0}
  currentStream=id;if(isHost!==undefined)currentIsHost=!!isHost;const host=currentIsHost;
- document.body.classList.remove('feedmode');document.body.classList.add('livemode');
+ document.body.classList.remove('feedmode','golivemode');document.body.classList.add('livemode');
  const render=async()=>{if(livePollBusy)return;if(document.hidden&&liveRoomKey)return;
   livePollBusy=true;try{
   let d=await api('GET','/api/stream?id='+id+(liveRoomKey?'&after='+liveLastCommentId:''));let s=d.stream;
