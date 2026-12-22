@@ -411,9 +411,22 @@ const server = http.createServer(async (req, res) => {
       if (me && me.banned && !me.isAdmin) return send(res, 403, { error: 'Account banned' });
       return await handler(req, res, me, url);
     }
-    // static SPA
+    // static files (PWA shell) + SPA fallback
+    const STATIC = {
+      '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json; charset=utf-8', 'no-cache'],
+      '/sw.js': ['sw.js', 'text/javascript; charset=utf-8', 'no-cache'],
+      '/icons/icon-192.png': ['icons/icon-192.png', 'image/png', 'public, max-age=604800'],
+      '/icons/icon-512.png': ['icons/icon-512.png', 'image/png', 'public, max-age=604800'],
+    };
+    const asset = STATIC[url.pathname];
+    if (asset) {
+      const headers = { 'Content-Type': asset[1], 'Cache-Control': asset[2] };
+      if (url.pathname === '/sw.js') headers['Service-Worker-Allowed'] = '/';
+      res.writeHead(200, headers);
+      return res.end(fs.readFileSync(path.join(__dirname, 'public', asset[0])));
+    }
     const file = path.join(__dirname, 'public', 'index.html');
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
     res.end(fs.readFileSync(file));
   } catch (e) {
     console.error(e);
