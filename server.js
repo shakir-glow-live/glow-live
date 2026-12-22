@@ -113,6 +113,30 @@ function isBlockedEither(a, b) { return db.blocks.some(x => (x.from === a && x.t
 function canSeePrivate(me, u) {
   return !u.settings || !u.settings.privateAccount || me.id === u.id || me.isAdmin || isFollowing(me.id, u.id);
 }
+// Search / Discover card for an account. Private accounts that the viewer
+// cannot see yet return only a basic card (photo, name, @username, follower
+// count) so people can find them by name and send a follow request, without
+// exposing bio, country, posts or live room.
+function searchCard(me, u) {
+  ensureUser(u);
+  const visible = canSeePrivate(me, u);
+  const live = visible ? db.streams.find(s => s.live && s.hostId === u.id) : null;
+  const base = { id: u.id, displayName: u.displayName, username: u.username, avatarUrl: u.avatarUrl || '',
+    followers: u.followers, following: u.following, points: u.points || 0, isAdmin: !!u.isAdmin,
+    isSelf: u.id === me.id, isFollowing: isFollowing(me.id, u.id),
+    followRequested: (db.followRequests || []).some(r => r.from === me.id && r.to === u.id),
+    isPrivate: !!u.settings.privateAccount, visible,
+    live: !!live, liveStreamId: live ? live.id : null,
+    settings: { privateAccount: !!u.settings.privateAccount } };
+  return visible ? { ...publicUser(u), ...base } : base;
+}
+function slimStream(me, s) {
+  const host = db.users.find(u => u.id === s.hostId);
+  return { id: s.id, hostId: s.hostId, title: s.title, mode: s.mode, entryCoins: s.entryCoins,
+    live: !!s.live, viewerCount: (s.viewers || []).length, likes: s.likes || 0, points: s.points || 0,
+    startedAt: s.startedAt, host: host ? searchCard(me, host) : null,
+    pk: pkForStream(s, me), cohost: cohostForStream(s, me) };
+}
 function sessionToken(userId) {
   const t = crypto.randomBytes(32).toString('hex');
   const u = db.users.find(x => x.id === userId);
@@ -303,9 +327,9 @@ const routes = {
       const h = db.users.find(u => u.id === s.hostId);
       return h && !h.banned && canSeePrivate(me, h) && !isBlockedEither(me.id, h.id);
     }).map(s => ({ ...s, host: publicUser(db.users.find(u => u.id === s.hostId)), pk: pkForStream(s, me), cohost: cohostForStream(s, me) }));
-    const creators = db.users.filter(u => !u.banned).map(u => ({ ...publicUser(u),
-      isFollowing: isFollowing(me.id, u.id), isBlocked: db.blocks.some(x => x.from === me.id && x.to === u.id),
-      liveStreamId: (db.streams.find(s => s.live && s.hostId === u.id) || {}).id || null }));
+    const creators = db.users.filter(u => !u.banned && !isBlockedEither(me.id, u.id))
+      .map(u => ({ ...searchCard(me, u),
+        isBlocked: db.blocks.some(x => x.from === me.id && x.to === u.id) }));
     send(res, 200, { me: ownUser(me), gifts: GIFTS, packs: PACKS, settings: SETTINGS,
       withdrawMethods: WITHDRAW_METHODS, streams: live, creators,
       followingIds: db.follows.filter(f => f.from === me.id).map(f => f.to),
@@ -315,15 +339,48 @@ const routes = {
       pk: myPk(me), pkWaiting: (db.pkQueue || []).some(q => q.userId === me.id), cohost: myCohost(me), authProviders: authProviders() });
   },
   'GET /api/search': (req, res, me, url) => {
-    const q = String(url.searchParams.get('q') || '').trim().toLowerCase();
-    const results = db.users.filter(u => !u.banned && u.id !== me.id &&
-      (!q || u.username.toLowerCase().includes(q) || u.displayName.toLowerCase().includes(q) || String(u.country || '').toLowerCase().includes(q)))
-      .slice(0, 50).map(u => ({ ...publicUser(u), isFollowing: isFollowing(me.id, u.id),
-        liveStreamId: (db.streams.find(s => s.live && s.hostId === u.id) || {}).id || null }));
-    const live = db.streams.filter(s => s.live && (!q || s.title.toLowerCase().includes(q)))
-      .filter(s => { const h = db.users.find(u => u.id === s.hostId); return h && canSeePrivate(me, h); })
-      .map(s => ({ ...s, host: publicUser(db.users.find(u => u.id === s.hostId)), pk: pkForStream(s, me), cohost: cohostForStream(s, me) }));
-    send(res, 200, { users: results, streams: live });
+    // Search any account by display name or @username: partial,
+    // case-insensitive, leading @ ignored, multi-word queries match all words.
+    const q = String(url.searchParams.get('q') || '').trim().toLowerCase().replace(/^@+/, '');
+    const tokens = q.split(/\s+/).filter(Boolean);
+    const matches = (...fields) => {
+      if (!tokens.length) return true;
+      const hay = fields.map(f => String(f || '').toLowerCase()).join(' ');
+      return tokens.every(tok => hay.includes(tok));
+    };
+    const rank = u => {
+      const un = u.username.toLowerCase(), dn = String(u.displayName || '').toLowerCase();
+      let score = 0;
+      if (q && un === q) score += 100;
+      else if (q && un.startsWith(q)) score += 80;
+      else if (q && dn.startsWith(q)) score += 70;
+      else if (q && un.includes(q)) score += 60;
+      else if (q && dn.includes(q)) score += 50;
+      else if (q) score += 20; // country / multi-word match
+      if (db.streams.some(s => s.live && s.hostId === u.id) && canSeePrivate(me, u)) score += 5;
+      return score;
+    };
+    const users = db.users
+      .filter(u => !u.banned && !isBlockedEither(me.id, u.id) &&
+        matches(u.displayName, u.username, u.country))
+      .sort((a, b) => rank(b) - rank(a) || (b.followers || 0) - (a.followers || 0))
+      .slice(0, 50).map(u => searchCard(me, u));
+    const streams = db.streams.filter(s => s.live).filter(s => {
+      const h = db.users.find(u => u.id === s.hostId);
+      return h && !h.banned && canSeePrivate(me, h) && !isBlockedEither(me.id, h.id) &&
+        matches(s.title, h.displayName, h.username);
+    }).slice(0, 20).map(s => slimStream(me, s));
+    const posts = (db.posts || []).slice().reverse().filter(p => {
+      const a = db.users.find(u => u.id === p.userId);
+      return a && !a.banned && canSeePrivate(me, a) && !isBlockedEither(me.id, a.id) &&
+        matches(p.caption, a.displayName, a.username);
+    }).slice(0, 20).map(p => ({ id: p.id, userId: p.userId, type: p.type,
+      // Photo thumbnail only; video data is heavy, openPost fetches it.
+      dataUrl: p.type === 'image' ? p.dataUrl : '',
+      caption: p.caption || '', createdAt: p.createdAt, points: p.points || 0,
+      likeCount: (p.likedBy || []).length, commentCount: (p.comments || []).length,
+      author: searchCard(me, db.users.find(u => u.id === p.userId)) }));
+    send(res, 200, { q, users, streams, posts });
   },
   'GET /api/user': (req, res, me, url) => {
     const u = db.users.find(x => x.id === +url.searchParams.get('id') ||
@@ -741,6 +798,14 @@ const routes = {
       likedBy: [], comments: [], points: 0, pointBy: {}, createdAt: now() };
     db.posts.push(post); save();
     send(res, 200, { post: { ...post, author: publicUser(me) } });
+  },
+  'GET /api/post': (req, res, me, url) => {
+    const post = (db.posts || []).find(x => x.id === +url.searchParams.get('id'));
+    const author = post && db.users.find(u => u.id === post.userId);
+    if (!post || !author || author.banned || !canSeePrivate(me, author) || isBlockedEither(me.id, author.id))
+      return send(res, 404, { error: 'Post not found' });
+    send(res, 200, { post: { ...post, author: publicUser(author),
+      liked: post.likedBy.includes(me.id), likeCount: post.likedBy.length } });
   },
   'GET /api/feed': (req, res, me, url) => {
     const userId = +url.searchParams.get('userId') || 0;
