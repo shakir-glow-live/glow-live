@@ -32,6 +32,37 @@ video{width:100%;border-radius:16px;background:#000;aspect-ratio:9/13;object-fit
 .stage{position:relative}.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-24deg);opacity:.35;font-weight:900;pointer-events:none;font-size:20px;text-align:center}
 .shield{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:5;border-radius:16px}
 .chat{max-height:220px;overflow:auto}.chat div{margin:4px 0}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+/* ---- Full-screen live room (phone): fixed to viewport, page does not scroll ---- */
+body.livemode{overflow:hidden;height:100dvh}
+.liveroom{position:fixed;inset:0;height:100svh;height:100dvh;z-index:40;background:#000;display:flex;flex-direction:column;overflow:hidden}
+.livestage{position:absolute;inset:0;overflow:hidden;background:#000}
+.livestage video{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center;border-radius:0}
+.livestage .thumb{position:absolute;inset:0;height:100%;border-radius:0}
+.livestage .shield{border-radius:0;z-index:6}
+.liveui{position:relative;z-index:7;display:flex;flex-direction:column;height:100%;min-height:0}
+.livetop{display:flex;align-items:flex-start;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 10px 8px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
+.livetop .hostinfo{flex:1;min-width:0;font-size:14px;line-height:1.35;text-shadow:0 1px 4px #000;overflow-wrap:anywhere}
+.livetop .hostinfo .small{color:#e6d5ff}
+.livetop button{flex:0 0 auto;margin:0;padding:8px 14px;font-size:13px}
+.livespacer{flex:1;min-height:0}
+.lockedbox{margin:0 14px 8px;background:rgba(20,8,38,.85);border:1px solid #8e2de2;border-radius:16px;padding:14px;text-align:center}
+.livechat{max-height:26dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 10px;scrollbar-width:none}
+.livechat::-webkit-scrollbar{display:none}
+.livechat div{margin:4px 0;font-size:13px;line-height:1.35;text-shadow:0 1px 4px #000;overflow-wrap:anywhere}
+.livechat div span{background:rgba(0,0,0,.35);border-radius:10px;padding:3px 8px;display:inline-block}
+.giftlabel{padding:2px 12px 0;font-size:12px;font-weight:700;text-shadow:0 1px 4px #000}
+.giftstrip{display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:6px 10px;scrollbar-width:none}
+.giftstrip::-webkit-scrollbar{display:none}
+.giftstrip .gift{flex:0 0 auto;min-width:58px;margin:0;padding:6px 4px;font-size:11px;line-height:1.3;background:rgba(36,16,64,.85)}
+.hostbar{display:flex;gap:6px;padding:0 10px 6px}
+.hostbar button{flex:1;min-width:0;margin:0;padding:8px 6px;font-size:13px}
+.livecontrols{display:flex;align-items:center;gap:6px;padding:6px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(0,0,0,.6),transparent)}
+.livecontrols input{flex:1 1 auto;min-width:0;width:auto;margin:0;padding:11px 14px;border-radius:999px;font-size:16px;background:rgba(18,8,38,.85)}
+.livecontrols .sendbtn{flex:0 0 auto;margin:0;padding:11px 18px;font-size:15px}
+.livecontrols .likebtn{flex:0 0 auto;width:46px;height:46px;margin:0;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center}
+/* Go-live preview: portrait stage that fits the screen */
+.stage.preview{aspect-ratio:9/14;max-height:52dvh;margin:0 auto;width:min(100%,calc(52dvh * 9 / 14))}
+.stage.preview video{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center}
 .filters button{padding:7px 12px;font-size:12px}
 #installbar{max-width:560px;margin:0 auto;padding:10px 14px 0}
 .installcard{background:linear-gradient(135deg,#3b0a63,#6a0dad);border:1px solid #8e2de2;border-radius:16px;padding:14px 16px}
@@ -46,7 +77,7 @@ video{width:100%;border-radius:16px;background:#000;aspect-ratio:9/13;object-fit
 <button onclick="view('golive')"><span class="navicon">🔴</span><span class="navlabel">LIVE</span></button><button onclick="view('wallet')"><span class="navicon">👛</span><span class="navlabel">Wallet</span></button><button onclick="view('profile')"><span class="navicon">👤</span><span class="navlabel">Profile</span></button>
 </nav>
 <script>
-let S=null, me=null, currentStream=null, pollTimer=null, localStream=null, pc=null, currentCall=null;
+let S=null, me=null, currentStream=null, currentIsHost=false, pollTimer=null, localStream=null, pc=null, currentCall=null;
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(method,path,body){const r=await fetch(path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Error');return d}
@@ -68,7 +99,7 @@ function authView(msg=''){document.getElementById('nav').style.display='none';ap
 async function signup(){try{await api('POST','/api/signup',{displayName:dn.value,username:un.value,gender:gender.value,dob:dob.value,mobile:mobile.value,email:email.value,country:country.value,password:pw.value});load()}catch(e){authView(e.message)}}
 async function login(){try{await api('POST','/api/login',{username:lun.value,password:lpw.value});load()}catch(e){authView(e.message)}}
 async function refresh(){S=await api('GET','/api/state');me=S.me;document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds}
-function view(v){clearInterval(pollTimer);({home,messages:conversations,golive,wallet,profile,admin}[v]||home)()}
+function view(v){clearInterval(pollTimer);document.body.classList.remove('livemode');({home,messages:conversations,golive,wallet,profile,admin}[v]||home)()}
 async function home(){await refresh();app.innerHTML=`<div class="hero"><h2>🔴 GLOW LIVE</h2><h1>Go live, get gifts, earn diamonds</h1>
 <p>Creators keep 60% of every gift 💎</p><button onclick="view('golive')">🔴 Start your live</button></div>
 <h3>🔥 Live now (${S.streams.length})</h3>`+
@@ -87,42 +118,55 @@ function golive(){app.innerHTML=`<div class="card"><h2>🔴 Go Live</h2>
 <p class="small">🔒 Privacy protected · watermark on. Screenshot button cannot be fully blocked in a web app.</p>
 <div class="filters">${['Natural','Beauty','Glow Skin','Fair','Rosy','Neon Night','Royal','Vintage','Sparkle'].map((f,i)=>`<button class="ghost" onclick="setFilter(${i})">${f}</button>`).join('')}</div>
 <label class="small">Filter strength</label><input id="fstrength" type="range" min="0" max="100" value="85" oninput="applyFilter()">
-<div class="stage"><video id="cam" autoplay muted playsinline></video><div class="wm">@${esc(me.username)} · GLOW LIVE</div></div>
+<div class="stage preview"><video id="cam" autoplay muted playsinline></video><div class="wm">@${esc(me.username)} · GLOW LIVE</div></div>
 <p id="cammsg" class="small"></p><button onclick="startLive()">🔴 Start Live</button>
 <button class="ghost" onclick="previewCam()">📷 Camera preview</button></div>`;previewCam()}
 let filterIdx=1;const FILTERS=['none','brightness(1.12) saturate(1.25) contrast(1.05)','brightness(1.2) saturate(1.1)','brightness(1.28) saturate(.9)','brightness(1.1) hue-rotate(-12deg) saturate(1.4)','contrast(1.2) saturate(1.6) hue-rotate(18deg)','sepia(.35) brightness(1.1) contrast(1.1)','sepia(.6) contrast(1.05)','brightness(1.15) saturate(1.8)'];
 function setFilter(i){filterIdx=i;applyFilter()}
 function applyFilter(){const v=document.getElementById('cam');if(v)v.style.filter=FILTERS[filterIdx]}
-async function previewCam(){try{localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+async function previewCam(){try{localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:720},height:{ideal:1280},aspectRatio:{ideal:9/16}},audio:true});
 const v=document.getElementById('cam');if(v){v.srcObject=localStream;applyFilter()}}
 catch(e){const m=document.getElementById('cammsg');if(m)m.textContent='Camera/mic permission denied. Tap Allow when the browser asks, or check browser site settings. You can still go live with your profile stage.'}}
 async function startLive(){const d=await api('POST','/api/stream/start',{title:title.value,mode:mode.value,entryCoins:+entry.value});openStream(d.stream.id,true)}
-async function openStream(id,isHost){currentStream=id;const render=async()=>{try{const d=await api('GET','/api/stream?id='+id);const s=d.stream;
-app.innerHTML=`<div class="card"><span class="livebadge">● LIVE</span> <b>${esc(s.host.displayName)}</b> @${esc(s.host.username)} · 👁 ${s.viewers.length} · ❤️ ${s.likes}
-<p class="small">🔒 Privacy protected · watermark on</p>
-<div class="stage">${isHost?'<video id="cam" autoplay muted playsinline></video>':'<div class="thumb" style="height:320px"><h2>'+esc(s.title)+'</h2></div>'}
+async function openStream(id,isHost){currentStream=id;if(isHost!==undefined)currentIsHost=!!isHost;const host=currentIsHost;
+document.body.classList.add('livemode');
+const render=async()=>{try{const d=await api('GET','/api/stream?id='+id);const s=d.stream;
+// preserve typing/scroll across the 4s poll re-render so the screen does not jump
+const oldInput=document.getElementById('ctext');const draft=oldInput?oldInput.value:'';const wasFocused=oldInput&&document.activeElement===oldInput;
+const oldChat=document.getElementById('livechat');const chatTop=oldChat?oldChat.scrollTop:null;
+const oldGifts=document.getElementById('giftstrip');const giftLeft=oldGifts?oldGifts.scrollLeft:0;
+app.innerHTML=`<div class="liveroom">
+<div class="livestage">${host?'<video id="cam" autoplay muted playsinline></video>':'<div class="thumb"><h2>'+esc(s.title)+'</h2></div>'}
 <div class="wm">@${esc(me.username)} · GLOW LIVE</div><div class="shield" id="shield">🔒 Privacy shield</div></div>
-${d.locked?`<h3>👑 Premium Live locked</h3><p>Entry: ${s.entryCoins} coins</p><button class="gold" onclick="unlock(${s.id})">Unlock with coins</button>`:''}
-<div class="chat">${d.comments.map(c=>`<div><b>@${esc(c.username)}:</b> ${esc(c.text)}</div>`).join('')}</div>
-<div class="row"><input id="ctext" placeholder="Say something..."><button onclick="comment(${s.id})">Send</button>
-<button class="ghost" onclick="like(${s.id})">❤️</button></div>
-<h4>Send gifts (host 60% · owner 40%)</h4>
-${S.gifts.map(g=>`<span class="gift" onclick="gift(${s.id},'${g.id}')">${g.emoji}<br>${g.name}<br><b>${g.coins}</b> coins</span>`).join('')}
-${isHost?`<br><button class="ghost" onclick="setMode(${s.id},'public')">Public</button><button class="gold" onclick="setMode(${s.id},'premium')">Premium</button>
-<button onclick="endLive()">End Live</button>`:''}</div>`;
-if(isHost&&localStream){const v=document.getElementById('cam');v.srcObject=localStream;applyFilter()}
-privacyShield();}catch(e){app.innerHTML='<div class="card err">'+esc(e.message)+'</div>'}};
-await render();pollTimer=setInterval(render,4000)}
+<div class="liveui">
+<div class="livetop"><div class="hostinfo"><span class="livebadge">● LIVE</span> <b>${esc(s.host.displayName)}</b> @${esc(s.host.username)} · 👁 ${s.viewers.length} · ❤️ ${s.likes}
+<div class="small">🔒 Privacy protected · watermark on</div></div>
+${host?'<button onclick="endLive()">End Live</button>':'<button class="ghost" onclick="view(\'home\')">✕ Leave</button>'}</div>
+<div class="livespacer"></div>
+${d.locked?`<div class="lockedbox"><h3>👑 Premium Live locked</h3><p>Entry: ${s.entryCoins} coins</p><button class="gold" onclick="unlock(${s.id})">Unlock with coins</button></div>`:''}
+<div class="livechat" id="livechat">${d.comments.map(c=>`<div><span><b>@${esc(c.username)}:</b> ${esc(c.text)}</span></div>`).join('')}</div>
+<div class="giftlabel">Send gifts (host 60% · owner 40%)</div>
+<div class="giftstrip" id="giftstrip">${S.gifts.map(g=>`<span class="gift" onclick="gift(${s.id},'${g.id}')">${g.emoji}<br>${g.name}<br><b>${g.coins}</b> coins</span>`).join('')}</div>
+${host?`<div class="hostbar"><button class="ghost" onclick="setMode(${s.id},'public')">Public</button><button class="gold" onclick="setMode(${s.id},'premium')">Premium</button></div>`:''}
+<div class="livecontrols"><input id="ctext" placeholder="Say something..." autocomplete="off"><button class="sendbtn" onclick="comment(${s.id})">Send</button>
+<button class="ghost likebtn" onclick="like(${s.id})" aria-label="Like">❤️</button></div>
+</div></div>`;
+if(host&&localStream){const v=document.getElementById('cam');v.srcObject=localStream;applyFilter();v.play&&v.play().catch(()=>{})}
+const ni=document.getElementById('ctext');if(ni&&draft){ni.value=draft;if(wasFocused){ni.focus();ni.setSelectionRange(ni.value.length,ni.value.length)}}
+const nc=document.getElementById('livechat');if(nc)nc.scrollTop=chatTop===null?nc.scrollHeight:chatTop;
+const ng=document.getElementById('giftstrip');if(ng)ng.scrollLeft=giftLeft;
+privacyShield();}catch(e){document.body.classList.remove('livemode');app.innerHTML='<div class="card err">'+esc(e.message)+'</div>'}};
+await render();clearInterval(pollTimer);pollTimer=setInterval(render,4000)}
 function privacyShield(){const sh=document.getElementById('shield');if(!sh)return;
 document.onvisibilitychange=()=>{sh.style.display=document.hidden?'flex':'none'};
 window.onblur=()=>{sh.style.display='flex'};window.onfocus=()=>{sh.style.display='none'};
 document.oncontextmenu=e=>{if(document.getElementById('shield'))e.preventDefault()}}
 async function unlock(id){try{await api('POST','/api/stream/unlock',{streamId:id});openStream(id)}catch(e){alert(e.message)}}
-async function comment(id){await api('POST','/api/comment',{streamId:id,text:ctext.value});openStream(id,currentStream===id&&false)}
+async function comment(id){const t=ctext.value.trim();if(!t)return;ctext.value='';await api('POST','/api/comment',{streamId:id,text:t});openStream(id)}
 async function like(id){await api('POST','/api/like',{streamId:id})}
 async function gift(id,g){try{await api('POST','/api/gift',{streamId:id,giftId:g});await refresh();openStream(id)}catch(e){alert(e.message)}}
 async function setMode(id,m){await api('POST','/api/stream/mode',{streamId:id,mode:m,entryCoins:100});openStream(id,true)}
-async function endLive(){await api('POST','/api/stream/end',{});view('home')}
+async function endLive(){await api('POST','/api/stream/end',{});currentIsHost=false;view('home')}
 async function conversations(){const d=await api('GET','/api/conversations');
 app.innerHTML='<h2>💬 Messages</h2>'+(d.conversations.length?d.conversations.map(u=>`<div class="card"><b>${esc(u.displayName)}</b> @${esc(u.username)}
 <button onclick="openChat(${u.id},'${esc(u.username)}')">Open chat</button></div>`).join(''):'<div class="card">No chats yet. Open a creator on Home and tap Message.</div>')}
