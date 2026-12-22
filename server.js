@@ -657,7 +657,21 @@ const routes = {
     const b = await readBody(req);
     const gift = GIFTS.find(g => g.id === b.giftId);
     const s = db.streams.find(x => x.id === b.streamId && x.live);
-    if (!gift || !s) return send(res, 400, { error: 'Invalid gift or stream' });
+    if (!gift) return send(res, 400, { error: 'Invalid gift' });
+    // Creator gift from a post/video in the feed (right-rail gift button):
+    // no live stream needed, same 60/40 split.
+    if (!s && (b.targetUserId || b.postId)) {
+      const post = b.postId ? (db.posts || []).find(p => p.id === b.postId) : null;
+      const target = db.users.find(u => u.id === (b.targetUserId || (post && post.userId)));
+      if (!target) return send(res, 400, { error: 'Invalid gift target' });
+      if (target.id === me.id) return send(res, 400, { error: 'You cannot gift yourself' });
+      if (isBlockedEither(me.id, target.id)) return send(res, 403, { error: 'Blocked' });
+      if (me.coins < gift.coins) return send(res, 400, { error: 'Not enough coins — recharge (test mode)' });
+      me.coins -= gift.coins;
+      creditHost(target.id, gift.coins, me, gift.name + ' gift (post)');
+      save(); return send(res, 200, { coins: me.coins, creatorGift: true });
+    }
+    if (!s) return send(res, 400, { error: 'Invalid gift or stream' });
     if (isBlockedEither(me.id, s.hostId)) return send(res, 403, { error: 'Blocked' });
     expirePks();
     // PK scoring: gift counts for the chosen host during an active battle.
