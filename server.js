@@ -82,12 +82,14 @@ function ensureUser(u) {
   u.settings.language = 'en'; // Glow Live UI is English only, for users worldwide
   if (u.videoCallTarget === undefined) u.videoCallTarget = 500;
   if (u.points === undefined) u.points = 0; // double-tap points: NOT coins/diamonds/money
+  if (u.avatarUrl === undefined) u.avatarUrl = ''; // profile photo data URL ('' = initial avatar)
+  if (u.bio === undefined) u.bio = '';
   return u;
 }
 function makeUser(u) {
   const salt = crypto.randomBytes(16).toString('hex');
   return { id: id(), coins: SETTINGS.welcomeCoins, diamonds: 0, balanceSar: 0, followers: 0, following: 0,
-    banned: false, isAdmin: false, videoCallTarget: 500, points: 0, online: true, createdAt: now(), settings: defaultSettings(),
+    banned: false, isAdmin: false, videoCallTarget: 500, points: 0, avatarUrl: '', online: true, createdAt: now(), settings: defaultSettings(),
     salt, pwHash: hashPw(u.password, salt), ...u, password: undefined };
 }
 // Public view of another user: never expose password data, sessions, or private contact details.
@@ -150,6 +152,12 @@ async function readBody(req) {
   for await (const chunk of req) { data += chunk; if (data.length > 13e6) throw new Error('too big'); }
   return data ? JSON.parse(data) : {};
 }
+const BIO_MAX = 150;
+const AVATAR_MAX_CHARS = 400000; // ~300 KB photo after base64; client compresses to 512x512 JPEG
+function validAvatar(v) {
+  return v === '' || (typeof v === 'string' && v.length <= AVATAR_MAX_CHARS &&
+    /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v));
+}
 function ageOk(dob) {
   if (!dob) return false;
   const d = new Date(dob), t = new Date();
@@ -206,7 +214,11 @@ const routes = {
     if (b.notifications !== undefined) me.settings.notifications = !!b.notifications;
     me.settings.language = 'en'; // English only
     if (b.displayName) me.displayName = String(b.displayName).slice(0, 60);
-    if (b.bio !== undefined) me.bio = String(b.bio).slice(0, 300);
+    if (b.bio !== undefined) me.bio = String(b.bio).slice(0, BIO_MAX);
+    if (b.avatarUrl !== undefined) {
+      if (!validAvatar(b.avatarUrl)) return send(res, 413, { error: 'Profile photo is too large or invalid. Please choose a smaller picture (max about 300 KB).' });
+      me.avatarUrl = b.avatarUrl;
+    }
     if (b.country !== undefined) me.country = String(b.country).slice(0, 60);
     if (b.videoCallTarget) me.videoCallTarget = Math.max(1, +b.videoCallTarget || 500);
     save(); send(res, 200, { me: ownUser(me) });
@@ -252,8 +264,12 @@ const routes = {
   'POST /api/logout': (req, res, me) => { me.sessions = []; save(); send(res, 200, { ok: true }, { 'Set-Cookie': 'glow_session=; Path=/; Max-Age=0' }); },
   'POST /api/profile': async (req, res, me) => {
     const b = await readBody(req);
-    if (b.displayName) me.displayName = b.displayName;
-    if (b.bio !== undefined) me.bio = b.bio;
+    if (b.displayName) me.displayName = String(b.displayName).slice(0, 60);
+    if (b.bio !== undefined) me.bio = String(b.bio).slice(0, BIO_MAX);
+    if (b.avatarUrl !== undefined) {
+      if (!validAvatar(b.avatarUrl)) return send(res, 413, { error: 'Profile photo is too large or invalid. Please choose a smaller picture (max about 300 KB).' });
+      me.avatarUrl = b.avatarUrl;
+    }
     if (b.country) me.country = b.country;
     if (b.videoCallTarget) me.videoCallTarget = Math.max(1, +b.videoCallTarget || 500);
     save(); send(res, 200, { me: ownUser(me) });
@@ -328,7 +344,7 @@ const routes = {
     const b = await readBody(req);
     const st = db.streams.find(x => x.id === b.streamId);
     if (st && isBlockedEither(me.id, st.hostId)) return send(res, 403, { error: 'Blocked' });
-    const c = { id: id(), streamId: b.streamId, userId: me.id, username: me.username, text: String(b.text || '').slice(0, 300), createdAt: now() };
+    const c = { id: id(), streamId: b.streamId, userId: me.id, username: me.username, avatarUrl: me.avatarUrl || '', text: String(b.text || '').slice(0, 300), createdAt: now() };
     db.comments.push(c); save(); send(res, 200, { comment: c });
   },
   'POST /api/like': async (req, res, me) => {
@@ -530,7 +546,7 @@ const routes = {
     const post = (db.posts || []).find(x => x.id === b.postId);
     if (!post) return send(res, 404, { error: 'Post not found' });
     if (isBlockedEither(me.id, post.userId)) return send(res, 403, { error: 'Blocked' });
-    const c = { id: id(), userId: me.id, username: me.username, text: String(b.text || '').slice(0, 300), createdAt: now() };
+    const c = { id: id(), userId: me.id, username: me.username, avatarUrl: me.avatarUrl || '', text: String(b.text || '').slice(0, 300), createdAt: now() };
     post.comments.push(c); save(); send(res, 200, { comment: c });
   },
   'POST /api/post/delete': async (req, res, me) => {
