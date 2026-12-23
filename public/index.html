@@ -320,9 +320,16 @@ body.livemode main{max-width:none;padding:0}
 .livecontrols input{padding:9px 13px;background:rgba(10,5,22,.5)}
 .livecontrols .sendbtn{padding:9px 14px;font-size:14px}
 .livecontrols .likebtn{width:38px;height:38px;font-size:17px}
-.beautypanel{position:absolute;left:8px;right:8px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:14;margin:0;max-height:40dvh;padding:8px 10px;background:rgba(14,6,30,.88);touch-action:pan-y}
+/* Filter picker: TikTok-style bottom strip only (max 25% of screen),
+   camera/face stays visible above it. No framing/quality/text here. */
+.beautypanel{position:absolute;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:14;margin:0;max-height:25dvh;overflow:hidden;padding:6px 8px 8px;border-radius:18px 18px 0 0;background:rgba(14,6,30,.72);touch-action:pan-y}
 .beautypanel .filterstrip{padding:2px 2px 4px;gap:10px;touch-action:pan-x}
-.beautypanel .filterstrip .fdot{width:46px;height:46px}
+.beautypanel .filterstrip .fdot{width:44px;height:44px}
+.gopanel.filterpanel{left:0;right:0;bottom:calc(132px + env(safe-area-inset-bottom));max-height:25dvh;overflow:hidden;padding:6px 8px 8px;border-radius:18px;background:rgba(14,6,30,.72)}
+.gopanel.filterpanel .filterstrip{padding:2px 2px 4px;gap:10px}
+.gopanel.filterpanel .filterstrip .fdot{width:44px;height:44px}
+.fstrengthrow{display:flex;align-items:center;gap:10px;padding:2px 10px 0;font-size:12px;font-weight:800;color:#fff}
+.fstrengthrow input{flex:1;min-width:0;margin:0;accent-color:#ff2e63}
 .filterstrip{touch-action:pan-x}
 .livechat,.pkpanel{touch-action:pan-y}
 .pkbattle{margin:4px 56px 0;padding:5px 8px}
@@ -349,6 +356,26 @@ body.authmode main{padding:0 14px calc(20px + env(safe-area-inset-bottom))}
 .authnote{text-align:center;font-size:12px;color:#cbb3ea;line-height:1.5}
 .authscreen details{margin:10px 0;background:#16101f;border:1px solid #2c1b47;border-radius:14px;padding:10px 12px}
 .authscreen summary{cursor:pointer;font-weight:700;font-size:14px}
+/* ---- Create (+) screen: TikTok-style direct camera, NO scroll ---- */
+.createtabs{display:flex;align-items:center;justify-content:center;gap:26px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));pointer-events:auto;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.createtabs button{margin:0;padding:6px 2px;background:none;border:0;color:rgba(255,255,255,.75);font-size:16px;font-weight:800;text-shadow:0 1px 4px #000}
+.createtabs button.active{color:#fff;border-bottom:3px solid #fff}
+.createtabs button.livetab.active{color:#ff4d6d;border-bottom-color:#ff4d6d}
+.createpanel{display:none;pointer-events:auto;padding:0 14px 4px}
+.createpanel.open{display:block}
+.createpanel .panelbox{max-width:430px;margin:0 auto}
+.createpanel input[type=text],.createpanel textarea{width:100%;margin:6px 0;padding:12px 14px;border-radius:999px;background:rgba(10,5,22,.62);border:1px solid rgba(255,255,255,.35);color:#fff}
+.createpanel details{margin:6px 0;background:rgba(10,5,22,.62);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:8px 12px;max-height:26dvh;overflow-y:auto;touch-action:pan-y}
+.createpanel summary{cursor:pointer;font-weight:800;font-size:14px}
+.createpanel details label{display:block;margin-top:8px}
+.createpanel details input,.createpanel details select{width:100%;margin:4px 0;padding:10px;border-radius:10px}
+#uppreview img,#uppreview video{max-height:20dvh;width:auto;max-width:100%;border-radius:14px;display:block;margin:6px auto}
+.recbtn{display:block;width:74px;height:74px;margin:4px auto;border-radius:50%;background:#fe2c55;border:5px solid #fff;box-shadow:0 6px 22px rgba(254,44,85,.55);font-size:0}
+.recbtn.recording{border-radius:20px;animation:spin 0s}
+.reclabel{text-align:center;font-weight:800;text-shadow:0 1px 4px #000;margin:2px 0 0}
+.uploadpick{display:block;text-align:center;padding:16px;border:2px dashed rgba(255,255,255,.55);border-radius:16px;background:rgba(10,5,22,.55);font-weight:800;cursor:pointer}
+.createpanel .postbtn{width:100%;padding:14px;font-size:16px;margin:6px 0 0}
+.createpanel .small{text-shadow:0 1px 3px #000}
 </style></head><body>
 <header><div><div class="logo">⭐ GLOW <span>LIVE</span></div><div class="tag">GO LIVE · EARN · GLOW</div></div>
 <div style="display:flex;align-items:center;gap:6px"><span id="coinbar" class="small"></span>
@@ -390,10 +417,11 @@ camZoom=camFraming==='wide'?0.6:1; // Wide default = strongly zoomed out 0.6x
 let goTitle='',goMode='public',goEntry=100;
 let filterStrength=(()=>{try{const raw=localStorage.getItem('glowFilterStrength');
  // 2026-12-23: filters looked like they did nothing at 60% in Smooth mode.
- // Default is now strong (90) and a weak stored value is bumped once.
- if(!localStorage.getItem('glowFilterV2')){localStorage.setItem('glowFilterV2','1');
-  if(raw===null||+raw<80){localStorage.setItem('glowFilterStrength','90');return 90}}
- const v=+raw;return v>=0&&v<=100&&raw!==null?v:90}catch(e){return 90}})();
+ // Default is now full strength (100) and a weak stored value is bumped once.
+ if(!localStorage.getItem('glowFilterV3')){localStorage.setItem('glowFilterV3','1');
+  localStorage.setItem('glowFilterV2','1');
+  if(raw===null||+raw<95){localStorage.setItem('glowFilterStrength','100');return 100}}
+ const v=+raw;return v>=0&&v<=100&&raw!==null?v:100}catch(e){return 100}})();
 let smoothMode=(()=>{try{const v=localStorage.getItem('glowSmooth');if(v!==null)return v==='1';
  return (navigator.hardwareConcurrency||8)<=8||(navigator.deviceMemory||4)<=4}catch(e){return true}})();
 function applySmooth(){document.body.classList.toggle('smooth',smoothMode)}
@@ -867,18 +895,6 @@ function doSearch(inputId,resultsId,immediate){inputId=inputId||'q';resultsId=re
  if(immediate)run();else searchTimer=setTimeout(run,250)}
 // ---------- Upload photo/video ----------
 let uploadData=null,uploadType=null;
-function upload(){uploadData=null;uploadType=null;document.body.classList.remove('feedmode');app.innerHTML=`
-<h2>⬆️ ${t('upload')}</h2>
-<div class="uploadbox" id="upbox"><div style="font-size:52px">📸🎬</div>
-<p><b>Upload a picture or video</b></p>
-<p class="small">Photo max ~1.5 MB (automatically resized) · Video max ~8 MB, keep it short.<br>
-⚠️ Free hosting: without a lasting database, uploads may disappear when the service restarts.</p>
-<input type="file" id="upfile" accept="image/*,video/*" onchange="pickUpload(this)">
-<div id="uppreview"></div></div>
-<textarea id="upcaption" rows="3" placeholder="Write a caption... #GlowLive"></textarea>
-<p id="upmsg" class="small"></p>
-<button class="gold" style="width:100%;padding:15px" onclick="submitUpload()">⬆️ Post</button>
-<button class="ghost" style="width:100%" onclick="view('golive')">🔴 Or go live</button>`}
 async function pickUpload(input){const f=input.files[0];if(!f)return;const msg=document.getElementById('upmsg');
  if(f.type.startsWith('image/')){uploadType='image';
   const img=new Image();const url=URL.createObjectURL(f);
@@ -887,13 +903,13 @@ async function pickUpload(input){const f=input.files[0];if(!f)return;const msg=d
    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
    uploadData=c.toDataURL('image/jpeg',0.82);URL.revokeObjectURL(url);
    document.getElementById('uppreview').innerHTML=`<img src="${uploadData}">`;
-   msg.textContent='Photo is ready ✅';};
+   msg.textContent='Photo is ready ✅';if(window.showCreateEdit)showCreateEdit();};
   img.src=url;
  }else if(f.type.startsWith('video/')){uploadType='video';
   if(f.size>8*1024*1024){msg.innerHTML='<span class="err">Video is too large (max ~8 MB). Please choose a shorter video.</span>';uploadData=null;return}
   const r=new FileReader();r.onload=()=>{uploadData=r.result;
    document.getElementById('uppreview').innerHTML=`<video src="${uploadData}" controls playsinline></video>`;
-   msg.textContent='Video is ready ✅';};r.readAsDataURL(f);
+   msg.textContent='Video is ready ✅';if(window.showCreateEdit)showCreateEdit()};r.readAsDataURL(f);
  }else msg.innerHTML='<span class="err">Please choose a picture or video only.</span>'}
 async function submitUpload(){const msg=document.getElementById('upmsg');
  if(!uploadData){msg.innerHTML='<span class="err">Please choose a picture or video first.</span>';return}
@@ -1052,7 +1068,8 @@ async function settings(){await refresh();pendingAvatar=undefined;const st=me.se
  <button class="gold smallbtn" onclick="blockUser(${u.id},true,'${esc(u.username)}','settings')">✅ Unblock</button></div>`).join('')
   :'<span class="small">No blocked accounts.</span>'}</div>
  <div class="card"><h3>📷 Camera & filters</h3>${framingControlsHtml()}${qualityControlsHtml()}
- <p class="small">48 filters are in the strip at the bottom of the Go Live camera — beauty, fair and Snapchat-style Snap face effects. Tap Beauty during live to change filter or quality.</p></div>
+ <p class="small">48 filters are in the strip at the bottom of the Go Live camera — beauty, fair and Snapchat-style Snap face effects. Tap Filters during live to change filter.</p>
+<details><summary>Advanced camera settings</summary>${beautySettingsControls()}</details></div>
  <div class="card"><h3>👛 Wallet & coins</h3>
  <p>🪙 ${me.coins} coins · 💎 ${me.diamonds} diamonds · ⭐ ${me.points||0} points</p>
  <button onclick="view('wallet')">Open wallet</button>
@@ -1288,9 +1305,9 @@ const FILTERS=[
  [1.04,1.08,1.04,2,0,0],                // Clear
  [1.16,1.02,1.05,0,0.01,0],             // Bright
  [1.08,1.12,1.12,0,0,0],                // Studio
- [1.24,0.95,0.82,5,0,0],                // Fair
- [1.34,0.92,0.74,6,0,0],                // Extra Fair
- [1.44,0.90,0.66,8,0,0],                // White Glow
+ [1.38,0.90,0.70,6,0,0],                // Fair
+ [1.52,0.86,0.58,7,0,0],                // Extra Fair
+ [1.66,0.82,0.48,9,0,0],                // White Glow
  [1.20,0.90,0.68,8,0.01,0],             // Porcelain
  [1.18,0.95,0.82,-2,0.06,0],            // Ivory
  [1.13,0.97,1.02,-6,0.08,0],            // Peach
@@ -1548,16 +1565,18 @@ function filterStripHtml(){let lastCat='';
  lastCat=FILTERCATS[i];
  return cat+`<button class="${i===filterIdx?'active':''}" data-filter="${i}" onclick="setFilter(${i})" aria-label="Filter ${f}">
  <span class="fdot" style="background:${FILTERDOTS[i]}">${FILTERICONS[i]}</span><span class="fname">${f}</span></button>`}).join('')}</div>`}
-function beautySettingsControls(){return `${framingControlsHtml()}${qualityControlsHtml()}<label class="small">✨ Beauty/filter strength</label>
-<input id="fstrength" type="range" min="0" max="100" value="${filterStrength}" oninput="filterStrength=+this.value;try{localStorage.setItem('glowFilterStrength',filterStrength)}catch(e){};applyFilter()">
-<label class="small">🎭 Snap effect position</label>
+// Advanced camera controls live in Settings only — never in the live
+// filter picker, where they covered the whole screen/face.
+function beautySettingsControls(){return `<label class="small">🎭 Snap effect position</label>
 <input type="range" min="-120" max="120" value="${fxDy}" oninput="setFxDy(this.value)" aria-label="Effect position up down">
 <label class="small">🎭 Snap effect size</label>
 <input type="range" min="0.6" max="1.6" step="0.05" value="${fxScale}" oninput="setFxScale(this.value)" aria-label="Effect size">
 <label class="small" style="display:block;margin-top:4px"><input type="checkbox" class="smoothcheck" style="width:auto" ${smoothMode?'checked':''} onchange="setSmooth(this.checked)"> ⚡ Smooth mode (recommended — no blur, light effects, stops live stutter)</label>
-<p class="small">48 filters: swipe the strip below the camera and tap to preview live. Snap filters add Snapchat-style face effects (ears, crown, hearts, sparkles, blush). Fair, Extra Fair and White Glow make skin look fairer. Natural is smoothest.</p>
 <details><summary>Camera info (screenshot this if camera is still wrong)</summary><div class="camdiag"></div></details>`}
-function filterControls(){return `${filterStripHtml()}${beautySettingsControls()}`}
+// TikTok-style filter picker: circles strip + ONE strength slider only.
+function filterPanelControls(){return `${filterStripHtml()}<div class="fstrengthrow"><span>✨ Strength</span>
+<input id="fstrength" type="range" min="0" max="100" value="${filterStrength}" aria-label="Filter strength" oninput="filterStrength=+this.value;try{localStorage.setItem('glowFilterStrength',filterStrength)}catch(e){};applyFilter()"></div>`}
+function filterControls(){return filterPanelControls()}
 function setGoMode(m){goMode=m;
  document.querySelectorAll('.gochip').forEach(c=>c.classList.toggle('active',c.dataset.mode===m));
  const e=document.getElementById('goentry');if(e)e.classList.toggle('show',m==='premium')}
@@ -1595,7 +1614,7 @@ function golive(){document.body.classList.remove('feedmode','livemode');
    <span class="zoomlabel" title="Camera zoom">${camZoom.toFixed(1)}x</span>
    <button onclick="zoomStep(-0.25)" title="Zoom out" aria-label="Zoom out">－<span class="slabel">Zoom out</span></button>
   </div>
-  <div class="gopanel goglass" id="gobeautypanel"><h3>✨ Beauty</h3>${beautySettingsControls()}</div>
+  <div class="gopanel goglass filterpanel" id="gobeautypanel">${filterPanelControls()}</div>
   <div class="gopanel goglass" id="goinfopanel"><h3>🔴 Live info</h3>
    <p>🤝 After going live, tap <b>Co-host</b> to share your screen with another host (no timer, no score), or <b>PK Battle</b> for a 5-minute coin battle. PK as many times as you like, no limit.</p>
    <p>🕐 Live as long as you like — there is no live time limit. Only each PK battle is 5 minutes; after it ends your live continues.</p>
@@ -2038,8 +2057,7 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
  ${(s.guests||[]).length?`<span class="small">🎤 Guests: ${s.guests.length}/4</span>`:''}
  ${(s.guestInvites||[]).includes(me.id)?`<button class="gold smallbtn" onclick="guestRespond(${s.id},true)">🎤 Join as guest</button><button class="ghost smallbtn" onclick="guestRespond(${s.id},false)">Decline</button>`:''}</div>
  <div class="giftstrip" id="giftstrip">${S.gifts.map(g=>`<span class="gift" onclick="gift(${s.id},'${g.id}')">${g.emoji}<br>${g.name}<br><b>${g.coins}</b> coins</span>`).join('')}</div>
- ${host&&beautyOpen?`<div class="beautypanel">${filterControls()}
-  <p class="small swipehint" style="text-align:center;margin:4px 0 0">Swipe left to hide options · tap Filters again to close</p></div>`:''}
+ ${host&&beautyOpen?`<div class="beautypanel">${filterControls()}</div>`:''}
  <div class="livecontrols"><input id="ctext" placeholder="Say something..." autocomplete="off"
   onkeydown="if(event.key==='Enter')comment(${s.id})">
  <button class="sendbtn" onclick="comment(${s.id})">Send</button>
@@ -2232,54 +2250,113 @@ function setupFeedAutoplay(){if(feedObserver)feedObserver.disconnect();
   if(e.isIntersecting&&e.intersectionRatio>.6){v.muted=true;v.play&&v.play().catch(()=>{})}
   else if(v.pause)v.pause()}),{threshold:[0,.6,1]});
  vids.forEach(v=>feedObserver.observe(v))}
-// ---- Upload override: gallery + record + trim/filter/sound/resolution ----
-let recStream=null,recRecorder=null,recChunks=[];
-function upload(){uploadData=null;uploadType=null;document.body.classList.remove('feedmode');app.innerHTML=`
-<h2>⬆️ ${t('upload')}</h2>
-<div class="uploadbox" id="upbox"><div style="font-size:52px">📸🎬</div>
-<p><b>Upload from gallery or record with camera</b></p>
-<p class="small">Photo max ~1.5 MB · Video max ~8 MB, keep it short.<br>
-⚠️ Free hosting: without a lasting database, uploads may disappear when the service restarts.</p>
-<input type="file" id="upfile" accept="image/*,video/*" onchange="pickUpload(this)">
-<div class="row"><button class="ghost" onclick="recordVideo()">🎥 Record video</button>
-<button class="ghost" id="recstop" style="display:none" onclick="stopRecordVideo()">⏹️ Stop recording</button></div>
-<video id="recpreview" autoplay muted playsinline style="display:none;width:100%;border-radius:14px"></video>
-<div id="uppreview"></div></div>
-<div class="card"><h3>✂️ Edit</h3>
-<label class="small">Trim start (seconds)</label><input id="uptrimstart" type="number" min="0" value="0">
-<label class="small">Trim end (seconds, 0 = full video)</label><input id="uptrimend" type="number" min="0" value="0">
-<label class="small">Filter / effect</label><select id="upfilter" onchange="previewUploadFilter()">
-${['Natural','Beauty','Glow Skin','Fair','Extra Fair','White Glow','Rosy','Vivid','Vintage','Mono'].map(f=>`<option>${f}</option>`).join('')}</select>
-<label class="small">🎵 Music / sound (original built-in tones, no copyrighted music)</label>
-<select id="upsound" onchange="playSound(this.value)">${(S.sounds||[{id:'none',name:'No sound'}]).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
-<label class="small">Resolution</label><select id="upres"><option>original</option><option>540p</option><option>720p</option><option>1080p</option></select>
-<p class="small">Trim/filter/sound/resolution are saved with the post and applied on playback where your phone supports it.</p></div>
-<textarea id="upcaption" rows="3" placeholder="Write a caption... #GlowLive"></textarea>
-<p id="upmsg" class="small"></p>
-<button class="gold" style="width:100%;padding:15px" onclick="submitUpload()">⬆️ Post</button>
-<button class="ghost" style="width:100%" onclick="view('golive')">🔴 Or go live</button>`}
+// ---- Create (+) screen: TikTok-style direct camera, NO scroll ----
+// Tapping + opens the camera full-screen immediately (same camera as
+// Go Live). Bottom tabs: Record | Upload | LIVE. LIVE tab shows the
+// Start Live button right there — no scrolling down a long page.
+let recStream=null,recRecorder=null,recChunks=[],createTabName='record';
+function createTab(name){createTabName=name;
+ document.querySelectorAll('[data-createtab]').forEach(b=>b.classList.toggle('active',b.dataset.createtab===name));
+ document.querySelectorAll('.createpanel').forEach(x=>{if(x.id!=='create-post')x.classList.toggle('open',x.id==='create-'+name)});
+ const t=document.getElementById('title');if(t)t.style.display=name==='live'?'':'none';
+ const sp=document.getElementById('createtitle');if(sp)sp.style.display=name==='live'?'none':''}
+function showCreateEdit(){const e=document.getElementById('upedit');if(e)e.style.display='block';
+ const c=document.getElementById('upcaption');if(c)c.style.display='block';
+ const b=document.getElementById('uppostbtn');if(b)b.style.display='block'}
+function closeCreate(){if(recRecorder&&recRecorder.state==='recording')recRecorder.stop();
+ stopLocalCamera();restoreLayout();view('home')}
+function upload(){uploadData=null;uploadType=null;createTabName='record';
+ document.body.classList.remove('feedmode','livemode');document.body.classList.add('golivemode');setNav('');
+ app.innerHTML=`<div class="goscreen" id="goscreen">
+ <div class="gostage" id="gostage"><video id="cam" autoplay muted playsinline></video>
+ <div class="wm">@${esc(me.username)} · GLOW LIVE</div></div>
+ <div class="go-ui">
+  <div class="gotop">
+   <button class="goglass goclose" onclick="closeCreate()" title="Close" aria-label="Close create">✕</button>
+   <input id="title" class="goglass gotitle" placeholder="Add a live title..." value="${esc(goTitle)}"
+    oninput="goTitle=this.value" maxlength="80" autocomplete="off" style="display:none">
+   <span style="flex:1" id="createtitle"></span>
+   <button class="goglass goinfo" onclick="toggleGoPanel('gobeautypanel')" title="Filters" aria-label="Filters">✨</button>
+  </div>
+  <div class="side-rail left" aria-label="Camera options, left side">
+   <button onclick="flipCamera()" title="Flip camera" aria-label="Flip camera">🔄<span class="slabel">Flip</span></button>
+   <button onclick="toggleMic(this)" title="${micOn?'Mute microphone':'Unmute microphone'}" aria-label="Microphone">${micOn?'🎙️':'🔇'}<span class="slabel">${micOn?'Mic on':'Mic off'}</span></button>
+   <button onclick="toggleCam(this)" title="${camOn?'Turn camera off':'Turn camera on'}" aria-label="Camera">${camOn?'📷':'🚫'}<span class="slabel">${camOn?'Camera':'Cam off'}</span></button>
+   <button onclick="toggleGoPanel('gobeautypanel')" title="Beauty and filters" aria-label="Beauty and filters">✨<span class="slabel">Filters</span></button>
+  </div>
+  <div class="side-rail right" aria-label="Zoom options, right side">
+   <button onclick="zoomStep(0.25)" title="Zoom in" aria-label="Zoom in">＋<span class="slabel">Zoom in</span></button>
+   <span class="zoomlabel" title="Camera zoom">${camZoom.toFixed(1)}x</span>
+   <button onclick="zoomStep(-0.25)" title="Zoom out" aria-label="Zoom out">－<span class="slabel">Zoom out</span></button>
+  </div>
+  <div class="gopanel goglass filterpanel" id="gobeautypanel">${filterPanelControls()}</div>
+  <div class="gobottom">
+   <p id="cammsg" class="gocammsg"></p>
+   <div class="createpanel open" id="create-record"><div class="panelbox">
+    <button class="recbtn" id="recbtn" onclick="recordVideo()" aria-label="Record video"></button>
+    <p class="reclabel" id="reclabel">Tap to record</p>
+   </div></div>
+   <div class="createpanel" id="create-upload"><div class="panelbox">
+    <label class="uploadpick" for="upfile">⬆️ Choose photo / video from gallery<br>
+    <span class="small">Photo ~1.5 MB · Video ~8 MB</span></label>
+    <input type="file" id="upfile" accept="image/*,video/*" onchange="pickUpload(this)" style="display:none">
+   </div></div>
+   <div class="createpanel" id="create-live"><div class="panelbox">
+    <div class="gomode" style="padding:0 0 2px">
+     <button class="goglass gochip${goMode==='public'?' active':''}" data-mode="public" onclick="setGoMode('public')">🌐 Public</button>
+     <button class="goglass gochip${goMode==='premium'?' active':''}" data-mode="premium" onclick="setGoMode('premium')">👑 Premium</button>
+     <span class="goglass goentry${goMode==='premium'?' show':''}" id="goentry">🪙 Entry
+      <input id="entry" type="number" min="1" value="${goEntry}" oninput="goEntry=+this.value||100"> coins</span>
+    </div>
+    ${filterStripHtml()}
+    <button id="startlivebtn" class="gostart" onclick="startLive()">🔴 Start Live</button>
+   </div></div>
+   <div class="createpanel open" id="create-post"><div class="panelbox">
+    <div id="uppreview"></div>
+    <details id="upedit" style="display:none"><summary>✂️ Edit (trim, filter, sound, resolution)</summary>
+     <label class="small">Trim start (seconds)</label><input id="uptrimstart" type="number" min="0" value="0">
+     <label class="small">Trim end (seconds, 0 = full video)</label><input id="uptrimend" type="number" min="0" value="0">
+     <label class="small">Filter / effect</label><select id="upfilter" onchange="previewUploadFilter()">
+     ${['Natural','Beauty','Glow Skin','Fair','Extra Fair','White Glow','Rosy','Vivid','Vintage','Mono'].map(f=>`<option>${f}</option>`).join('')}</select>
+     <label class="small">🎵 Music / sound (original built-in tones)</label>
+     <select id="upsound" onchange="playSound(this.value)">${(S.sounds||[{id:'none',name:'No sound'}]).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>
+     <label class="small">Resolution</label><select id="upres"><option>original</option><option>540p</option><option>720p</option><option>1080p</option></select>
+    </details>
+    <input type="text" id="upcaption" placeholder="Write a caption... #GlowLive" style="display:none">
+    <p id="upmsg" class="small" style="text-align:center;margin:4px 0"></p>
+    <button class="gold postbtn" id="uppostbtn" style="display:none" onclick="submitUpload()">⬆️ Post</button>
+   </div></div>
+   <div class="createtabs">
+    <button data-createtab="record" class="active" onclick="createTab('record')">Record</button>
+    <button data-createtab="upload" onclick="createTab('upload')">Upload</button>
+    <button data-createtab="live" class="livetab" onclick="createTab('live')">LIVE</button>
+   </div>
+  </div>
+ </div></div>`;previewCam()}
 function previewUploadFilter(){const f=document.getElementById('upfilter').value;
  const map={Natural:'none',Beauty:'brightness(1.07) saturate(1.09)','Glow Skin':'brightness(1.1) saturate(1.12)',
  Fair:'brightness(1.14) saturate(.9)','Extra Fair':'brightness(1.22) saturate(.85)','White Glow':'brightness(1.28) saturate(.8)',
  Rosy:'sepia(.25) saturate(1.2) hue-rotate(-10deg)',Vivid:'saturate(1.5) contrast(1.1)',Vintage:'sepia(.6) contrast(.95)',Mono:'grayscale(1)'};
  document.querySelectorAll('#uppreview img,#uppreview video').forEach(e=>e.style.filter=map[f]||'none')}
-async function recordVideo(){try{recStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:true});
- const v=document.getElementById('recpreview');v.style.display='block';v.srcObject=recStream;
- recChunks=[];recRecorder=new MediaRecorder(recStream);
- recRecorder.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data)};
- recRecorder.onstop=()=>{const blob=new Blob(recChunks,{type:recRecorder.mimeType||'video/webm'});
-  if(blob.size>8*1024*1024){upmsg.innerHTML='<span class="err">Recording too large (max ~8 MB). Record a shorter video.</span>';return}
-  const r=new FileReader();r.onload=()=>{uploadType='video';uploadData=r.result;
-   document.getElementById('uppreview').innerHTML=`<video src="${uploadData}" controls playsinline></video>`;
-   previewUploadFilter();upmsg.textContent='Recorded video is ready ✅'};r.readAsDataURL(blob)};
- recRecorder.start();document.getElementById('recstop').style.display='block';
- upmsg.textContent='🔴 Recording... tap Stop when finished.';
- setTimeout(()=>{if(recRecorder&&recRecorder.state==='recording')stopRecordVideo()},60000);
+async function recordVideo(){
+ if(recRecorder&&recRecorder.state==='recording'){stopRecordVideo();return}
+ try{if(!localStream)await previewCam();
+  if(!localStream)throw new Error('no camera');
+  recChunks=[];recRecorder=new MediaRecorder(localStream);
+  recRecorder.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data)};
+  recRecorder.onstop=()=>{const blob=new Blob(recChunks,{type:recRecorder.mimeType||'video/webm'});
+   const b=document.getElementById('recbtn');if(b)b.classList.remove('recording');
+   const l=document.getElementById('reclabel');if(l)l.textContent='Tap to record again';
+   if(blob.size>8*1024*1024){upmsg.innerHTML='<span class="err">Recording too large (max ~8 MB). Record a shorter video.</span>';return}
+   const r=new FileReader();r.onload=()=>{uploadType='video';uploadData=r.result;
+    document.getElementById('uppreview').innerHTML=`<video src="${uploadData}" controls playsinline></video>`;
+    previewUploadFilter();showCreateEdit();upmsg.textContent='Recorded video is ready ✅'};r.readAsDataURL(blob)};
+  recRecorder.start();
+  const b=document.getElementById('recbtn');if(b)b.classList.add('recording');
+  const l=document.getElementById('reclabel');if(l)l.textContent='🔴 Recording... tap to stop';
+  setTimeout(()=>{if(recRecorder&&recRecorder.state==='recording')stopRecordVideo()},60000);
  }catch(e){upmsg.innerHTML='<span class="err">Camera/microphone not allowed. Tap Allow, or upload from gallery.</span>'}}
-function stopRecordVideo(){if(recRecorder&&recRecorder.state==='recording')recRecorder.stop();
- if(recStream)recStream.getTracks().forEach(t=>t.stop());
- const v=document.getElementById('recpreview');if(v)v.style.display='none';
- const b=document.getElementById('recstop');if(b)b.style.display='none'}
+function stopRecordVideo(){if(recRecorder&&recRecorder.state==='recording')recRecorder.stop()}
 async function submitUpload(){const msg=document.getElementById('upmsg');
  if(!uploadData){msg.innerHTML='<span class="err">Please choose or record a picture/video first.</span>';return}
  msg.textContent='Uploading...';
