@@ -23,6 +23,12 @@ body.feedmode #installbar{display:none}
 .card{background:#16101f;border:1px solid #2c1b47;border-radius:16px;padding:16px;margin:12px 0;overflow-wrap:anywhere}
 input,select,textarea{width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #3b2560;background:#120826;color:#fff;font-size:16px}
 button{background:linear-gradient(90deg,#ff2e63,#a100f2);color:#fff;border:0;padding:11px 17px;border-radius:999px;font-weight:700;cursor:pointer;margin:4px 2px;font-size:15px}
+/* Instant tap response (2026-12-23 lag fix): no tap delay/blue flash,
+   pressed state paints on pointerdown before any network work. */
+button,a,.tappable,.gift,.pack,.cell,.creatorrow,.livechip,nav button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{transition:transform .05s ease,opacity .05s ease}
+button:active,button.pressed,.tappable.pressed,.gift.pressed,.pack.pressed{transform:scale(.96);opacity:.85}
+.skel{padding:28px 16px;text-align:center;color:#cbb3ea}.skel .spinner{width:30px;height:30px;border-width:4px}
 button.ghost{background:#241638}button.gold{background:linear-gradient(90deg,#ffb300,#ff7b00);color:#221100}
 button.smallbtn{padding:7px 13px;font-size:13px}
 .hero{border-radius:20px;padding:24px;background:linear-gradient(135deg,#5b0a86,#b3005e 60%,#ff7b00)}
@@ -130,17 +136,16 @@ body.livemode{overflow:hidden;height:100dvh}
 .liveui button,.liveui input,.liveui .giftstrip,.liveui .livechat{pointer-events:auto}
 /* Frosted glass: options sit on both sides of the camera, blurred and
    semi-transparent so they do not disturb the live picture. */
-.glass,.livetop,.side-rail button,.livechat div span,.giftstrip .gift,.livecontrols input,.livecontrols button,.beautypanel,.pkpanel,.pkside button,.lockedbox,.pkbattle{background:rgba(18,8,38,.34);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3)}
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass,.livetop,.side-rail button,.livechat div span,.giftstrip .gift,.livecontrols input,.livecontrols button,.beautypanel,.pkpanel,.pkside button,.lockedbox,.pkbattle{background:rgba(18,8,38,.62)}}
+.glass,.livetop,.side-rail button,.livechat div span,.giftstrip .gift,.livecontrols input,.livecontrols button,.beautypanel,.pkpanel,.pkside button,.lockedbox,.pkbattle{background:rgba(18,8,38,.58);border:1px solid rgba(255,255,255,.22)}
 .side-rail{position:absolute;top:50%;transform:translateY(-50%);z-index:8;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
 .side-rail.left{left:8px}.side-rail.right{right:8px}
-.side-rail button{width:50px;min-height:50px;margin:0;padding:5px 2px;border-radius:999px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:18px;line-height:1.1;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.side-rail button{width:50px;min-height:50px;margin:0;padding:5px 2px;border-radius:999px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:18px;line-height:1.1;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .side-rail button .slabel{font-size:9px;font-weight:700;letter-spacing:.02em;opacity:.95;max-width:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side-rail button .scount{font-size:10px;font-weight:800}
 .side-rail button.endlive{background:rgba(190,10,45,.55);border-color:rgba(255,120,150,.65)}
 .side-rail button.goldside{background:rgba(150,100,0,.45);border-color:rgba(255,213,79,.6)}
 @media (max-height:560px){.side-rail{gap:6px}.side-rail button{width:42px;min-height:42px;font-size:15px}}
-.side-rail .zoomlabel{font-size:11px;font-weight:800;color:#fff;background:rgba(18,8,38,.34);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2px 7px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.side-rail .zoomlabel{font-size:11px;font-weight:800;color:#fff;background:rgba(18,8,38,.58);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:2px 7px}
 .livetop{display:flex;align-items:center;gap:8px;margin:calc(8px + env(safe-area-inset-top)) 10px 0;padding:7px 10px;border-radius:18px}
 .livetop .hostinfo{flex:1;min-width:0;font-size:14px;line-height:1.35;text-shadow:0 1px 4px #000;overflow-wrap:anywhere}
 .livetop .hostinfo .small{color:#e6d5ff}
@@ -178,11 +183,11 @@ body.smooth .floatheart{font-size:30px}body.smooth .gifteffect{text-shadow:none}
 .zoombar .zoomlabel{flex:0 0 52px;text-align:center;font-weight:800;font-size:13px;text-shadow:0 1px 4px #000}
 .hostbar .zoombar{flex:1 1 100%;padding:2px 0}
 .hostbar .swipehint{flex:1 1 100%;margin:0}
-.liveui,.feedinfo,.rail,.pkfinish,.gifteffect{transition:opacity .25s ease}
+.liveui,.feedinfo,.rail,.pkfinish,.gifteffect{transition:opacity .12s ease}
 .liveroom.ui-hidden .liveui,.liveroom.ui-hidden .pkfinish,.liveroom.ui-hidden .gifteffect{opacity:0;pointer-events:none!important}
 .liveroom.ui-hidden .liveui *,.liveroom.ui-hidden .pkfinish *{pointer-events:none!important}
 .feeditem.ui-hidden .feedinfo,.feeditem.ui-hidden .rail{opacity:0;pointer-events:none}
-.showhint{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:13;background:rgba(18,8,38,.4);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;pointer-events:none;display:none;white-space:nowrap}
+.showhint{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:13;background:rgba(18,8,38,.62);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:6px 14px;font-size:12px;font-weight:700;pointer-events:none;display:none;white-space:nowrap}
 .liveroom.ui-hidden .showhint,.feeditem.ui-hidden .showhint{display:block}
 .swipehint{font-size:11px;color:#e6d5ff;opacity:.9}
 .photopick{display:flex;align-items:center;gap:14px;margin:10px 0}
@@ -220,8 +225,8 @@ textarea#pbio{resize:vertical;min-height:64px}
 .pkbattle .pkscores .side.right{text-align:right}
 .pkbattle .pktimer{flex:0 0 auto;background:#ff1744;border-radius:999px;padding:3px 10px;font-weight:900}
 .pkbar{display:flex;height:14px;border-radius:999px;overflow:hidden;margin-top:6px;background:#241638}
-.pkbar .a{background:linear-gradient(90deg,#25f4ee,#0091ff);transition:width .5s}
-.pkbar .b{background:linear-gradient(90deg,#ff7b00,#fe2c55);transition:width .5s}
+.pkbar .a{background:linear-gradient(90deg,#25f4ee,#0091ff);transition:width .25s}
+.pkbar .b{background:linear-gradient(90deg,#ff7b00,#fe2c55);transition:width .25s}
 .pkpanel{margin:6px 70px;border-radius:16px;padding:12px;pointer-events:auto;max-height:44dvh;overflow-y:auto}
 .pkpanel h3{margin:4px 0}
 .pkside{display:flex;gap:6px;margin:0 70px 4px;pointer-events:auto}
@@ -253,12 +258,12 @@ body.golivemode main{max-width:none;padding:0}
 .facefx{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 /* Zoomed-out wide view: blurred camera backdrop fills the whole screen
    edge-to-edge behind the wide main picture — no empty side space. */
-.cambg{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center;border-radius:0;z-index:0;filter:blur(16px) brightness(.62) saturate(1.25);transform:scale(1.18)}
-body.smooth .cambg{filter:blur(9px) brightness(.62) saturate(1.2)}
+.cambg{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:center;border-radius:0;z-index:0;filter:blur(6px) brightness(.62) saturate(1.2);transform:scale(1.18)}
+body.smooth .cambg{filter:blur(4px) brightness(.62) saturate(1.15)}
 .gostage video#cam,.livestage video#cam,.pkstage .pkpane video#cam,.pkstage .pkpane video#pkremote,.stage video#remote{z-index:1}
 .go-ui{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;pointer-events:none}
 .go-ui button,.go-ui input,.go-ui .filterstrip,.go-ui .gopanel{pointer-events:auto}
-.goglass{background:rgba(18,8,38,.42);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(10px) saturate(1.3);-webkit-backdrop-filter:blur(10px) saturate(1.3);color:#fff}
+.goglass{background:rgba(18,8,38,.6);border:1px solid rgba(255,255,255,.25);color:#fff}
 body.smooth .goglass{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(18,8,38,.6)}
 .gotop{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 0}
 .goclose,.goinfo{flex:0 0 auto;width:44px;height:44px;margin:0;padding:0;border-radius:50%;font-size:20px;display:flex;align-items:center;justify-content:center}
@@ -276,7 +281,7 @@ body.smooth .goglass{backdrop-filter:none;-webkit-backdrop-filter:none;backgroun
 .filterstrip{display:flex;gap:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:8px 16px 4px;scrollbar-width:none;scroll-snap-type:x proximity;pointer-events:auto}
 .filterstrip::-webkit-scrollbar{display:none}
 .filterstrip button{flex:0 0 auto;margin:0;padding:0;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:4px;scroll-snap-align:center;color:#fff}
-.filterstrip .fdot{width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 3px 12px rgba(0,0,0,.4)}
+.filterstrip .fdot{width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 .filterstrip .fname{font-size:11px;font-weight:700;text-shadow:0 1px 4px #000;white-space:nowrap}
 .filterstrip button.active .fdot{border-color:#fff;outline:3px solid #ff2e63;transform:scale(1.08)}
 .filterstrip button.active .fname{color:#ffd54f}
@@ -288,7 +293,7 @@ body.smooth .goglass{backdrop-filter:none;-webkit-backdrop-filter:none;backgroun
 .qualityrow button small{display:block;font-size:10px;opacity:.85;font-weight:600}
 .beautypanel details{margin-top:6px}.beautypanel summary,.gopanel summary{cursor:pointer;font-size:12px;color:#e6d5ff}
 .filters button.active{background:linear-gradient(90deg,#ff2e63,#a100f2);color:#fff}
-.gostart{display:block;width:min(430px,calc(100% - 32px));margin:8px auto 0;padding:17px;font-size:19px;box-shadow:0 8px 28px rgba(255,46,99,.45)}
+.gostart{display:block;width:min(430px,calc(100% - 32px));margin:8px auto 0;padding:17px;font-size:19px;box-shadow:0 4px 14px rgba(255,46,99,.4)}
 .gopanel{display:none;position:absolute;left:12px;right:12px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:11;border-radius:18px;padding:14px;max-height:46dvh;overflow-y:auto;font-size:14px;line-height:1.55}
 .gopanel.open{display:block}
 .gopanel h3{margin:2px 0 8px}
@@ -337,7 +342,7 @@ body.livemode main{max-width:none;padding:0}
 .pkside{margin:0 56px 2px}
 .pkside button{padding:6px 4px;font-size:11px}
 .lockedbox{margin:0 56px 6px;padding:10px}
-#filtertoast{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:15;background:rgba(10,5,22,.72);border:1px solid rgba(255,213,79,.7);color:#ffd54f;font-weight:900;font-size:17px;padding:8px 18px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
+#filtertoast{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:15;background:rgba(10,5,22,.72);border:1px solid rgba(255,213,79,.7);color:#ffd54f;font-weight:900;font-size:17px;padding:8px 18px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .1s;white-space:nowrap}
 #filtertoast.show{opacity:1}
 /* ---- 2026-12-23 fix: sign-in first screen ---- */
 body.authmode header,body.authmode nav,body.authmode #installbar,body.authmode #sitefooter{display:none!important}
@@ -468,6 +473,14 @@ async function setCamFraming(f){if(!['wide','normal'].includes(f)||f===camFramin
  updateCamDiag()}
 applySmooth();
 const app=document.getElementById('app');
+// Defer non-critical work (cache writes, diagnostics) off the tap path.
+const idle=fn=>{if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:1500});else setTimeout(fn,60)};
+// Instant visual feedback on pointerdown (delegated, passive).
+document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('button,.tappable,.gift,.pack');
+ if(!el||el.disabled)return;el.classList.add('pressed');
+ const off=()=>{el.classList.remove('pressed');removeEventListener('pointerup',off);removeEventListener('pointercancel',off)};
+ addEventListener('pointerup',off,{passive:true});addEventListener('pointercancel',off,{passive:true});
+ setTimeout(off,600)},{passive:true,capture:true});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const I18N={home:'Home',discover:'Discover',inbox:'Inbox',profile:'Profile',following:'Following',foryou:'For You',settings:'Settings and privacy',upload:'Upload'};
 const t=k=>I18N[k]||k;
@@ -543,7 +556,7 @@ async function load(){const q=new URLSearchParams(location.search);
  // user back to the login screen for a transient error.
  let lastErr=null;
  for(let attempt=0;attempt<6;attempt++){
-  try{await refresh();showAppChrome();
+  try{await refresh(true);showAppChrome();
    if(me.profileComplete===false)return completeProfileView();
    if(q.get('stream'))return openStream(+q.get('stream'));
    if(q.get('user'))return openProfile(null,q.get('user'));
@@ -556,7 +569,14 @@ async function load(){const q=new URLSearchParams(location.search);
    if(attempt<5)await new Promise(r=>setTimeout(r,2500*(attempt+1)))}}
  authView(q.get('authError')||(lastErr?lastErr.message:''))}
 window.addEventListener('online',()=>{if(offlineMode&&me)load()});
-async function refresh(){try{S=await api('GET','/api/state')}catch(e){
+let refreshPromise=null,lastRefreshAt=0;
+async function refresh(force){
+ // Stale-while-revalidate: with state already loaded, screens render NOW
+ // and fresh state loads behind them. Before, every tap waited for
+ // /api/state (2-3s on free server) before anything changed.
+ if(S&&me&&!force){if(Date.now()-lastRefreshAt>5000&&!refreshPromise)refresh(true).catch(()=>{});return S}
+ if(refreshPromise)return refreshPromise;
+ refreshPromise=(async()=>{try{S=await api('GET','/api/state')}catch(e){
   if(e.status===401||(e.status===403&&/banned/i.test(e.message))){clearSession();throw e}
   const cached=cachedProfile(); // transient/offline: stay logged in from cache
   if(cached){me=cached;S=cachedState()||S||{me:cached,gifts:[],packs:[],settings:{},
@@ -565,11 +585,13 @@ async function refresh(){try{S=await api('GET','/api/state')}catch(e){
    document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds;
    return S}
   throw e}
- me=S.me;offlineMode=false;
- storeSession(S.sessionToken,me);storeStateCache(S);rememberSession();
+ me=S.me;offlineMode=false;lastRefreshAt=Date.now();
+ storeSession(S.sessionToken,me);idle(()=>{storeStateCache(S);rememberSession()});
  document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds;
  const n=(S.unreadMessages||0)+(S.followRequests||0)+(S.unreadNotifications||0);
- document.getElementById('inboxbadge').innerHTML=n?`<span class="badge">${n}</span>`:''}
+ document.getElementById('inboxbadge').innerHTML=n?`<span class="badge">${n}</span>`:'';
+ return S})();
+ try{return await refreshPromise}finally{refreshPromise=null}}
 function authTab(which){const login=document.getElementById('authlogin'),signup=document.getElementById('authsignup');
  if(!login||!signup)return;
  login.style.display=which==='login'?'':'none';
@@ -677,10 +699,15 @@ function restoreLayout(){
  if(meta){meta.setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover')}}
 function stopLocalCamera(){stopFaceFx();
  if(localStream){localStream.getTracks().forEach(tr=>tr.stop());localStream=null}}
+let currentViewName='';
 function view(v){if(me&&me.profileComplete===false)return completeProfileView();
  clearInterval(pollTimer);pkRtcCleanup();pkPanelOpen=false;cohostPanelOpen=false;liveUiHidden=false;liveRoomKey='';liveCommentIds=new Set();
  if(v!=='golive')restoreLayout();
  document.body.classList.toggle('feedmode',v==='home');setNav(v==='messages'?'inbox':v==='search'?'discover':v);
+ // Paint new screen instantly (skeleton); data fills in behind it.
+ if(['home','discover','search','inbox','messages','wallet','profile','settings','admin'].includes(v)&&currentViewName!==v)
+  app.innerHTML='<div class="skel"><div class="spinner"></div>Loading...</div>';
+ currentViewName=v;
  ({home,discover,search:searchView,upload,inbox,messages:inbox,golive,wallet,profile,settings,admin}[v]||home)()}
 async function shareLink(path,title){const url=location.origin+path;
  try{if(navigator.share){await navigator.share({title:title||'Glow Live',url});return}}catch(e){if(e.name==='AbortError')return}
@@ -725,10 +752,18 @@ function railHtml(kind,id,author,likeCount,commentCount,points,liked){
  <button onclick="shareLink('${kind==='post'?'/?post='+id:'/?stream='+id}','Glow Live')"><span class="ricon">↗️</span><span>Share</span></button>
  <span class="small" data-points-for="${kind}-${id}" style="font-weight:800;color:#ffd54f">⭐ ${points||0} pts</span></div>`}
 async function railLike(kind,id,btn){
- if(kind==='post'){const d=await api('POST','/api/post/like',{postId:id});
-  btn.querySelector('.ricon').textContent=d.liked?'❤️':'🤍';btn.querySelectorAll('span')[1].textContent=d.likeCount;
-  if(d.liked)spawnHearts(btn.closest('.feeditem'));}
- else{await api('POST','/api/like',{streamId:id});spawnHearts(btn.closest('.feeditem')||document.querySelector('.liveroom'))}}
+ // Optimistic: heart + count change on the tap, server confirms behind.
+ const icon=btn.querySelector('.ricon'),count=btn.querySelectorAll('span')[1];
+ const wasLiked=icon&&icon.textContent==='❤️';
+ if(kind==='post'&&icon){icon.textContent=wasLiked?'🤍':'❤️';
+  if(count)count.textContent=Math.max(0,(+count.textContent||0)+(wasLiked?-1:1));
+  if(!wasLiked)spawnHearts(btn.closest('.feeditem'))}
+ else spawnHearts(btn.closest('.feeditem')||document.querySelector('.liveroom'));
+ try{if(kind==='post'){const d=await api('POST','/api/post/like',{postId:id});
+   if(icon)icon.textContent=d.liked?'❤️':'🤍';if(count)count.textContent=d.likeCount}
+  else await api('POST','/api/like',{streamId:id})}
+ catch(e){if(kind==='post'&&icon){icon.textContent=wasLiked?'❤️':'🤍';
+   if(count)count.textContent=Math.max(0,(+count.textContent||0)+(wasLiked?1:-1))}}}
 function openCreatorGift(userId,postId){
  if(userId===me.id){alert('This is your own post');return}
  const old=document.getElementById('giftsheet');if(old)old.remove();
@@ -741,12 +776,13 @@ function openCreatorGift(userId,postId){
 async function sendCreatorGift(userId,postId,giftId){try{
  const d=await api('POST','/api/gift',{targetUserId:userId,postId,giftId});
  const sheet=document.getElementById('giftsheet');if(sheet)sheet.remove();
- await refresh();alert('Gift sent! Host gets 60% 💎 Your coins: '+d.coins)}catch(e){alert(e.message)}}
+ await refresh(true);alert('Gift sent! Host gets 60% 💎 Your coins: '+d.coins)}catch(e){alert(e.message)}}
 async function followUser(id,stay){try{const d=await api('POST','/api/follow',{userId:id});
  if(d.requested)alert('Follow request sent (private account)');
- await refresh();if(!stay)home();else home()}catch(e){alert(e.message)}}
-async function home(){await refresh();
- const feed=await api('GET','/api/feed'+(feedTab==='following'?'?following=1':feedTab==='trending'?'?tab=trending':feedTab==='saved'?'?saved=1':'')).catch(()=>({posts:[]}));
+ await refresh(true);if(!stay)home();else home()}catch(e){alert(e.message)}}
+async function home(){
+ document.querySelectorAll('.feedtabs button').forEach(b=>b.classList.toggle('active',b.textContent.toLowerCase().includes(feedTab==='foryou'?'for you':feedTab)));
+ const[,feed]=await Promise.all([refresh(),api('GET','/api/feed'+(feedTab==='following'?'?following=1':feedTab==='trending'?'?tab=trending':feedTab==='saved'?'?saved=1':'')).catch(()=>({posts:[]}))]);
  let streams=S.streams;
  if(feedTab==='following')streams=streams.filter(s=>S.followingIds.includes(s.hostId)||s.hostId===me.id);
  let items=[];
@@ -824,8 +860,8 @@ async function searchView(){await refresh();
  const input=document.getElementById('searchq');
  if(input){input.focus();input.setSelectionRange(input.value.length,input.value.length)}
  doSearch('searchq','searchpage-results',true)}
-async function discover(){await refresh();
- const lb=await api('GET','/api/leaderboard').catch(()=>({leaderboard:[]}));
+async function discover(){
+ const[,lb]=await Promise.all([refresh(),api('GET','/api/leaderboard').catch(()=>({leaderboard:[]}))]);
  app.innerHTML=`${searchBarHtml('q','searchresults',false)}
  <div id="searchresults"></div>
  <h3>🔴 Live now</h3>${S.streams.length?`<div class="liverow">${S.streams.map(s=>`
@@ -952,7 +988,7 @@ async function blockUser(id,unblock,username,ret,retId){
  if(!unblock&&!confirm('Block '+name+'?\n\nThey will not be able to message, gift, video call or follow you, and they will not see your profile, posts or live streams. You will not see their posts, live streams or comments.'))return;
  if(unblock&&!confirm('Unblock '+name+'? They will be able to see your profile, posts and live streams again.'))return;
  try{await api('POST','/api/block',{userId:id,block:!unblock})}catch(e){alert(e.message);return}
- await refresh();alert(unblock?'✅ '+name+' unblocked.':'🚫 '+name+' blocked.');
+ await refresh(true);alert(unblock?'✅ '+name+' unblocked.':'🚫 '+name+' blocked.');
  if(ret==='profile')openProfile(id);
  else if(ret==='settings')settings();
  else if(ret==='chat')openChat(id,username);
@@ -965,11 +1001,13 @@ async function blockUser(id,unblock,username,ret,retId){
 let profileTab='posts';
 async function profile(){openProfile(me.id)}
 async function openProfile(id,username){document.body.classList.remove('feedmode');setNav(id===me.id?'profile':'discover');
- await refresh();
- const d=await api('GET','/api/user?'+(username?'username='+encodeURIComponent(username):'id='+id));
+ if(!document.querySelector('.prohead'))app.innerHTML='<div class="skel"><div class="spinner"></div>Loading profile...</div>';
+ const[,d,feed0,likedFeed]=await Promise.all([refresh(),
+  api('GET','/api/user?'+(username?'username='+encodeURIComponent(username):'id='+id)),
+  id?api('GET','/api/feed?userId='+id).catch(()=>({posts:[]})):Promise.resolve(null),
+  id===me.id?api('GET','/api/feed').catch(()=>({posts:[]})):Promise.resolve({posts:[]})]);
  const u=d.user,isMe=u.id===me.id;
- const feed=await api('GET','/api/feed?userId='+u.id).catch(()=>({posts:[]}));
- const likedFeed=isMe?await api('GET','/api/feed').catch(()=>({posts:[]})):{posts:[]};
+ const feed=feed0||await api('GET','/api/feed?userId='+u.id).catch(()=>({posts:[]}));
  const likedPosts=likedFeed.posts.filter(p=>p.liked);
  const totalLikes=feed.posts.reduce((a,p)=>a+p.likeCount,0);
  const gridPosts=profileTab==='liked'&&isMe?likedPosts:feed.posts;
@@ -1020,9 +1058,9 @@ async function openProfile(id,username){document.body.classList.remove('feedmode
  ${followBtnHtml(u)}${blockBtnHtml(u,'followlist',userId)}</div>`).join('')
  :'<span class="small">No '+(type==='following'?'following':'followers')+' yet.</span>'}</div>`}
 // ---------- Settings and privacy ----------
-async function settings(){await refresh();pendingAvatar=undefined;const st=me.settings||{};
- const blocked=await api('GET','/api/blocked').catch(()=>({blocked:[]}));
- const reqs=await api('GET','/api/follow-requests').catch(()=>({requests:[]}));
+async function settings(){pendingAvatar=undefined;
+ const[,blocked,reqs]=await Promise.all([refresh(),api('GET','/api/blocked').catch(()=>({blocked:[]})),api('GET','/api/follow-requests').catch(()=>({requests:[]}))]);
+ const st=me.settings||{};
  app.innerHTML=`<h2>⚙️ ${t('settings')}</h2>
  <div class="card"><h3>👤 Account</h3>
  <div class="setrow"><div class="lab"><b>${esc(me.displayName)}</b><div class="small">@${esc(me.username)} · ${esc(me.email||'')} · ${esc(me.phone||'')}</div></div>
@@ -1115,14 +1153,13 @@ async function saveSettings(){try{const payload={
  language:document.getElementById('setlang')?.value};
  if(pendingAvatar!==undefined)payload.avatarUrl=pendingAvatar;
  const d=await api('POST','/api/settings',payload);
- me=d.me;pendingAvatar=undefined;applyLang();await refresh();alert('Settings saved ✅')}catch(e){alert(e.message)}}
+ me=d.me;pendingAvatar=undefined;applyLang();await refresh(true);alert('Settings saved ✅')}catch(e){alert(e.message)}}
 async function respondFollow(id,approve){await api('POST','/api/follow-requests/respond',{userId:id,approve});settings()}
 async function logout(){try{await api('POST','/api/logout',{})}catch(e){}
  clearSession();authView('You have logged out. Log in once to stay logged in again on this phone.')}
 // ---------- Inbox ----------
-async function inbox(){await refresh();
- const d=await api('GET','/api/conversations');
- const reqs=await api('GET','/api/follow-requests').catch(()=>({requests:[]}));
+async function inbox(){
+ const[,d,reqs]=await Promise.all([refresh(),api('GET','/api/conversations'),api('GET','/api/follow-requests').catch(()=>({requests:[]}))]);
  app.innerHTML=`<h2>💬 ${t('inbox')}</h2>
  ${reqs.requests.length?`<div class="card"><b>👥 ${reqs.requests.length} follow request(s)</b>
  <button class="smallbtn" onclick="view('settings')">View</button></div>`:''}
@@ -1152,7 +1189,7 @@ async function openChat(id,username){document.body.classList.remove('feedmode');
  await render();clearInterval(pollTimer);pollTimer=setInterval(render,5000)}
 async function sendMsg(id,u){try{await api('POST','/api/message',{toId:id,text:mtext.value});openChat(id,u)}catch(e){alert(e.message)}}
 // ---------- Wallet (TikTok coins style) ----------
-async function wallet(){document.body.classList.remove('feedmode');await refresh();const d=await api('GET','/api/wallet');
+async function wallet(){document.body.classList.remove('feedmode');const[,d]=await Promise.all([refresh(),api('GET','/api/wallet')]);
  app.innerHTML=`<div class="hero" style="text-align:center"><div class="small" style="color:#ffe3f4">My coins</div>
  <h1 style="margin:6px">🪙 ${d.coins}</h1><p>💎 ${d.diamonds} diamonds · Balance <b>${d.balanceSar} SAR</b> · ⭐ ${me.points||0} points</p>
  <p class="small" style="color:#ffe3f4">100 coins = 2.85 SAR · Host 60% · Owner Shakir 40%<br>
@@ -1450,7 +1487,7 @@ function drawFaceFx(t){fxRaf=null;
  const canvas=ensureFaceFx(v);if(!canvas)return;
  const parent=canvas.parentElement,pw=parent.clientWidth,ph=parent.clientHeight;
  if(!pw||!ph){fxRaf=requestAnimationFrame(drawFaceFx);return}
- const minGap=smoothMode?42:33; // ~24-30fps: smooth on mid-range phones
+ const minGap=smoothMode?50:33; // ~24-30fps: smooth on mid-range phones
  if(t-fxLastDraw<minGap){fxRaf=requestAnimationFrame(drawFaceFx);return}
  fxLastDraw=t;
  if(!document.hidden&&v.videoWidth&&Date.now()-fxFaceAt>320)fxDetectFace(v);
@@ -1575,7 +1612,7 @@ function beautySettingsControls(){return `<label class="small">🎭 Snap effect 
 <details><summary>Camera info (screenshot this if camera is still wrong)</summary><div class="camdiag"></div></details>`}
 // TikTok-style filter picker: circles strip + ONE strength slider only.
 function filterPanelControls(){return `${filterStripHtml()}<div class="fstrengthrow"><span>✨ Strength</span>
-<input id="fstrength" type="range" min="0" max="100" value="${filterStrength}" aria-label="Filter strength" oninput="filterStrength=+this.value;try{localStorage.setItem('glowFilterStrength',filterStrength)}catch(e){};applyFilter()"></div>`}
+<input id="fstrength" type="range" min="0" max="100" value="${filterStrength}" aria-label="Filter strength" oninput="filterStrength=+this.value;applyFilterThrottled()"></div>`}
 function filterControls(){return filterPanelControls()}
 function setGoMode(m){goMode=m;
  document.querySelectorAll('.gochip').forEach(c=>c.classList.toggle('active',c.dataset.mode===m));
@@ -1629,9 +1666,9 @@ function golive(){document.body.classList.remove('feedmode','livemode');
   </div>
  </div></div>`;previewCam()}
 function setFilter(i){filterIdx=i;fxSmoothBox=null;
- try{localStorage.setItem('glowFilter',i)}catch(e){}
  document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',+b.dataset.filter===i));
- applyFilter();showFilterToast();updateCamDiag()}
+ applyFilter();showFilterToast();
+ idle(()=>{try{localStorage.setItem('glowFilter',i)}catch(e){}updateCamDiag()})}
 function filterCss(){const preset=FILTERS[filterIdx];
  const k=Math.max(0,Math.min(1,filterStrength/100));
  if(!preset||k<0.03)return '';
@@ -1639,6 +1676,10 @@ function filterCss(){const preset=FILTERS[filterIdx];
  return 'brightness('+mix(preset[0],1)+') contrast('+mix(preset[1],1)+
   ') saturate('+mix(preset[2],1)+') hue-rotate('+mix(preset[3],0)+'deg) sepia('+mix(preset[4],0)+
   ') grayscale('+mix(preset[5]||0,0)+')'}
+let applyFilterRaf=0;
+function applyFilterThrottled(){if(applyFilterRaf)return;
+ applyFilterRaf=requestAnimationFrame(()=>{applyFilterRaf=0;applyFilter();
+  idle(()=>{try{localStorage.setItem('glowFilterStrength',filterStrength)}catch(e){}})})}
 function applyFilter(){const v=document.getElementById('cam');
  const css=filterCss();
  // Apply to BOTH the main camera picture and the blurred full-screen
@@ -1647,7 +1688,7 @@ function applyFilter(){const v=document.getElementById('cam');
  // like it worked. Full strength in Smooth mode too (one CSS pass).
  if(v)v.style.filter=css||'none';
  document.querySelectorAll('.cambg').forEach(bg=>{
-  bg.style.filter=(smoothMode?'blur(9px)':'blur(16px)')+' brightness(.62) saturate(1.2) '+(css||'')});
+  bg.style.filter=(smoothMode?'blur(4px)':'blur(6px)')+' brightness(.62) saturate(1.2) '+(css||'')});
  startFaceFx()}
 function showFilterToast(){let t=document.getElementById('filtertoast');
  const host=document.querySelector('.goscreen,.liveroom');if(!host)return;
@@ -1926,7 +1967,7 @@ async function checkIncomingPk(){try{
   cohostPromptedId=c.id;alert('🤝 Co-host live started! Opening your live room...');
   openStream(c.hostA===me.id?c.streamA:c.streamB,true)}
  }catch(e){}}
-setInterval(()=>{if(me)checkIncomingPk()},8000);
+setInterval(()=>{if(me&&!document.hidden)checkIncomingPk()},10000);
 // ---------- Live room ----------
 // The room DOM (especially the camera <video>) is built ONCE and then only
 // chat/counts/scores are updated. Rebuilding innerHTML every poll used to
@@ -2092,7 +2133,7 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
  privacyShield();}catch(e){if(!liveRoomKey){restoreLayout();
   app.innerHTML='<div class="card err">'+esc(e.message)+'<br><button onclick="view(\'home\')">Home</button></div>'}}
   finally{livePollBusy=false}};
- await render();clearInterval(pollTimer);pollTimer=setInterval(render,3000)}
+ await render();clearInterval(pollTimer);pollTimer=setInterval(render,4000)}
 function liveMenu(hostId,username){const old=document.getElementById('giftsheet');if(old)old.remove();
  const blocked=(S.blockedIds||[]).includes(hostId);
  const sheet=document.createElement('div');sheet.id='giftsheet';sheet.className='giftsheet';
@@ -2107,13 +2148,13 @@ function privacyShield(){const sh=document.getElementById('shield');if(!sh)retur
  document.onvisibilitychange=()=>{sh.style.display=document.hidden?'flex':'none'};
  window.onblur=()=>{sh.style.display='flex'};window.onfocus=()=>{sh.style.display='none'};
  document.oncontextmenu=e=>{if(document.getElementById('shield'))e.preventDefault()}}
-async function unlock(id){try{await api('POST','/api/stream/unlock',{streamId:id});await refresh();openStream(id)}catch(e){alert(e.message)}}
+async function unlock(id){try{await api('POST','/api/stream/unlock',{streamId:id});await refresh(true);openStream(id)}catch(e){alert(e.message)}}
 async function comment(id){const t=ctext.value.trim();if(!t)return;ctext.value='';await api('POST','/api/comment',{streamId:id,text:t});openStream(id)}
 async function gift(id,g){try{const giftObj=S.gifts.find(x=>x.id===g);
  const payload={streamId:id,giftId:g};
  if(currentPkId){payload.pkId=currentPkId;payload.targetHostId=pkGiftSide}
  else if(currentCohostId){payload.cohostId=currentCohostId;payload.targetHostId=pkGiftSide}
- const d=await api('POST','/api/gift',payload);await refresh();
+ const d=await api('POST','/api/gift',payload);await refresh(true);
  giftEffect(giftObj.emoji,giftObj.name+(d.pkScore?' sent! PK score '+d.pkScore.scoreA+'-'+d.pkScore.scoreB+' ⚔️':' sent! Host 60% 💎'));
  setTimeout(()=>openStream(id),900)}catch(e){alert(e.message)}}
 async function setMode(id,m){await api('POST','/api/stream/mode',{streamId:id,mode:m,entryCoins:100});openStream(id,true)}
@@ -2154,7 +2195,7 @@ async function checkIncoming(){try{if(document.body.classList.contains('livemode
  for(const i of c.ice){try{await pc.addIceCandidate(i.candidate)}catch(e){}}
  if(c.status==='ended'){clearInterval(pollTimer);view('home')}},2000)}
  else if(d.call)await api('POST','/api/call/answer',{callId:d.call.id,decline:true})}catch(e){}}
-setInterval(()=>{if(me)checkIncoming()},8000);
+setInterval(()=>{if(me&&!document.hidden)checkIncoming()},10000);
 async function endCall(){stopLocalCamera();try{if(currentCall)await api('POST','/api/call/end',{callId:currentCall})}catch(e){}if(pc)pc.close();restoreLayout();view('home')}
 // ---------- Admin (Shakir) ----------
 async function admin(){document.body.classList.remove('feedmode');const d=await api('GET','/api/admin');
@@ -2367,10 +2408,8 @@ async function submitUpload(){const msg=document.getElementById('upmsg');
   alert('Posted ✅ It will appear in For You, Trending and on your profile.');view('profile')}
  catch(e){msg.innerHTML='<span class="err">'+esc(e.message)+'</span>'}}
 // ---- Inbox override: notifications + online status ----
-async function inbox(){await refresh();
- const d=await api('GET','/api/conversations');
- const reqs=await api('GET','/api/follow-requests').catch(()=>({requests:[]}));
- const notif=await api('GET','/api/notifications').catch(()=>({notifications:[],unread:0}));
+async function inbox(){
+ const[,d,reqs,notif]=await Promise.all([refresh(),api('GET','/api/conversations'),api('GET','/api/follow-requests').catch(()=>({requests:[]})),api('GET','/api/notifications').catch(()=>({notifications:[],unread:0}))]);
  app.innerHTML=`<h2>💬 ${t('inbox')}</h2>
  <div class="card"><h3>🔔 Notifications ${notif.unread?`<span class="badge">${notif.unread}</span>`:''}</h3>
  ${notif.notifications.length?notif.notifications.slice(0,20).map(n=>`<p class="small">${n.read?'':'<b>•</b> '}${esc(n.text)}<br><span class="small">${new Date(n.createdAt).toLocaleString()}</span></p>`).join('')
