@@ -295,6 +295,60 @@ body.smooth .goglass{backdrop-filter:none;-webkit-backdrop-filter:none;backgroun
 .gopanel input[type=range]{accent-color:#ff2e63}
 @media (max-height:560px){.gostart{padding:13px;font-size:17px}.filterstrip .fdot{width:44px;height:44px}.gopanel{bottom:calc(128px + env(safe-area-inset-bottom))}}
 
+
+/* ---- 2026-12-23 fix: clean TikTok live, camera first ---- */
+body.livemode header,body.livemode nav,body.livemode #installbar,body.livemode #sitefooter{display:none!important}
+body.livemode main{max-width:none;padding:0}
+.livetop{margin:calc(6px + env(safe-area-inset-top)) 8px 0;padding:4px 8px 4px 4px;border-radius:999px;gap:6px;align-self:flex-start;max-width:calc(100% - 16px)}
+.livetop .avatar{width:32px;height:32px;font-size:14px;border-width:1px}
+.livetop .hostinfo{font-size:12px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.livetop .hostinfo .small{font-size:11px}
+.side-rail{gap:6px;top:44%}
+.side-rail.left{left:6px}.side-rail.right{right:6px}
+.side-rail button{width:40px;min-height:40px;font-size:16px;padding:3px 1px;background:rgba(10,5,22,.38)}
+.side-rail button .slabel{font-size:8px;max-width:38px}
+.side-rail .zoomlabel{font-size:10px;padding:1px 6px}
+.livechat{max-height:15dvh;padding:2px 56px 2px 10px}
+.livechat div{font-size:12px;margin:3px 0}
+.livechat div span{background:rgba(10,5,22,.42);padding:2px 7px}
+.giftlabel{padding:1px 56px 0 10px;font-size:10px;text-align:left;opacity:.92}
+.giftstrip{padding:4px 56px 2px 8px;gap:5px;touch-action:pan-x}
+.giftstrip .gift{min-width:48px;padding:4px 3px;font-size:10px;border-radius:11px;background:rgba(10,5,22,.42)}
+.livetools{display:flex;gap:6px;align-items:center;padding:1px 56px 0 8px;pointer-events:auto}
+.livetools button{margin:0;padding:4px 10px;font-size:11px;background:rgba(10,5,22,.45)}
+.livecontrols{padding:4px 8px calc(8px + env(safe-area-inset-bottom));gap:5px}
+.livecontrols input{padding:9px 13px;background:rgba(10,5,22,.5)}
+.livecontrols .sendbtn{padding:9px 14px;font-size:14px}
+.livecontrols .likebtn{width:38px;height:38px;font-size:17px}
+.beautypanel{position:absolute;left:8px;right:8px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:14;margin:0;max-height:40dvh;padding:8px 10px;background:rgba(14,6,30,.88);touch-action:pan-y}
+.beautypanel .filterstrip{padding:2px 2px 4px;gap:10px;touch-action:pan-x}
+.beautypanel .filterstrip .fdot{width:46px;height:46px}
+.filterstrip{touch-action:pan-x}
+.livechat,.pkpanel{touch-action:pan-y}
+.pkbattle{margin:4px 56px 0;padding:5px 8px}
+.pkpanel{margin:4px 56px}
+.pkside{margin:0 56px 2px}
+.pkside button{padding:6px 4px;font-size:11px}
+.lockedbox{margin:0 56px 6px;padding:10px}
+#filtertoast{position:absolute;left:50%;top:16%;transform:translateX(-50%);z-index:15;background:rgba(10,5,22,.72);border:1px solid rgba(255,213,79,.7);color:#ffd54f;font-weight:900;font-size:17px;padding:8px 18px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
+#filtertoast.show{opacity:1}
+/* ---- 2026-12-23 fix: sign-in first screen ---- */
+body.authmode header,body.authmode nav,body.authmode #installbar,body.authmode #sitefooter{display:none!important}
+body.authmode main{padding:0 14px calc(20px + env(safe-area-inset-bottom))}
+.authscreen{max-width:430px;margin:0 auto;padding-top:calc(26px + env(safe-area-inset-top))}
+.authlogo{text-align:center;font-size:34px;font-weight:900;letter-spacing:.5px}
+.authlogo span{color:#ff4fd8}
+.authtag{text-align:center;font-size:11px;letter-spacing:3px;color:#d9b8ff;margin:2px 0 18px}
+.authscreen h1{font-size:24px;text-align:center;margin:0 0 4px}
+.authsub{text-align:center;color:#cbb3ea;font-size:13px;margin:0 0 16px}
+.authtabs{display:flex;background:#1d1430;border:1px solid #3b2560;border-radius:999px;padding:4px;margin:14px 0}
+.authtabs button{flex:1;margin:0;padding:11px;background:none;color:#cbb3ea;font-size:15px}
+.authtabs button.active{background:linear-gradient(90deg,#ff2e63,#a100f2);color:#fff}
+.authscreen .bigbtn{width:100%;padding:15px;font-size:17px;margin:8px 0}
+.authscreen input,.authscreen select{padding:14px}
+.authnote{text-align:center;font-size:12px;color:#cbb3ea;line-height:1.5}
+.authscreen details{margin:10px 0;background:#16101f;border:1px solid #2c1b47;border-radius:14px;padding:10px 12px}
+.authscreen summary{cursor:pointer;font-weight:700;font-size:14px}
 </style></head><body>
 <header><div><div class="logo">⭐ GLOW <span>LIVE</span></div><div class="tag">GO LIVE · EARN · GLOW</div></div>
 <div style="display:flex;align-items:center;gap:6px"><span id="coinbar" class="small"></span>
@@ -334,8 +388,12 @@ let camFraming=(()=>{try{const v=localStorage.getItem('glowFraming');
  if(['wide','normal'].includes(v))return v}catch(e){}return 'wide'})();
 camZoom=camFraming==='wide'?0.6:1; // Wide default = strongly zoomed out 0.6x
 let goTitle='',goMode='public',goEntry=100;
-let filterStrength=(()=>{try{const v=+localStorage.getItem('glowFilterStrength');
- return v>=0&&v<=100&&localStorage.getItem('glowFilterStrength')!==null?v:60}catch(e){return 60}})();
+let filterStrength=(()=>{try{const raw=localStorage.getItem('glowFilterStrength');
+ // 2026-12-23: filters looked like they did nothing at 60% in Smooth mode.
+ // Default is now strong (90) and a weak stored value is bumped once.
+ if(!localStorage.getItem('glowFilterV2')){localStorage.setItem('glowFilterV2','1');
+  if(raw===null||+raw<80){localStorage.setItem('glowFilterStrength','90');return 90}}
+ const v=+raw;return v>=0&&v<=100&&raw!==null?v:90}catch(e){return 90}})();
 let smoothMode=(()=>{try{const v=localStorage.getItem('glowSmooth');if(v!==null)return v==='1';
  return (navigator.hardwareConcurrency||8)<=8||(navigator.deviceMemory||4)<=4}catch(e){return true}})();
 function applySmooth(){document.body.classList.toggle('smooth',smoothMode)}
@@ -436,7 +494,7 @@ async function api(method,path,body){let r;
  if(!r.ok){const err=new Error(d.error||'Something went wrong. Please try again.');
   err.status=r.status;err.transient=r.status>=500;throw err}
  return d}
-function showAppChrome(){document.getElementById('nav').style.display='flex';
+function showAppChrome(){document.body.classList.remove('authmode');document.getElementById('nav').style.display='flex';
  document.getElementById('livebtn').style.display='';document.getElementById('searchbtn').style.display='';
  applyLang();
  if(me)document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds}
@@ -484,35 +542,57 @@ async function refresh(){try{S=await api('GET','/api/state')}catch(e){
  document.getElementById('coinbar').innerHTML='🪙 '+me.coins+' · 💎 '+me.diamonds;
  const n=(S.unreadMessages||0)+(S.followRequests||0)+(S.unreadNotifications||0);
  document.getElementById('inboxbadge').innerHTML=n?`<span class="badge">${n}</span>`:''}
-function authView(msg=''){document.getElementById('nav').style.display='none';document.body.classList.remove('feedmode','livemode','golivemode');
+function authTab(which){const login=document.getElementById('authlogin'),signup=document.getElementById('authsignup');
+ if(!login||!signup)return;
+ login.style.display=which==='login'?'':'none';
+ signup.style.display=which==='signup'?'':'none';
+ document.getElementById('authtablogin').classList.toggle('active',which==='login');
+ document.getElementById('authtabsignup').classList.toggle('active',which==='signup')}
+function authView(msg=''){document.getElementById('nav').style.display='none';
+ document.body.classList.remove('feedmode','livemode','golivemode');
+ document.body.classList.add('authmode');
  document.getElementById('livebtn').style.display='none';document.getElementById('searchbtn').style.display='none';
+ const bar=document.getElementById('installbar');if(bar)bar.innerHTML='';
  app.innerHTML=`
-<div class="hero"><h1>Go live, get gifts, earn diamonds</h1><p>Creators keep 60% of every gift 💎</p>
-<p class="small">100 coins = 2.85 SAR · Rose 5 · Heart 10 · Kiss 15 coins</p>
-<p class="small">⚠️ Test phase: payment system is being connected. No real money is taken or paid yet.</p></div>
-<div class="card"><h2>Welcome to Glow Live ⭐</h2><p class="err" id="authmsg">${esc(msg)}</p>
+<div class="authscreen">
+<div class="authlogo">⭐ GLOW <span>LIVE</span></div>
+<div class="authtag">GO LIVE · EARN · GLOW</div>
+<h1>Sign in</h1>
+<p class="authsub">Go live, get gifts, earn diamonds. Creators keep 60% of every gift 💎</p>
+<p class="err" id="authmsg" style="text-align:center">${esc(msg)}</p>
 <button class="socialbtn google" id="googlebtn" onclick="socialLogin('google')"><b style="font-size:20px">G</b> Continue with Google</button>
 <button class="socialbtn facebook" id="facebookbtn" onclick="socialLogin('facebook')"><b style="font-size:20px">f</b> Continue with Facebook</button>
-<p class="small" id="socialnote">Fast sign-in with Google or Facebook, or use email below.</p>
-<div class="ordiv">OR WITH EMAIL</div>
-<h3>Login</h3><p class="small">✅ Log in once and you stay logged in on this phone — Glow Live will not ask again every time you open the app.</p><input id="lun" placeholder="Username, email or mobile number" autocomplete="username"><input id="lpw" type="password" placeholder="Password" autocomplete="current-password"
+<p class="authnote" id="socialnote">Fast sign-in with Google or Facebook, or use email below.</p>
+<div class="authtabs">
+<button id="authtablogin" class="active" onclick="authTab('login')">Login</button>
+<button id="authtabsignup" onclick="authTab('signup')">Create account</button>
+</div>
+<div id="authlogin">
+<input id="lun" placeholder="Username, email or mobile number" autocomplete="username">
+<input id="lpw" type="password" placeholder="Password" autocomplete="current-password"
  onkeydown="if(event.key==='Enter')login()">
-<button id="loginbtn" onclick="login()">Login</button>
-<div class="ordiv">OR MOBILE CODE (TEST MODE)</div>
-<p class="small">📱 Mobile login: use your mobile number + password above. SMS code is in test mode — no SMS provider is connected yet, so the test code is shown on screen, not sent by SMS.</p>
+<button id="loginbtn" class="bigbtn" onclick="login()">Login</button>
+<p class="authnote">✅ Log in once and you stay logged in on this phone — Glow Live will not ask again every time you open the app.</p>
+<details><summary>📱 Login with mobile code (test mode)</summary>
+<p class="small">SMS code is in test mode — no SMS provider is connected yet, so the test code is shown on screen, not sent by SMS.</p>
 <input id="otpphone" placeholder="Mobile number" autocomplete="tel">
 <button class="ghost" onclick="otpRequest()">Get test code</button>
 <input id="otpcode" placeholder="6-digit test code" inputmode="numeric">
 <button class="ghost" onclick="otpVerify()">Login with test code</button>
-<p class="small" id="otpmsg"></p></div>
-<div class="card"><h2>Create account with email</h2>
+<p class="small" id="otpmsg"></p></details>
+</div>
+<div id="authsignup" style="display:none">
 <input id="dn" placeholder="Display name" autocomplete="name"><input id="un" placeholder="Username" autocomplete="username">
 <select id="gender"><option value="">Gender</option><option value="female">Female</option><option value="male">Male</option></select>
 <label class="small">Date of birth (18+)</label><input id="dob" type="date">
 <input id="mobile" placeholder="Mobile number" autocomplete="tel"><input id="email" placeholder="Email" autocomplete="email">
 <input id="country" placeholder="Country"><input id="pw" type="password" placeholder="Password (6+ chars)" autocomplete="new-password">
-<button id="signupbtn" onclick="signup()">Create account</button>
-<p class="small">You must be 18 or older. Keep your password safe — Glow Live will never ask for it in chat.</p></div>`;
+<button id="signupbtn" class="bigbtn" onclick="signup()">Create account</button>
+<p class="authnote">You must be 18 or older. Keep your password safe — Glow Live will never ask for it in chat.</p>
+</div>
+<p class="authnote">100 coins = 2.85 SAR · Rose 5 · Heart 10 · Kiss 15 coins<br>
+⚠️ Test phase: payment system is being connected. No real money is taken or paid yet.</p>
+</div>`;
  loadAuthProviders()}
 async function loadAuthProviders(){try{authProvidersCache=await api('GET','/api/auth/providers')}catch(e){authProvidersCache={google:false,facebook:false}}
  const note=document.getElementById('socialnote');if(!note||!authProvidersCache)return;
@@ -553,7 +633,7 @@ async function submitCompleteProfile(){busyBtn('cpbtn','Saving...');
 // screens are fixed 100dvh with header/nav hidden, and pinch/page-zoom or
 // the keyboard can leave the whole app shrunk/minimized afterwards.
 function restoreLayout(){
- document.body.classList.remove('livemode','golivemode');
+ document.body.classList.remove('livemode','golivemode');document.body.classList.remove('authmode');
  document.body.style.height='';document.body.style.overflow='';
  document.body.style.transform='';document.documentElement.style.height='';
  document.documentElement.style.overflow='';document.documentElement.style.transform='';
@@ -1202,15 +1282,15 @@ let filterIdx=(()=>{try{const v=+localStorage.getItem('glowFilter');
 // shift) so dark skin looks fairer without a grey washout.
 const FILTERS=[
  null,                                  // Natural
- [1.07,1.03,1.09,0,0.04,0],             // Beauty
- [1.11,1.01,1.07,0,0.03,0],             // Glow Skin
+ [1.16,1.02,1.14,0,0.03,0],             // Beauty
+ [1.20,1.00,1.12,0,0.02,0],             // Glow Skin
  [1.07,0.94,0.94,0,0.02,0],             // Soft
  [1.04,1.08,1.04,2,0,0],                // Clear
  [1.16,1.02,1.05,0,0.01,0],             // Bright
  [1.08,1.12,1.12,0,0,0],                // Studio
- [1.14,0.97,0.88,4,0,0],                // Fair
- [1.22,0.94,0.80,5,0,0],                // Extra Fair
- [1.28,0.92,0.72,6,0,0],                // White Glow
+ [1.24,0.95,0.82,5,0,0],                // Fair
+ [1.34,0.92,0.74,6,0,0],                // Extra Fair
+ [1.44,0.90,0.66,8,0,0],                // White Glow
  [1.20,0.90,0.68,8,0.01,0],             // Porcelain
  [1.18,0.95,0.82,-2,0.06,0],            // Ivory
  [1.13,0.97,1.02,-6,0.08,0],            // Peach
@@ -1231,7 +1311,7 @@ const FILTERS=[
  [1.00,1.28,1,0,0,1],                   // Noir
  [1.15,1.06,1.28,4,0.02,0],             // Sparkle
  [1.12,1.03,1.42,-10,0.03,0],           // Candy
- [1.13,0.96,1.06,-3,0.02,0],            // Snap Beauty
+ [1.22,0.95,1.14,-4,0.02,0],            // Snap Beauty
  [1.11,0.98,1.12,-9,0.04,0],            // Rosy Cheeks
  [1.09,1.00,1.16,-11,0.03,0],           // Lip Tint
  [1.14,1.05,1.10,3,0.01,0],             // Eye Glow
@@ -1508,7 +1588,7 @@ function golive(){document.body.classList.remove('feedmode','livemode');
    <button onclick="flipCamera()" title="Flip camera" aria-label="Flip camera">🔄<span class="slabel">Flip</span></button>
    <button onclick="toggleMic(this)" title="${micOn?'Mute microphone':'Unmute microphone'}" aria-label="Microphone">${micOn?'🎙️':'🔇'}<span class="slabel">${micOn?'Mic on':'Mic off'}</span></button>
    <button onclick="toggleCam(this)" title="${camOn?'Turn camera off':'Turn camera on'}" aria-label="Camera">${camOn?'📷':'🚫'}<span class="slabel">${camOn?'Camera':'Cam off'}</span></button>
-   <button onclick="toggleGoPanel('gobeautypanel')" title="Beauty and filters" aria-label="Beauty and filters">✨<span class="slabel">Beauty</span></button>
+   <button onclick="toggleGoPanel('gobeautypanel')" title="Beauty and filters" aria-label="Beauty and filters">✨<span class="slabel">Filters</span></button>
   </div>
   <div class="side-rail right" aria-label="Zoom options, right side">
    <button onclick="zoomStep(0.25)" title="Zoom in" aria-label="Zoom in">＋<span class="slabel">Zoom in</span></button>
@@ -1532,20 +1612,31 @@ function golive(){document.body.classList.remove('feedmode','livemode');
 function setFilter(i){filterIdx=i;fxSmoothBox=null;
  try{localStorage.setItem('glowFilter',i)}catch(e){}
  document.querySelectorAll('[data-filter]').forEach(b=>b.classList.toggle('active',+b.dataset.filter===i));
- applyFilter();updateCamDiag()}
-function applyFilter(){const v=document.getElementById('cam');if(!v)return;
- const preset=FILTERS[filterIdx];
- // Strength slider interpolates from neutral, so preview changes smoothly.
- // Smooth mode caps strength a little for performance but the chosen
- // filter still clearly applies. One light CSS filter pass only: no blur,
- // no opacity() — those force full-screen compositing and live stutter.
- const k=(filterStrength/100)*(smoothMode?0.85:1);
- startFaceFx(); // Snapchat-style overlay for Snap filters, instant preview
- if(!preset||k<0.05){v.style.filter='none';return}
+ applyFilter();showFilterToast();updateCamDiag()}
+function filterCss(){const preset=FILTERS[filterIdx];
+ const k=Math.max(0,Math.min(1,filterStrength/100));
+ if(!preset||k<0.03)return '';
  const mix=(target,neutral)=>+(neutral+(target-neutral)*k).toFixed(3);
- v.style.filter='brightness('+mix(preset[0],1)+') contrast('+mix(preset[1],1)+
+ return 'brightness('+mix(preset[0],1)+') contrast('+mix(preset[1],1)+
   ') saturate('+mix(preset[2],1)+') hue-rotate('+mix(preset[3],0)+'deg) sepia('+mix(preset[4],0)+
   ') grayscale('+mix(preset[5]||0,0)+')'}
+function applyFilter(){const v=document.getElementById('cam');
+ const css=filterCss();
+ // Apply to BOTH the main camera picture and the blurred full-screen
+ // backdrop. Before, only the small wide picture was filtered and the
+ // unfiltered backdrop filled most of the screen, so no filter looked
+ // like it worked. Full strength in Smooth mode too (one CSS pass).
+ if(v)v.style.filter=css||'none';
+ document.querySelectorAll('.cambg').forEach(bg=>{
+  bg.style.filter=(smoothMode?'blur(9px)':'blur(16px)')+' brightness(.62) saturate(1.2) '+(css||'')});
+ startFaceFx()}
+function showFilterToast(){let t=document.getElementById('filtertoast');
+ const host=document.querySelector('.goscreen,.liveroom');if(!host)return;
+ if(!t){t=document.createElement('div');t.id='filtertoast';host.appendChild(t)}
+ else if(t.parentElement!==host)host.appendChild(t);
+ t.textContent='✨ '+FILTERNAMES[filterIdx];
+ t.classList.add('show');clearTimeout(window.__filterToastT);
+ window.__filterToastT=setTimeout(()=>t.classList.remove('show'),1100)}
 async function startCameraStream(){
  // TikTok camera: true PORTRAIT track, full sensor field of view, widest
  // zoom — then cover-fit fills the whole screen with head+shoulders and
@@ -1893,10 +1984,8 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
  ${pkFinishHtml(pk,s.id)}
  <div class="liveui">
  <div class="livetop">${avatarHtml(s.host)}
- <div class="hostinfo"><span class="livebadge">● LIVE</span> <b>${esc(s.host.displayName)}</b> @${esc(s.host.username)}
- <div class="small">👁 <span id="liveviewers">${s.viewers.length}</span> watching · ❤️ <span id="livelikes">${s.likes}</span> · <span data-points-for="stream-${s.id}" style="color:#ffd54f;font-weight:800">⭐ ${s.points||0} pts</span></div>
- <div class="small">🔒 Privacy protected · watermark on · Double tap = ❤️ + ⭐ point</div>
- ${pk&&pk.status==='active'?'<div><span class="pkbadge">⚔️ PK BATTLE · 5 minutes</span></div>':cohost&&cohost.status==='active'?'<div><span class="cohostbadge">🤝 Co-host live · no timer</span></div>':''}<div class="swipehint">Swipe left to hide options and chat · swipe right or tap to show them</div></div></div>
+ <div class="hostinfo"><span class="livebadge">● LIVE</span> <b>${esc(s.host.displayName)}</b> @${esc(s.host.username)}${pk&&pk.status==='active'?' <span class="pkbadge">⚔️ PK</span>':cohost&&cohost.status==='active'?' <span class="cohostbadge">🤝 Co-host</span>':''}
+ <div class="small">👁 <span id="liveviewers">${s.viewers.length}</span> · ❤️ <span id="livelikes">${s.likes}</span> · <span data-points-for="stream-${s.id}" style="color:#ffd54f;font-weight:800">⭐ ${s.points||0} pts</span> · 🔒 watermark on</div></div></div>
  ${pk&&pk.status==='active'?pkBattleHtml(pk):''}
  ${host?pkPanelHtml(pk,pkState,s.id):(pk&&pk.status==='invited'&&pk.hostB===me.id?pkPanelHtml(pk,pkState,s.id):'')}
  ${host?cohostPanelHtml(cohost,cohostState,s.id):(cohost&&cohost.status==='invited'&&cohost.hostB===me.id?cohostPanelHtml(cohost,cohostState,s.id):'')}
@@ -1906,7 +1995,7 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
   <button onclick="flipCamera()" title="Flip camera" aria-label="Flip camera">🔄<span class="slabel">Flip</span></button>
   <button onclick="toggleMic(this)" title="${micOn?'Mute microphone':'Unmute microphone'}" aria-label="Microphone">${micOn?'🎙️':'🔇'}<span class="slabel">${micOn?'Mic on':'Mic off'}</span></button>
   <button onclick="toggleCam(this)" title="${camOn?'Turn camera off':'Turn camera on'}" aria-label="Camera">${camOn?'📷':'🚫'}<span class="slabel">${camOn?'Camera':'Cam off'}</span></button>
-  <button onclick="beautyOpen=!beautyOpen;openStream(${s.id},true)" title="Beauty and filters" aria-label="Beauty and filters">✨<span class="slabel">Beauty</span></button>
+  <button onclick="beautyOpen=!beautyOpen;openStream(${s.id},true)" title="Beauty and filters" aria-label="Beauty and filters">✨<span class="slabel">Filters</span></button>
   <button onclick="zoomStep(0.25)" title="Zoom in" aria-label="Zoom in">＋<span class="slabel">Zoom in</span></button>
   <span class="zoomlabel" title="Camera zoom">${camZoom.toFixed(1)}x</span>
   <button onclick="zoomStep(-0.25)" title="Zoom out" aria-label="Zoom out">－<span class="slabel">Zoom out</span></button>`
@@ -1945,12 +2034,12 @@ async function openStream(id,isHost){if(currentStream!==id){lastGiftCommentId=0;
  <button data-side="${cohost.hostA}" class="${pkGiftSide===cohost.hostA?'chosen':''}" onclick="pkChooseSide(${cohost.hostA})">🎁 Gift to @${esc(cohost.hostAUser?cohost.hostAUser.username:'')}</button>
  <button data-side="${cohost.hostB}" class="${pkGiftSide===cohost.hostB?'chosen':''}" onclick="pkChooseSide(${cohost.hostB})">🎁 Gift to @${esc(cohost.hostBUser?cohost.hostBUser.username:'')}</button></div>`
  :'<div class="giftlabel">🎁 Send gifts (host 60% · owner Shakir 40%)</div>'}
- <div style="text-align:center"><button class="ghost smallbtn" onclick="liveTools(${s.id},${host?1:0})">🏆 Ranking · Guests · Moderators${host?' · Replay':''}</button>
+ <div class="livetools"><button class="ghost smallbtn" onclick="liveTools(${s.id},${host?1:0})">🏆 Ranking · Guests · Moderators${host?' · Replay':''}</button>
  ${(s.guests||[]).length?`<span class="small">🎤 Guests: ${s.guests.length}/4</span>`:''}
  ${(s.guestInvites||[]).includes(me.id)?`<button class="gold smallbtn" onclick="guestRespond(${s.id},true)">🎤 Join as guest</button><button class="ghost smallbtn" onclick="guestRespond(${s.id},false)">Decline</button>`:''}</div>
  <div class="giftstrip" id="giftstrip">${S.gifts.map(g=>`<span class="gift" onclick="gift(${s.id},'${g.id}')">${g.emoji}<br>${g.name}<br><b>${g.coins}</b> coins</span>`).join('')}</div>
  ${host&&beautyOpen?`<div class="beautypanel">${filterControls()}
-  <p class="small swipehint" style="text-align:center;margin:4px 0 0">🔍 Pinch or use Zoom in / Zoom out on the left side · Swipe left to hide options and chat</p></div>`:''}
+  <p class="small swipehint" style="text-align:center;margin:4px 0 0">Swipe left to hide options · tap Filters again to close</p></div>`:''}
  <div class="livecontrols"><input id="ctext" placeholder="Say something..." autocomplete="off"
   onkeydown="if(event.key==='Enter')comment(${s.id})">
  <button class="sendbtn" onclick="comment(${s.id})">Send</button>
@@ -2094,6 +2183,7 @@ function downloadAppHtml(where){const platform=phonePlatform();
  if(platform==='iphone')return iphone+android+pwa;
  return android+iphone+pwa}
 function renderInstall(){const bar=document.getElementById('installbar');if(!bar)return;
+ if(document.body.classList.contains('authmode')||!me){bar.innerHTML='';return}
  if(isStandalone()){bar.innerHTML='';return}
  try{if(Date.now()<+(localStorage.getItem('glowInstallDismissedUntil')||0)){bar.innerHTML='';return}}catch(e){}
  bar.innerHTML=`<div class="installcard"><button class="dismiss" onclick="dismissInstall()" aria-label="Hide install card">✕</button><b>📲 Download the Glow Live App</b>
